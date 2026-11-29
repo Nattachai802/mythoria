@@ -1160,6 +1160,9 @@ function IdeaFrameDialog({
 
   return (
     <Shell
+      // event ของ React ไหลตามโครง component ไม่ใช่ DOM — กดในแผง/เมนูที่ portal ออกไปก็ยังถึงตัวจับลากของการ์ด
+      // (กด "คัดลอก" แล้วกลายเป็นลากการ์ด) · startDrag ของหัวแผงอยู่ชั้นใน ทำงานก่อนจึงยังลากย้ายแผงได้
+      onPointerDown={(e: React.PointerEvent) => e.stopPropagation()}
       {...(inline ? { ref: contentRef, className: "flex flex-col" } : {
         side: "right",
         align: "start",

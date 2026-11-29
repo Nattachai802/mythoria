@@ -53,6 +53,17 @@ export interface ChangelogRelease {
 /** ใหม่สุดอยู่บนสุดเสมอ — โค้ดที่อ่าน CHANGELOG[0] ยึดกติกานี้ */
 export const CHANGELOG: ChangelogRelease[] = [
     {
+        version: "next",
+        date: "today",
+        title: "เมนูในแผงไอเดียไม่ลากการ์ด",
+        entries: [
+            {
+                kind: "fixed",
+                text: "กด \"คัดลอก\" หรือเมนูอื่นในแผงรายละเอียดไอเดียแล้วกลายเป็นลากการ์ด — แก้แล้ว เมนูกดได้ปกติ",
+            },
+        ],
+    },
+    {
         version: "2.27.1.0",
         date: "2026-11-28",
         title: "เอาปุ่มผู้ช่วยลอยออก",
