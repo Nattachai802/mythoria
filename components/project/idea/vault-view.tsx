@@ -9,8 +9,8 @@
 import { useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import {
-    Archive, ArchiveRestore, Check, CheckCheck, ChevronDown, CircleCheck, CircleDashed, Clapperboard,
-    CornerDownLeft, FileText, FileUp, Layers, Lightbulb, Loader2, Paperclip, Pencil, Search, Sparkles, Trash2,
+    Archive, ArchiveRestore, CheckCheck, ChevronDown, CircleCheck, CircleDashed, Clapperboard,
+    FileText, Layers, Lightbulb, Paperclip, Pencil, Search, Sparkles, Trash2,
 } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
@@ -22,13 +22,20 @@ import {
     AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { cn } from "@/lib/utils"
-import { IDEA_SCOPES, IDEA_SCOPE_LABEL, cleanScopes, VAULT_DOC_THRESHOLD, type IdeaScope } from "@/lib/idea-scopes"
 import {
-    acceptDetectedNotes, addVaultLink, createVaultNote, deleteVaultNotes, removeVaultLink, updateVaultNote,
+    IDEA_SCOPES, IDEA_SCOPE_LABEL, NOTE_STATUSES, NOTE_STATUS_LABEL, SOURCE_KINDS, SOURCE_KIND_LABEL, USAGE_AS, USAGE_AS_LABEL,
+    cleanScopes, fieldsOf, type IdeaScope, type VaultFields,
+} from "@/lib/idea-scopes"
+import {
+    acceptDetectedNotes, addVaultLink, deleteVaultNotes, removeVaultLink, updateVaultNote,
     type VaultNoteView,
 } from "@/server/idea-vault"
 import { VaultImportSheet } from "./vault-import-sheet"
-import { LinkChip, SCOPE_ICON, ScopeTags, ScopeToggles, VaultLinkPicker, effectiveScopes, isUsedNote } from "./vault-ui"
+import { VaultCapture } from "./vault-capture"
+import {
+    ChoiceChips, FieldTags, KeyPointsEditor, LinkChip, SCOPE_ICON, STATUS_ICON, ScopeTags, ScopeToggles, VaultLinkPicker,
+    effectiveScopes, isUsedNote,
+} from "./vault-ui"
 
 type Status = "unused" | "used" | "all" | "archived"
 type Kind = "all" | "jot" | "doc"
@@ -80,13 +87,6 @@ export function VaultView({ novelId, initialNotes }: { novelId: string; initialN
     const [notes, setNotes] = useState<VaultNoteView[]>(initialNotes)
     const patchLocal = (id: string, p: Partial<VaultNoteView>) => setNotes(prev => prev.map(n => (n.id === id ? { ...n, ...p } : n)))
 
-    // ---------- ช่องจด ----------
-    const [draft, setDraft] = useState("")
-    const [capScopes, setCapScopes] = useState<IdeaScope[]>([])
-    const [capFocused, setCapFocused] = useState(false)
-    const [capErr, setCapErr] = useState("")
-    const [saving, setSaving] = useState(false)
-    const capRef = useRef<HTMLTextAreaElement>(null)
     // แผงนำเข้าเอกสาร — ไฟล์ที่ลากมาหลายไฟล์เข้าคิว เปิดทีละไฟล์ · key เปลี่ยน = แผงเริ่มใหม่สะอาด
     const [imp, setImp] = useState<{ key: number; text?: string; files: File[] } | null>(null)
     const impSeq = useRef(0)
@@ -97,31 +97,12 @@ export function VaultView({ novelId, initialNotes }: { novelId: string; initialN
         setStatus("unused"); setFacet("all"); setKind("all"); setOpenId(note.id)
         nextImport()
     }
-
-    const save = async () => {
-        const v = draft.trim()
-        if (!v) { setCapErr("พิมพ์หรือวางข้อความก่อน"); capRef.current?.focus(); return }
-        if (saving) return
-        // พิมพ์ยาวเกินโน้ตสั้น = ย้ายไปแผงนำเข้า (หัวเรื่องตัดที่ 500 — กันข้อความหาย)
-        if (v.length > VAULT_DOC_THRESHOLD) { openImport({ text: v }); setDraft(""); return }
-        setSaving(true)
-        const res = await createVaultNote({
-            novelId,
-            text: v,
-            scopes: capScopes,
-        })
-        setSaving(false)
-        if (!res.success) { setCapErr(res.error); return }
-        if (res.isDuplicate) toast.info("มีโน้ตนี้อยู่แล้ว")
-        else setNotes(prev => [res.data, ...prev])
-        // ช่องไม่ถูกล็อกระหว่างบันทึกแล้ว — ถ้าพิมพ์อันใหม่ต่อไประหว่างรอ อย่าล้างทิ้ง
-        setDraft(d => (d.trim() === v ? "" : d)); setCapScopes([])
-        // จดต่อเนื่องได้: ไม่เปิดโน้ตขยายเอง · รีเซ็ตตัวกรองเฉพาะตอนที่มันจะซ่อนโน้ตใหม่
-        if (!(statusOk(res.data, status) && kindOk(res.data, kind) && facetOk(res.data, facet) && qOk(res.data))) {
+    // จดจากฟอร์ม: ไม่เปิดโน้ตขยายเอง · รีเซ็ตตัวกรองเฉพาะตอนที่มันจะซ่อนโน้ตใหม่
+    const onCaptured = (note: VaultNoteView) => {
+        setNotes(prev => [note, ...prev])
+        if (!(statusOk(note, status) && kindOk(note, kind) && facetOk(note, facet) && qOk(note))) {
             setStatus("unused"); setFacet("all"); setKind("all"); setQ("")
         }
-        capRef.current?.focus()
-        if (!res.isDuplicate) toast.success("บันทึกแล้ว")
     }
 
     // ---------- ตัวกรอง ----------
@@ -134,7 +115,11 @@ export function VaultView({ novelId, initialNotes }: { novelId: string; initialN
     const vaultNotes = useMemo(() => notes.filter(n => !n.isDetected), [notes])
     const detected = useMemo(() => notes.filter(n => n.isDetected), [notes])
     const query = q.trim().toLowerCase()
-    const qOk = (n: VaultNoteView) => !query || [n.text, n.summary, n.body, n.source].some(x => x?.toLowerCase().includes(query))
+    const qOk = (n: VaultNoteView) => {
+        if (!query) return true
+        const f = fieldsOf(n)
+        return [n.text, n.summary, n.body, n.source, f.usageNote, ...(f.keyPoints ?? [])].some(x => x?.toLowerCase().includes(query))
+    }
     const visible = vaultNotes.filter(n => statusOk(n, status) && kindOk(n, kind) && facetOk(n, facet) && qOk(n))
     const facetCount = (f: Facet) => vaultNotes.filter(n => statusOk(n, status) && kindOk(n, kind) && facetOk(n, f)).length
 
@@ -162,6 +147,13 @@ export function VaultView({ novelId, initialNotes }: { novelId: string; initialN
         if (!res.success) { toast.error(res.error); return false }
         patchLocal(n.id, { text: res.data.text, summary: res.data.summary, summarySource: res.data.summarySource, source: res.data.source, body: res.data.body })
         return true
+    }
+
+    const saveFields = async (n: VaultNoteView, f: VaultFields) => {
+        const prev = n.fields
+        patchLocal(n.id, { fields: f })
+        const res = await updateVaultNote(n.id, { fields: f })
+        if (!res.success) { patchLocal(n.id, { fields: prev }); toast.error(res.error) }
     }
 
     const link = async (n: VaultNoteView, o: { type: VaultNoteView["links"][number]["targetType"]; id: string; title: string; href: string }) => {
@@ -200,65 +192,7 @@ export function VaultView({ novelId, initialNotes }: { novelId: string; initialN
             </TabsList>
 
             <TabsContent value="vault" className="mt-0 space-y-4">
-                {/* ช่องจด */}
-                <div
-                    className="rounded-xl border bg-card p-4"
-                    onBlur={e => { if (!draft && !e.currentTarget.contains(e.relatedTarget as Node)) setCapFocused(false) }}
-                >
-                    <div className="mb-1.5 flex items-center gap-2">
-                        <label htmlFor="vault-capture" className="flex-1 text-sm text-muted-foreground">จดไอเดีย</label>
-                        <span className="hidden items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
-                            <CornerDownLeft className="h-3.5 w-3.5" />Enter บันทึก · Shift+Enter ขึ้นบรรทัด
-                        </span>
-                        <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => openImport({})}>
-                            <FileUp className="h-3.5 w-3.5" />นำเข้าเอกสาร
-                        </Button>
-                    </div>
-                    <Textarea
-                        id="vault-capture"
-                        ref={capRef}
-                        value={draft}
-                        rows={1}
-                        onChange={e => { setDraft(e.target.value); setCapErr("") }}
-                        onPaste={e => {
-                            // วางข้อความยาว = เอกสาร → เปิดแผงนำเข้าแทนการยัดลงกล่องจด
-                            const t = e.clipboardData.getData("text")
-                            if (t.length > VAULT_DOC_THRESHOLD) { e.preventDefault(); openImport({ text: draft ? `${draft}\n${t}` : t }); setDraft("") }
-                        }}
-                        onDragOver={e => { if (e.dataTransfer.types.includes("Files")) e.preventDefault() }}
-                        onDrop={e => {
-                            const files = Array.from(e.dataTransfer.files)
-                            if (files.length === 0) return
-                            e.preventDefault()
-                            if (files.length > 1) toast.info(`นำเข้า ${files.length} ไฟล์ — เปิดให้ตรวจทีละไฟล์`)
-                            openImport({ files })
-                        }}
-                        onFocus={() => setCapFocused(true)}
-                        onKeyDown={e => {
-                            if (e.key !== "Enter") return
-                            if (!e.shiftKey) { e.preventDefault(); save() }
-                        }}
-                        placeholder="อารันกลัวน้ำเพราะเหตุการณ์ตอนเด็ก"
-                        aria-invalid={!!capErr}
-                        aria-describedby={capErr ? "vault-capture-err" : undefined}
-                        className="min-h-9 resize-none text-sm leading-relaxed"
-                    />
-                    {draft.trim().length > VAULT_DOC_THRESHOLD && (
-                        <p className="mt-1.5 text-[13px] text-muted-foreground">ยาวเกิน {VAULT_DOC_THRESHOLD} ตัว — จะเปิดแผงนำเข้าเอกสารให้ตรวจก่อนบันทึก</p>
-                    )}
-                    {capErr && <p id="vault-capture-err" role="alert" className="mt-1.5 text-[13px] text-destructive">{capErr}</p>}
-                    {(capFocused || draft) && (
-                        <div className="mt-3 space-y-1.5">
-                            <p className="text-xs text-muted-foreground">จะใช้ที่ไหน (ไม่ต้องเลือกก็ได้)</p>
-                            <div className="flex flex-wrap items-end gap-2">
-                                <div className="flex-1"><ScopeToggles value={capScopes} onToggle={k => setCapScopes(s => (s.includes(k) ? s.filter(x => x !== k) : [...s, k]))} disabled={saving} /></div>
-                                <Button size="sm" onClick={save} disabled={saving} className="gap-1.5">
-                                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{draft.trim().length > VAULT_DOC_THRESHOLD ? "เปิดแผงนำเข้า" : "บันทึก"}
-                                </Button>
-                            </div>
-                        </div>
-                    )}
-                </div>
+                <VaultCapture novelId={novelId} onSaved={onCaptured} onImport={openImport} />
 
                 {/* ค้น + สถานะ + ชนิด */}
                 <div className="flex flex-wrap items-center gap-2">
@@ -307,7 +241,7 @@ export function VaultView({ novelId, initialNotes }: { novelId: string; initialN
                                 <Lightbulb className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden />
                                 <p className="mt-2 text-sm">{vaultNotes.length === 0 ? "เริ่มจดไอเดียแรก" : "ไม่มีโน้ตในมุมนี้"}</p>
                                 <p className="mt-0.5 text-[13px] text-muted-foreground">{vaultNotes.length === 0 ? "นึกอะไรได้ก็จดไว้ก่อน แล้วค่อยติดแท็กว่าจะใช้ที่ไหน" : "ลองเปลี่ยนตัวกรอง หรือจดไอเดียของหมวดนี้"}</p>
-                                <Button variant="outline" size="sm" className="mt-3" onClick={() => capRef.current?.focus()}>จดไอเดีย</Button>
+                                <Button variant="outline" size="sm" className="mt-3" onClick={() => document.getElementById("vault-title")?.focus()}>จดไอเดีย</Button>
                             </div>
                         ) : visible.map(n => (
                             <NoteRow
@@ -318,6 +252,7 @@ export function VaultView({ novelId, initialNotes }: { novelId: string; initialN
                                 onToggle={() => setOpenId(id => (id === n.id ? null : n.id))}
                                 onScope={k => toggleScope(n, k)}
                                 onSave={(f, v) => saveField(n, f, v)}
+                                onFields={f => saveFields(n, f)}
                                 onLink={o => link(n, o)}
                                 onUnlink={l => unlink(n, l)}
                                 onArchive={a => setArchived(n, a)}
@@ -382,13 +317,14 @@ export function VaultView({ novelId, initialNotes }: { novelId: string; initialN
     )
 }
 
-function NoteRow({ note: n, novelId, open, onToggle, onScope, onSave, onLink, onUnlink, onArchive, onDelete }: {
+function NoteRow({ note: n, novelId, open, onToggle, onScope, onSave, onFields, onLink, onUnlink, onArchive, onDelete }: {
     note: VaultNoteView
     novelId: string
     open: boolean
     onToggle: () => void
     onScope: (k: IdeaScope) => void
     onSave: (f: "text" | "summary" | "source" | "body", v: string) => Promise<boolean>
+    onFields: (f: VaultFields) => void
     onLink: (o: { type: VaultNoteView["links"][number]["targetType"]; id: string; title: string; href: string }) => void
     onUnlink: (l: VaultNoteView["links"][number]) => void
     onArchive: (archived: boolean) => void
@@ -396,10 +332,16 @@ function NoteRow({ note: n, novelId, open, onToggle, onScope, onSave, onLink, on
 }) {
     const about = n.links.filter(l => l.relation === "about")
     const usedIn = n.links.filter(l => l.relation === "used_in")
+    const f = fieldsOf(n)
     const [editText, setEditText] = useState<string | null>(null)
     const [editBody, setEditBody] = useState<string | null>(null)
     const [summary, setSummary] = useState(n.summary ?? "")
     const [source, setSource] = useState(n.source ?? "")
+    // ช่องพิมพ์ใน fields เก็บร่างในแถว แล้วเขียนตอน blur · ชิปเขียนทันที
+    const [keyPoints, setKeyPoints] = useState(f.keyPoints ?? [])
+    const [usageNote, setUsageNote] = useState(f.usageNote ?? "")
+    const commit = (patch: Partial<VaultFields>) => onFields({ ...f, keyPoints, usageNote, ...patch })
+    const label = "text-xs text-muted-foreground"
 
     return (
         <div className={cn("border-b last:border-b-0 transition-colors duration-150 motion-reduce:transition-none", open ? "bg-muted/40" : "hover:bg-muted/30")}>
@@ -410,7 +352,14 @@ function NoteRow({ note: n, novelId, open, onToggle, onScope, onSave, onLink, on
                     <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{ago(n.createdAt)}</span>
                 </div>
                 {n.summary && !open && <p className="ml-6 mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{n.summary}</p>}
-                <div className="ml-6 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                {!open && f.keyPoints?.length ? (
+                    <ul className="ml-10 mt-1 list-disc space-y-0.5 text-[13px] leading-relaxed text-muted-foreground">
+                        {f.keyPoints.slice(0, 3).map((k, i) => <li key={i} className="line-clamp-1">{k}</li>)}
+                        {f.keyPoints.length > 3 && <li className="list-none text-xs">+ อีก {f.keyPoints.length - 3} ข้อ</li>}
+                    </ul>
+                ) : null}
+                <div className="ml-6 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <FieldTags fields={f} />
                     <ScopeTags scopes={effectiveScopes(n)} />
                     {about.length > 0 && <span className="text-xs text-muted-foreground">· {about.map(l => l.title).join(", ")}</span>}
                     {usedIn.length > 0 && <span className="ml-auto inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400"><CircleCheck className="h-3.5 w-3.5" aria-hidden />ใช้แล้ว {usedIn.length} ที่</span>}
@@ -421,77 +370,106 @@ function NoteRow({ note: n, novelId, open, onToggle, onScope, onSave, onLink, on
                 <div className="ml-9 mr-3 space-y-4 border-t pb-3 pt-3">
                     {editText !== null ? (
                         <div className="flex gap-2">
-                            <Input value={editText} onChange={e => setEditText(e.target.value)} aria-label="ข้อความโน้ต" autoFocus
+                            <Input value={editText} onChange={e => setEditText(e.target.value)} aria-label="หัวเรื่อง" autoFocus maxLength={500}
                                 onKeyDown={async e => { if (e.key === "Enter") { if (await onSave("text", editText)) setEditText(null) } else if (e.key === "Escape") setEditText(null) }} />
                             <Button size="sm" onClick={async () => { if (await onSave("text", editText)) setEditText(null) }}>บันทึก</Button>
                             <Button size="sm" variant="ghost" onClick={() => setEditText(null)}>ยกเลิก</Button>
                         </div>
                     ) : null}
 
-                    <section className="space-y-1.5">
-                        <p className="text-xs text-muted-foreground">จะใช้ที่ไหน</p>
-                        <ScopeToggles value={cleanScopes(n.scopes)} onToggle={onScope} />
-                    </section>
+                    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+                        <div className="space-y-4">
+                            <section className="space-y-1.5">
+                                <label htmlFor={`sum-${n.id}`} className={label}>สรุป</label>
+                                <Textarea id={`sum-${n.id}`} value={summary} onChange={e => setSummary(e.target.value)} onBlur={() => onSave("summary", summary)}
+                                    rows={2} placeholder="หนึ่งบรรทัดที่อยากเห็นในรายการ" className="text-[13px] leading-relaxed" />
+                            </section>
 
-                    <section className="space-y-1.5">
-                        <p className="text-xs text-muted-foreground">ผูกกับ</p>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            {about.map(l => <LinkChip key={l.id} type={l.targetType} title={l.title} href={l.href} onRemove={() => onUnlink(l)} />)}
-                            <VaultLinkPicker novelId={novelId} exclude={new Set(about.map(l => `${l.targetType}:${l.targetId}`))} onPick={o => onLink(o)} />
-                        </div>
-                    </section>
+                            <section className="space-y-1.5">
+                                <label htmlFor={`kp-${n.id}`} className={label}>สาระสำคัญ</label>
+                                <KeyPointsEditor idPrefix={`kp-${n.id}`} value={keyPoints} onChange={setKeyPoints} onBlur={() => commit({})} />
+                            </section>
 
-                    <section className="space-y-1.5">
-                        <p className="text-xs text-muted-foreground">ใช้ไปแล้วที่</p>
-                        {usedIn.length === 0 ? (
-                            <p className="text-[13px] text-muted-foreground">ยังไม่ได้ใช้ — ลากจากถาดไอเดียบนกระดานพล็อตลงบทได้</p>
-                        ) : (
-                            <ul className="space-y-1">
-                                {usedIn.map(l => (
-                                    <li key={l.id}>
-                                        <a href={l.href ?? "#"} className="inline-flex items-center gap-1.5 text-[13px] text-primary hover:underline"><Clapperboard className="h-3.5 w-3.5" aria-hidden />{l.title}</a>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </section>
-
-                    <section className="space-y-1.5">
-                        <label htmlFor={`sum-${n.id}`} className="text-xs text-muted-foreground">สรุป (ไม่บังคับ)</label>
-                        <Textarea id={`sum-${n.id}`} value={summary} onChange={e => setSummary(e.target.value)} onBlur={() => onSave("summary", summary)}
-                            rows={2} placeholder="สรุปสั้น ๆ ว่าไอเดียนี้คืออะไร" className="text-[13px] leading-relaxed" />
-                    </section>
-
-                    {n.body !== null && (
-                        <section className="space-y-1.5">
-                            <div className="flex items-center gap-2">
-                                <Paperclip className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-                                <Input value={source} onChange={e => setSource(e.target.value)} onBlur={() => onSave("source", source)}
-                                    placeholder="มาจากไหน (ชื่อเอกสาร หรือ URL)" aria-label="แหล่งที่มา" className="h-8 text-[13px]" />
-                            </div>
-                            {editBody !== null ? (
-                                <div className="space-y-2">
-                                    <Textarea value={editBody} onChange={e => setEditBody(e.target.value)} rows={10} aria-label="ต้นฉบับ" className="text-[13px] leading-relaxed" />
-                                    <div className="flex justify-end gap-2">
-                                        <Button size="sm" variant="ghost" onClick={() => setEditBody(null)}>ยกเลิก</Button>
-                                        <Button size="sm" onClick={async () => { if (await onSave("body", editBody)) setEditBody(null) }}>บันทึกต้นฉบับ</Button>
+                            <section className="space-y-1.5">
+                                <p className={label}>เนื้อหา</p>
+                                {editBody !== null ? (
+                                    <div className="space-y-2">
+                                        <Textarea value={editBody} onChange={e => setEditBody(e.target.value)} rows={10} aria-label="เนื้อหา" autoFocus className="text-[13px] leading-relaxed" />
+                                        <div className="flex justify-end gap-2">
+                                            <Button size="sm" variant="ghost" onClick={() => setEditBody(null)}>ยกเลิก</Button>
+                                            <Button size="sm" onClick={async () => { if (await onSave("body", editBody)) setEditBody(null) }}>บันทึกเนื้อหา</Button>
+                                        </div>
                                     </div>
+                                ) : n.body ? (
+                                    <details className="group" open={n.body.length < 600}>
+                                        <summary className="flex cursor-pointer list-none items-center gap-1 text-[13px] text-primary">
+                                            <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+                                            {n.body.length.toLocaleString()} ตัวอักษร
+                                        </summary>
+                                        <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-muted-foreground">{n.body}</p>
+                                        <Button size="sm" variant="ghost" className="mt-1 h-7 gap-1 text-xs" onClick={() => setEditBody(n.body ?? "")}><Pencil className="h-3 w-3" />แก้เนื้อหา</Button>
+                                    </details>
+                                ) : (
+                                    <Button size="sm" variant="outline" className="h-8 gap-1 text-xs" onClick={() => setEditBody("")}><Pencil className="h-3 w-3" />เขียนเนื้อหา</Button>
+                                )}
+                            </section>
+                        </div>
+
+                        <div className="space-y-4">
+                            <section className="space-y-1.5">
+                                <p className={label}>สถานะ</p>
+                                <ChoiceChips label="สถานะ" single items={NOTE_STATUSES} labels={NOTE_STATUS_LABEL} icons={STATUS_ICON}
+                                    value={f.status ? [f.status] : []} onChange={v => commit({ status: v[0] })} />
+                            </section>
+                            <section className="space-y-1.5">
+                                <p className={label}>ใช้เป็น</p>
+                                <ChoiceChips label="ใช้เป็น" items={USAGE_AS} labels={USAGE_AS_LABEL} value={f.usageAs ?? []} onChange={v => commit({ usageAs: v })} />
+                            </section>
+                            <section className="space-y-1.5">
+                                <p className={label}>ใช้ในส่วนไหนของเรื่อง</p>
+                                <ScopeToggles value={cleanScopes(n.scopes)} onToggle={onScope} />
+                            </section>
+                            <section className="space-y-1.5">
+                                <p className={label}>ใช้กับ</p>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {about.map(l => <LinkChip key={l.id} type={l.targetType} title={l.title} href={l.href} onRemove={() => onUnlink(l)} />)}
+                                    <VaultLinkPicker novelId={novelId} exclude={new Set(about.map(l => `${l.targetType}:${l.targetId}`))} onPick={o => onLink(o)} />
                                 </div>
-                            ) : (
-                                <details className="group">
-                                    <summary className="flex cursor-pointer list-none items-center gap-1 text-[13px] text-primary">
-                                        <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
-                                        ดูต้นฉบับ ({(n.body ?? "").length.toLocaleString()} ตัวอักษร)
-                                    </summary>
-                                    <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-muted-foreground">{n.body}</p>
-                                    <Button size="sm" variant="ghost" className="mt-1 h-7 gap-1 text-xs" onClick={() => setEditBody(n.body ?? "")}><Pencil className="h-3 w-3" />แก้ต้นฉบับ</Button>
-                                </details>
-                            )}
-                        </section>
-                    )}
+                            </section>
+                            <section className="space-y-1.5">
+                                <label htmlFor={`use-${n.id}`} className={label}>ใช้ตรงไหน ยังไง</label>
+                                <Textarea id={`use-${n.id}`} value={usageNote} onChange={e => setUsageNote(e.target.value)} onBlur={() => { if ((f.usageNote ?? "") !== usageNote.trim()) commit({}) }}
+                                    rows={2} placeholder="เฉลยกลางเรื่อง ตอนพระเอกเจออาจารย์อีกครั้ง" className="text-[13px] leading-relaxed" />
+                            </section>
+                            <section className="space-y-1.5">
+                                <p className={label}>เอามาจากไหน</p>
+                                <ChoiceChips label="ประเภทแหล่งที่มา" single items={SOURCE_KINDS} labels={SOURCE_KIND_LABEL}
+                                    value={f.sourceKind ? [f.sourceKind] : []} onChange={v => commit({ sourceKind: v[0] })} />
+                                <div className="flex items-center gap-2">
+                                    <Paperclip className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                                    <Input value={source} onChange={e => setSource(e.target.value)} onBlur={() => onSave("source", source)}
+                                        placeholder="ชื่อเรื่อง ลิงก์ หรือใครพูด" aria-label="รายละเอียดแหล่งที่มา" className="h-8 text-[13px]" />
+                                </div>
+                            </section>
+                            <section className="space-y-1.5">
+                                <p className={label}>ใช้ไปแล้วที่</p>
+                                {usedIn.length === 0 ? (
+                                    <p className="text-[13px] text-muted-foreground">ยังไม่ได้ใช้ — ลากจากถาดไอเดียบนกระดานพล็อตลงบทได้</p>
+                                ) : (
+                                    <ul className="space-y-1">
+                                        {usedIn.map(l => (
+                                            <li key={l.id}>
+                                                <a href={l.href ?? "#"} className="inline-flex items-center gap-1.5 text-[13px] text-primary hover:underline"><Clapperboard className="h-3.5 w-3.5" aria-hidden />{l.title}</a>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </section>
+                        </div>
+                    </div>
 
                     <div className="flex flex-wrap justify-end gap-2">
-                        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setEditText(n.text)}><Pencil className="h-3.5 w-3.5" />แก้ข้อความ</Button>
+                        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setEditText(n.text)}><Pencil className="h-3.5 w-3.5" />แก้หัวเรื่อง</Button>
                         {n.isArchived ? (
                             <>
                                 <Button size="sm" variant="outline" className="gap-1.5" onClick={() => onArchive(false)}><ArchiveRestore className="h-3.5 w-3.5" />เอาออกจากกรุ</Button>
@@ -520,4 +498,3 @@ function NoteRow({ note: n, novelId, open, onToggle, onScope, onSave, onLink, on
         </div>
     )
 }
-

@@ -1,6 +1,7 @@
 import { pgTable, text, timestamp, boolean, integer, jsonb, index, uniqueIndex, foreignKey, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 import type { WorldCalendar } from "@/lib/world-calendar";
+import type { VaultFields } from "@/lib/idea-scopes";
 import type { CharacterProfile, CharacterPsych, CharacterMotive, CharacterArc, CharacterNarration, CharacterCustomValues } from "@/lib/character-profile";
 
 // ============================================
@@ -753,6 +754,7 @@ export const ideaVault = pgTable("idea_vault", {
   summarySource: text("summary_source"),    // "user" | "ai" — ช่องรอ AI สรุป (ยังไม่มีในรอบแรก)
   source: text("source"),                   // มาจากไหน: ชื่อเอกสาร / URL
   scopes: jsonb("scopes").$type<string[]>(),// จะใช้ที่ไหน — คำศัพท์ใน lib/idea-scopes.ts
+  fields: jsonb("fields").$type<VaultFields>(), // ช่องรายละเอียด — ผ่าน cleanFields ก่อนเขียนเสมอ
   isDetected: boolean("is_detected").default(false).notNull(), // AI สกัดได้ รออนุมัติ
   isArchived: boolean("is_archived").default(false).notNull(),
   aiVisible: boolean("ai_visible").default(true).notNull(),    // ช่องรอ RAG — ยังไม่มี UI

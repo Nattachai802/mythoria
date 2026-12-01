@@ -5,12 +5,15 @@
  * ป้ายแสดงผล (ScopeTags) หน้าตาต่างจากปุ่มเปิดปิด (ScopeToggles) โดยตั้งใจ — กันสับสนว่าอันไหนกดได้
  */
 
-import { useEffect, useState } from "react"
-import { Clapperboard, CircleDashed, Flag, Globe, MapPin, Plus, Route, User, X, Zap, BookOpen, type LucideIcon } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { Clapperboard, CircleDashed, Flag, Globe, MapPin, Plus, Route, User, X, Zap, BookOpen, Sprout, PencilLine, CircleCheck, CirclePause, type LucideIcon } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { cn } from "@/lib/utils"
-import { IDEA_SCOPES, IDEA_SCOPE_LABEL, SCOPE_OF_TARGET, cleanScopes, type IdeaScope, type VaultLinkTarget } from "@/lib/idea-scopes"
+import {
+    IDEA_SCOPES, IDEA_SCOPE_LABEL, NOTE_STATUS_LABEL, SCOPE_OF_TARGET, USAGE_AS_LABEL, cleanScopes,
+    type IdeaScope, type NoteStatus, type VaultFields, type VaultLinkTarget,
+} from "@/lib/idea-scopes"
 import { searchVaultTargets, type VaultNoteView } from "@/server/idea-vault"
 
 export const SCOPE_ICON: Record<IdeaScope, LucideIcon> = {
@@ -155,6 +158,115 @@ export function LinkChip({ type, title, href, onRemove }: { type: VaultLinkTarge
                     <X className="h-3 w-3" aria-hidden />
                 </button>
             )}
+        </span>
+    )
+}
+
+export const STATUS_ICON: Record<NoteStatus, LucideIcon> = {
+    raw: Sprout, developing: PencilLine, ready: CircleCheck, paused: CirclePause,
+}
+
+/** ปุ่มชิปเลือก (หลายตัว หรือ single = ตัวเดียว กดซ้ำ = เลิกเลือก) */
+export function ChoiceChips<T extends string>({ items, labels, value, onChange, single, label, icons }: {
+    items: readonly T[]
+    labels: Record<T, string>
+    value: T[]
+    onChange: (next: T[]) => void
+    single?: boolean
+    label: string
+    icons?: Partial<Record<T, LucideIcon>>
+}) {
+    return (
+        <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+            {items.map(k => {
+                const on = value.includes(k)
+                const Icon: LucideIcon | undefined = icons?.[k]
+                return (
+                    <button
+                        key={k}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => onChange(on ? value.filter(x => x !== k) : single ? [k] : [...value, k])}
+                        className={cn(
+                            "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors duration-150 active:scale-[0.97] motion-reduce:transition-none",
+                            on ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
+                        )}
+                    >
+                        {Icon && <Icon className="h-3.5 w-3.5" aria-hidden />}{labels[k]}
+                    </button>
+                )
+            })}
+        </div>
+    )
+}
+
+/** รายการสาระสำคัญ — Enter เพิ่มข้อถัดไป · Backspace ในข้อว่างลบข้อนั้น */
+export function KeyPointsEditor({ value, onChange, onBlur, idPrefix }: {
+    value: string[]
+    onChange: (next: string[]) => void
+    onBlur?: () => void
+    idPrefix: string
+}) {
+    const list = value.length ? value : [""]
+    const focusAt = useRef<number | null>(null)
+    const wrap = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        if (focusAt.current === null) return
+        wrap.current?.querySelectorAll("input")[focusAt.current]?.focus()
+        focusAt.current = null
+    })
+    const set = (next: string[], focus?: number) => { if (focus !== undefined) focusAt.current = focus; onChange(next) }
+    return (
+        <div ref={wrap} role="list" className="space-y-1.5" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) onBlur?.() }}>
+            {list.map((k, i) => (
+                <div key={i} role="listitem" className="flex items-center gap-1.5">
+                    <span className="w-5 shrink-0 text-right text-[13px] tabular-nums text-muted-foreground">{i + 1}.</span>
+                    <input
+                        id={i === 0 ? idPrefix : undefined}
+                        value={k}
+                        maxLength={500}
+                        aria-label={`สาระข้อ ${i + 1}`}
+                        placeholder="ประเด็นสำคัญ"
+                        onChange={e => set(list.map((x, j) => (j === i ? e.target.value : x)))}
+                        onKeyDown={e => {
+                            if (e.key === "Enter" && !e.metaKey && !e.ctrlKey && !e.nativeEvent.isComposing) {
+                                e.preventDefault(); set([...list.slice(0, i + 1), "", ...list.slice(i + 1)], i + 1)
+                            } else if (e.key === "Backspace" && !k && list.length > 1) {
+                                e.preventDefault(); set(list.filter((_, j) => j !== i), Math.max(0, i - 1))
+                            }
+                        }}
+                        className="h-9 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                    />
+                    {list.length > 1 && (
+                        <button type="button" onClick={() => set(list.filter((_, j) => j !== i))} aria-label={`ลบข้อ ${i + 1}`}
+                            className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
+                            <X className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                    )}
+                </div>
+            ))}
+            <button type="button" onClick={() => set([...list, ""], list.length)}
+                className="ml-6 inline-flex h-8 items-center gap-1 rounded-md border border-dashed px-2.5 text-xs text-muted-foreground hover:border-solid hover:bg-muted hover:text-foreground">
+                <Plus className="h-3.5 w-3.5" aria-hidden />เพิ่มข้อ
+            </button>
+        </div>
+    )
+}
+
+/** ป้ายสถานะ + ใช้เป็น บนแถวรายการ (แสดงอย่างเดียว) */
+export function FieldTags({ fields }: { fields: VaultFields }) {
+    const st = fields.status
+    const Icon = st ? STATUS_ICON[st] : null
+    if (!st && !fields.usageAs?.length) return null
+    return (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+            {st && Icon && (
+                <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]",
+                    st === "ready" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-muted text-muted-foreground")}>
+                    <Icon className="h-3 w-3" aria-hidden />{NOTE_STATUS_LABEL[st]}
+                </span>
+            )}
+            {fields.usageAs?.map(u => <span key={u} className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{USAGE_AS_LABEL[u]}</span>)}
         </span>
     )
 }

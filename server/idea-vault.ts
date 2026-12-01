@@ -17,7 +17,7 @@ import { requireNovelAccess } from "@/lib/authz";
 import { resolveMany, search, type EntityType } from "./registry/entity-registry";
 import { createTimelineEvent } from "./timeline";
 import {
-    cleanScopes, headlineOf, isVaultLinkTarget, SCOPE_OF_TARGET,
+    cleanFields, cleanScopes, headlineOf, isVaultLinkTarget, SCOPE_OF_TARGET,
     type VaultLinkRelation, type VaultLinkTarget,
 } from "@/lib/idea-scopes";
 
@@ -152,6 +152,7 @@ export async function createVaultNote(input: {
     summary?: string | null;
     source?: string | null;
     scopes?: string[];
+    fields?: unknown;
     isDetected?: boolean;
     /** ผูก about ทันที (เช่น จดจากหน้าตัวละคร) */
     links?: { targetType: VaultLinkTarget; targetId: string }[];
@@ -162,9 +163,10 @@ export async function createVaultNote(input: {
         if (body && body.length > MAX_BODY) return { success: false, error: `ข้อความยาวเกิน ${MAX_BODY.toLocaleString()} ตัวอักษร` };
         const text = (input.text?.trim() || (body ? headlineOf(body) : "")).slice(0, 500);
         if (!text) return { success: false, error: "พิมพ์ไอเดียก่อน" };
+        const fields = cleanFields(input.fields);
 
-        // กันกดซ้ำ: โน้ตสั้นข้อความเดียวกันที่ยังไม่เข้ากรุ = คืนอันเดิม (เอกสารยาวไม่กัน)
-        if (!body) {
+        // กันกดซ้ำ: โน้ตสั้นข้อความเดียวกันที่ยังไม่เข้ากรุ = คืนอันเดิม (มีเนื้อหา/รายละเอียด = ไม่กัน)
+        if (!body && !fields && !input.summary?.trim()) {
             const [dup] = await db.select().from(ideaVault).where(and(
                 eq(ideaVault.novelId, input.novelId), eq(ideaVault.text, text), eq(ideaVault.isArchived, false),
             )).limit(1);
@@ -182,6 +184,7 @@ export async function createVaultNote(input: {
             summarySource: input.summary?.trim() ? "user" : null,
             source: input.source?.trim() || null,
             scopes: cleanScopes(input.scopes),
+            fields,
             isDetected: input.isDetected ?? false,
         }).returning();
 
@@ -203,6 +206,7 @@ export async function updateVaultNote(noteId: string, patch: Partial<{
     summary: string | null;
     source: string | null;
     scopes: string[];
+    fields: unknown;
     isArchived: boolean;
     isDetected: boolean;
 }>): Promise<Result<IdeaVaultNote>> {
@@ -227,6 +231,7 @@ export async function updateVaultNote(noteId: string, patch: Partial<{
         }
         if (patch.source !== undefined) set.source = patch.source?.trim() || null;
         if (patch.scopes !== undefined) set.scopes = cleanScopes(patch.scopes);
+        if (patch.fields !== undefined) set.fields = cleanFields(patch.fields);
         if (patch.isArchived !== undefined) set.isArchived = patch.isArchived;
         if (patch.isDetected !== undefined) set.isDetected = patch.isDetected;
 
