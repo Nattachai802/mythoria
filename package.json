@@ -1,6 +1,6 @@
 {
   "name": "mythoria",
-  "version": "2.27.1",
+  "version": "2.28.0",
   "private": true,
   "scripts": {
     "dev": "npm run dev:full",
