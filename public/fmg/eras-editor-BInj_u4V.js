@@ -1,0 +1,12 @@
+import{t as e}from"./controllers-NJDjIYWt.js";import{Q as t,n}from"./options-model-5xFa6JmK.js";import{n as r}from"./development-overlay-CPN837yq.js";import{r as i}from"./development-view-Cz-bWGsV.js";import{t as a}from"./dialog-BN3orRyU.js";import{i as o,n as s,t as c}from"./table-DyDeYpbw.js";import{s as l}from"./tooltips-i3Zr-sKu.js";import{p as u,r as d}from"./index-B8E37wA2.js";import{i as f,r as p}from"./node-utils-B_ltDMkX.js";var m=`erasEditor`,h={my:`center`,at:`center`,of:`svg`},g=[{key:`name`,label:d(`Era`),width:`14em`,permanent:!0},{key:`levels`,label:d(`Levels`),width:`5em`}];function _(){options.app.mode||(a.closeAll(`#${m}, .stable`),v(),y(),a.open(m,{title:d(`Eras`),position:h,onClose:()=>a.destroy(m)}))}function v(){a.destroy(m);let e=`<div id="${m}" class="dialog stable editorDialog">
+    <div id="erasBody" class="table">${o({dialogId:m,columns:g})}</div>
+    <div id="erasBottom" class="editorToolbar">
+      <button id="erasRestore" data-tip="${d(`Restore default era names`)}" class="icon-ccw"></button>
+    </div>
+  </div>`;p(`dialogs`).insertAdjacentHTML(`beforeend`,e),s({dialogId:m,columns:g,onUpdate:()=>a.update(m,{width:`fit-content`,position:h})}),p(`erasRestore`).addEventListener(`click`,x)}function y(){let{eras:e}=t,n=p(`erasBody`);n.querySelectorAll(`:scope > .states`).forEach(e=>{e.remove()});let a=e.map(({level:t,name:n},a)=>{let o=(e[a+1]?.level??101)-1;return`<div class="states" data-id="${a}">
+      <div data-col="name">
+        <fill-box fill="${r(a)}" disabled></fill-box>
+        <input class="eraName" value="${u(i(n))}" data-tip="${d(`Name`)}" />
+      </div>
+      <div data-col="levels" data-tip="${d(`Development levels of the era`)}">${t===o?t:`${t}-${o}`}</div>
+    </div>`});n.insertAdjacentHTML(`beforeend`,a.join(``)),n.querySelectorAll(`.eraName`).forEach(e=>{e.addEventListener(`change`,b)})}function b(){let e=t.eras[c(this)],n=this.value.trim();n?(e.name=n,S()):(this.value=i(e.name),l(d(`Name cannot be empty`),!0,`error`,8e3))}function x(){a.confirm({title:d(`Restore default era names`),message:d(`Restore the default era names? Your names will be lost`),confirm:d(`Restore`),onConfirm:()=>{options.map.eras=t.getDefaultEras(),S(),y()}})}function S(){n.save(),f(`developmentEditor`)&&e.DevelopmentEditor.refreshNames()}var C={open:_};export{C as ErasEditor};

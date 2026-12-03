@@ -1,0 +1,1 @@
+import{Q as e,yn as t}from"./options-model-5xFa6JmK.js";import{D as n,r}from"./index-B8E37wA2.js";var i=e=>t[e]??e,a=t=>n(t)?i(e.getEra(n(t))):r(`No development`),o=e=>n(e)?`${n(e)}, ${a(e)}`:a(0),s=e=>e===void 0?``:n(e)?r(`Development: {{level}}, {{era}}`,{level:n(e),era:a(e)}):a(0);export{o as i,a as n,i as r,s as t};

@@ -25,6 +25,9 @@ export default async function WorldTimelinePage({ params, searchParams }: Props)
         locationIds: [...new Set([...(l.locationId ? [l.locationId] : []), ...l.locationIds])],
         sceneIds: l.sceneIds,
     }]))
+    const eraCount = (id: string) =>
+        data.input.lore.filter(l => l.eraId === id).length + data.input.scenes.filter(sc => sc.eraId === id).length
+    const eraMeta = data.input.eras.map(e => ({ id: e.id, name: e.name, color: e.color, orderIndex: e.orderIndex, count: eraCount(e.id) }))
     const options = {
         characters: data.input.characters,
         locations: data.input.locations,
@@ -43,6 +46,7 @@ export default async function WorldTimelinePage({ params, searchParams }: Props)
             <WorldTimelineBoard novelId={id} timeline={timeline} timelineEpoch={novel.timelineEpoch ?? null}
                 calendar={data.calendar}
                 eraYears={data.eraYears}
+                eraMeta={eraMeta}
                 loreLinks={loreLinks}
                 options={options}
                 focus={focus ?? null}

@@ -263,6 +263,7 @@ export function CreateLocationDialog({ novelId, defaultParentId, trigger }: Crea
                                                     </SelectTrigger>
                                                 </FormControl>
                                                 <SelectContent>
+                                                    <SelectItem value="realm">🌌 ระนาบมิติ (Realm)</SelectItem>
                                                     <SelectItem value="city">🏙️ City</SelectItem>
                                                     <SelectItem value="country">🗺️ Country</SelectItem>
                                                     <SelectItem value="building">🏛️ Building</SelectItem>

@@ -22,6 +22,7 @@ const CATEGORIES: Record<string, string> = {
     org: "องค์กร",
     ruleset: "กฎ",
     process: "กระบวนการ",
+    cosmology: "มิติ/จักรวาล",
 }
 
 // คอลัมน์ + ตัวอย่างเริ่มต้นต่อหมวด — เริ่มใช้ได้เลยไม่ต้องเจอหน้าจอเปล่า
@@ -32,6 +33,7 @@ const CATEGORY_PRESET: Record<string, { hint: string; attrKeys: string[]; exampl
     org: { hint: "เช่น ตระกูล, สำนัก, ชมรม, กิลด์", attrKeys: ["หัวหน้า", "สมาชิก"], example: "สุริยรังสรรค์" },
     ruleset: { hint: "เช่น กฎการใช้พลัง, ข้อจำกัด", attrKeys: ["เงื่อนไข", "ผล"], example: "ไฟย้อนกลับ" },
     process: { hint: "เช่น ขั้นตอนปราบผี, พิธีกรรม — เรียงเป็นขั้น", attrKeys: ["ผู้ทำ", "ผล"], example: "รับแจ้งเหตุ" },
+    cosmology: { hint: "เช่น แดนมนุษย์, แดนคนตาย, ห้วงสุญญะ — ระนาบมิติและกฎสัจธรรม", attrKeys: ["เวลาเทียบโลก", "กฎสัจธรรม/ผลข้างเคียง", "ทางเข้า/การข้ามมิติ"], example: "แดนคนตาย" },
 }
 
 interface Props {

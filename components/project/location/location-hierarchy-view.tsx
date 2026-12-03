@@ -38,6 +38,7 @@ interface LocationHierarchyViewProps {
 }
 
 const TYPE_CONFIG: Record<string, { color: string; icon: string; bg: string }> = {
+    realm: { color: "text-indigo-500", icon: "🌌", bg: "bg-indigo-500/10" },
     city: { color: "text-blue-500", icon: "🏙️", bg: "bg-blue-500/10" },
     country: { color: "text-purple-500", icon: "🗺️", bg: "bg-purple-500/10" },
     building: { color: "text-orange-500", icon: "🏛️", bg: "bg-orange-500/10" },
@@ -51,6 +52,7 @@ const TYPE_CONFIG: Record<string, { color: string; icon: string; bg: string }> =
 };
 
 const TYPE_BADGE_CONFIG: Record<string, string> = {
+    realm: "bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-900/30",
     city: "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 border border-blue-200/50 dark:border-blue-900/30",
     country: "bg-purple-500/10 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400 border border-purple-200/50 dark:border-purple-900/30",
     building: "bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400 border border-orange-200/50 dark:border-orange-900/30",
