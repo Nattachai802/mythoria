@@ -311,10 +311,22 @@ export async function getEmbeddableContent(
 
       return rows
         .map((row) => {
-          const text = adapter
+          let text = adapter
             .contentCols!.map((c) => row[c])
             .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
             .join(". ");
+
+          if (type === "worldSystem" && Array.isArray(row.entries)) {
+            const entryTexts = (row.entries as Array<{ label?: string; note?: string; attrs?: Record<string, string> }>)
+              .filter((e) => e && e.label)
+              .map((e) => {
+                const attrs = e.attrs ? Object.entries(e.attrs).map(([k, v]) => `${k}: ${v}`).join(", ") : "";
+                return `ระดับ/มิติ ${e.label}${e.note ? ` (${e.note})` : ""}${attrs ? ` [${attrs}]` : ""}`;
+              })
+              .join("; ");
+            if (entryTexts) text = text ? `${text}. ${entryTexts}` : entryTexts;
+          }
+
           return {
             type,
             id: row.id as string,
@@ -393,7 +405,7 @@ export const CRUD_FORMAT: Partial<Record<EntityType, EntityFormat>> = {
   } },
   worldSystem: { noun: "ระบบ", fields: {
     name: { label: "ชื่อ", required: true },
-    category: { label: "หมวด (rank/hierarchy/taxonomy/org/ruleset/process)", default: "taxonomy" },
+    category: { label: "หมวด (rank/hierarchy/taxonomy/org/ruleset/process/cosmology)", default: "taxonomy" },
     description: { label: "คำอธิบาย" },
     // ponytail: entries/attrKeys เป็น jsonb — สร้าง shell ผ่าน CRUD, เติม entry ผ่าน world-systems actions
   } },

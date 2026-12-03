@@ -16,4 +16,5 @@ export default defineConfig({
   },
   verbose: true,
   strict: true,
+  tablesFilter: ["!*_backup_*"], // ข้ามตาราง backup ที่ทำมือ — db:push จะไม่เสนอลบ
 });

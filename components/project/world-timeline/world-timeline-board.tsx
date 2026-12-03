@@ -13,7 +13,7 @@ import { formatWorldTime, gapLabel, yearLength, type EraYear, type WorldCalendar
 import type { Finding } from "@/lib/world-consistency"
 import { SpineView, SPINE_COLOR, type SpineCategory, type SpineEntry } from "./spine-view"
 import { moveLoreOnTimeline, moveSceneOnTimeline, type DropTarget } from "@/server/world-timeline"
-import { CalendarDialog } from "./calendar-dialog"
+import { CalendarDialog, type EraMeta } from "./calendar-dialog"
 import { LoreTimePopover, type Links, type StorylineOptions } from "./lore-time-popover"
 import { CreateEventDialog } from "./create-event-dialog"
 import { TreatmentSheet } from "./treatment-sheet"
@@ -38,6 +38,7 @@ interface Props {
     timelineEpoch: Date | null
     calendar: WorldCalendar
     eraYears: EraYear[]
+    eraMeta: EraMeta[]
     loreLinks: Record<string, Links>
     options: StorylineOptions
     /** เปิดมาจากลิงก์ "ดูบนเส้นเวลา" — `scene:<id>` / `lore:<id>` เลื่อนไปหาและไฮไลต์ */
@@ -58,7 +59,7 @@ const SPINE_FROM_LANE: Partial<Record<LaneKind, SpineCategory>> = {
 
 const NO_LINKS: Links = { characterIds: [], locationIds: [], sceneIds: [] }
 
-export function WorldTimelineBoard({ novelId, timeline, timelineEpoch, calendar, eraYears, loreLinks, options, focus, findings = [] }: Props) {
+export function WorldTimelineBoard({ novelId, timeline, timelineEpoch, calendar, eraYears, eraMeta, loreLinks, options, focus, findings = [] }: Props) {
     const router = useRouter()
     const [isPending, startTransition] = useTransition()
     const openKey = `world-timeline:open:${novelId}`
@@ -314,7 +315,7 @@ export function WorldTimelineBoard({ novelId, timeline, timelineEpoch, calendar,
                     />
                 </label>
             )}
-            <CalendarDialog novelId={novelId} calendar={calendar} eras={eraYears} />
+            <CalendarDialog novelId={novelId} calendar={calendar} eras={eraYears} eraMeta={eraMeta} />
             <TreatmentSheet novelId={novelId} />
             <Button size="sm" variant="forge" className="gap-1" onClick={() => setCreateAt({ target: null, label: null })}>
                 <Plus className="size-4" /> เหตุการณ์

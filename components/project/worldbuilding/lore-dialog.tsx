@@ -29,8 +29,8 @@ import { getCharactersByNovelId } from "@/server/character";
 import { addVaultLink, getVault, removeVaultLink } from "@/server/idea-vault";
 import { getItemsByNovelId } from "@/server/items";
 import { toast } from "sonner";
-import { Loader2, Globe, MapPin, FolderTree, Layers, Clock, Plus, Sparkles, BrainCircuit } from "lucide-react";
-import { EraDialog } from "./era-dialog";
+import { Loader2, Globe, MapPin, FolderTree, Layers, Clock, Sparkles, BrainCircuit } from "lucide-react";
+import Link from "next/link";
 import { LoreRichEditor, MentionItem } from "./lore-rich-editor";
 import { cn } from "@/lib/utils";
 
@@ -59,7 +59,6 @@ interface LoreDialogProps {
     defaultLocationId?: string | null;
     defaultParentLoreId?: string | null;
     defaultGroupId?: string | null;
-    defaultEraId?: string | null;
     onSuccess?: () => void;
 }
 
@@ -88,7 +87,6 @@ export function LoreDialog({
     defaultLocationId,
     defaultParentLoreId,
     defaultGroupId,
-    defaultEraId,
     onSuccess,
 }: LoreDialogProps) {
     const [isLoading, setIsLoading] = useState(false);
@@ -97,7 +95,6 @@ export function LoreDialog({
     const [loreGroups, setLoreGroups] = useState<any[]>([]);
     const [eras, setEras] = useState<any[]>([]);
     const [characters, setCharacters] = useState<any[]>([]);
-    const [eraDialogOpen, setEraDialogOpen] = useState(false);
     
     // LLM Extraction & Selection States
     const [isExtracting, setIsExtracting] = useState(false);
@@ -118,7 +115,6 @@ export function LoreDialog({
     const [title, setTitle] = useState(editEntry?.title || "");
     const [content, setContent] = useState(editEntry?.content || "");
     const [type, setType] = useState(editEntry?.type || "event");
-    const [eraId, setEraId] = useState(editEntry?.eraId || defaultEraId || "");
     const [scope, setScope] = useState(editEntry?.scope || (defaultLocationId ? "location" : "world"));
     const [locationId, setLocationId] = useState(editEntry?.locationId || defaultLocationId || "");
     const [parentLoreId, setParentLoreId] = useState(editEntry?.parentLoreId || defaultParentLoreId || "");
@@ -244,7 +240,6 @@ export function LoreDialog({
             setTitle(editEntry.title);
             setContent(editEntry.content || "");
             setType(editEntry.type || "event");
-            setEraId(editEntry.eraId || "");
             setScope(editEntry.scope || "world");
             setLocationId(editEntry.locationId || "");
             setParentLoreId(editEntry.parentLoreId || "");
@@ -271,7 +266,6 @@ export function LoreDialog({
             setLocationId(defaultLocationId || "");
             setParentLoreId(defaultParentLoreId || "");
             setGroupId(defaultGroupId || "");
-            setEraId(defaultEraId || "");
 
             // Clear selected and found lists for new entry
             setFoundCharacters([]);
@@ -283,7 +277,7 @@ export function LoreDialog({
             setDetectedIdeas([]);
             setSelectedIdeaIds([]);
         }
-    }, [editEntry, defaultLocationId, defaultParentLoreId, defaultGroupId, defaultEraId]);
+    }, [editEntry, defaultLocationId, defaultParentLoreId, defaultGroupId]);
 
     // Handle fetching/loading linked ideas when editEntry or allIdeas changes
     useEffect(() => {
@@ -315,7 +309,7 @@ export function LoreDialog({
                 title: title.trim(),
                 content: content.trim() || undefined,
                 type,
-                eraId: eraId && eraId !== "none" ? eraId : null,
+                // ponytail: ไม่ส่ง eraId — เวลา/ยุคแก้บนหน้าเส้นเวลาที่เดียว ส่งไปจะเขียนทับยุคเดิม
                 scope,
                 locationId: scope === "location" ? locationId : null,
                 parentLoreId: parentLoreId && parentLoreId !== "none" ? parentLoreId : null,
@@ -368,7 +362,6 @@ export function LoreDialog({
         setTitle("");
         setContent("");
         setType("event");
-        setEraId(defaultEraId || "");
         setScope(defaultLocationId ? "location" : "world");
         setLocationId(defaultLocationId || "");
         setParentLoreId(defaultParentLoreId || "");
@@ -649,44 +642,35 @@ export function LoreDialog({
 
                             {/* Timeline Tab */}
                             <TabsContent value="timeline" className="space-y-4 mt-4">
-                                {/* Era Selection */}
+                                {/* Era — อ่านอย่างเดียว เวลาเป็นของหน้าเส้นเวลา */}
                                 <div className="space-y-2">
                                     <Label className="flex items-center gap-2">
                                         <Clock className="h-4 w-4" />
-                                        ยุคสมัย
+                                        ยุคสมัยและเวลา
                                     </Label>
-                                    <div className="flex gap-2">
-                                        <Select value={eraId} onValueChange={setEraId}>
-                                            <SelectTrigger className="flex-1">
-                                                <SelectValue placeholder="เลือกยุคสมัย..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="none">ไม่ระบุยุค</SelectItem>
-                                                {eras.map((era) => (
-                                                    <SelectItem key={era.id} value={era.id}>
-                                                        <div className="flex items-center gap-2">
-                                                            <div
-                                                                className="w-3 h-3 rounded-full"
-                                                                style={{ backgroundColor: era.color || "#8b5cf6" }}
-                                                            />
-                                                            {era.icon || "⏳"} {era.name}
-                                                        </div>
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            onClick={() => setEraDialogOpen(true)}
-                                            title="สร้างยุคใหม่"
-                                        >
-                                            <Plus className="h-4 w-4" />
-                                        </Button>
-                                    </div>
+                                    {(() => {
+                                        const era = eras.find((e) => e.id === editEntry?.eraId);
+                                        return (
+                                            <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
+                                                <span className="flex items-center gap-2 min-w-0">
+                                                    {era && <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: era.color || "#8b5cf6" }} />}
+                                                    <span className="truncate">{era ? `${era.icon || "⏳"} ${era.name}` : "ยังไม่ระบุยุค"}</span>
+                                                </span>
+                                                {isEdit && (
+                                                    <Link
+                                                        href={`/dashboard/project/${novelId}/timeline?focus=${encodeURIComponent(`lore:${editEntry.id}`)}`}
+                                                        className="shrink-0 text-xs font-medium text-[var(--forge-gold)] underline-offset-2 hover:underline"
+                                                    >
+                                                        ตั้งเวลาบนเส้นเวลา →
+                                                    </Link>
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
                                     <p className="text-xs text-muted-foreground">
-                                        เลือกยุคสมัยที่ Lore นี้เกิดขึ้น หรือสร้างยุคใหม่
+                                        {isEdit
+                                            ? "ยุค ปี และลำดับเหตุการณ์ จัดบนหน้าเส้นเวลาที่เดียว"
+                                            : "บันทึก Lore ก่อน แล้วไปจัดยุคและเวลาบนหน้าเส้นเวลา (จะอยู่ในช่องไม่ระบุยุค)"}
                                     </p>
                                 </div>
 
@@ -811,13 +795,6 @@ export function LoreDialog({
                 </SheetContent>
             </Sheet>
 
-            {/* Era Dialog */}
-            <EraDialog
-                open={eraDialogOpen}
-                onOpenChange={setEraDialogOpen}
-                novelId={novelId}
-                onSuccess={fetchData}
-            />
         </>
     );
 }

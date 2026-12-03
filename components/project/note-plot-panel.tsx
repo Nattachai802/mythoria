@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { User, MapPin, Target, Eye } from "lucide-react"
 import { getNote, updateNote, getNotes } from "@/server/note"
+import { getWorldSystemsByNovelId } from "@/server/world-systems"
+import type { WorldSystem } from "@/db/schema"
 
 interface NotePlotPanelProps {
     noteId: string
@@ -66,11 +68,19 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
     // Plot usage map (plotId -> Note[])
     const [plotUsageMap, setPlotUsageMap] = useState<Record<string, { noteId: string, title: string, chapterTitle?: string }[]>>({})
     const [currentNoteInfo, setCurrentNoteInfo] = useState<{ noteId: string, title: string, chapterTitle?: string } | null>(null)
+    const [cosmologySystems, setCosmologySystems] = useState<WorldSystem[]>([])
 
     useEffect(() => {
         async function loadAll() {
             setLoading(true)
             try {
+                // โหลดระนาบมิติและกฎสัจธรรมของโลก
+                getWorldSystemsByNovelId(novelId).then(res => {
+                    if (res.success && res.data) {
+                        setCosmologySystems(res.data.filter((s: any) => s.category === "cosmology"))
+                    }
+                }).catch(err => console.error("Error loading cosmology systems:", err))
+
                 if (!linkedChapterId) return
 
                 // 1. Load timeline events for this chapter & current note data & all notes
@@ -232,6 +242,46 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
 
             {isExpanded && (
                 <div className="p-3 pt-0 border-t space-y-3 bg-muted/10">
+                    {/* Cosmology / Realm Axioms Cue Card */}
+                    {cosmologySystems.length > 0 && (
+                        <div className="rounded-md border border-indigo-500/20 bg-indigo-500/5 p-2.5 text-xs space-y-2 mt-3">
+                            <div className="flex items-center justify-between font-medium text-indigo-400">
+                                <span className="flex items-center gap-1.5 font-semibold">
+                                    <span>🌌</span> กฎสัจธรรมระนาบมิติ (Cosmology)
+                                </span>
+                                <span className="text-[10px] text-muted-foreground">{cosmologySystems.length} ระบบ</span>
+                            </div>
+                            {cosmologySystems.map((sys) => {
+                                const entries = (sys.entries as Array<{ label?: string; note?: string; attrs?: Record<string, string> }>)?.filter(e => e && e.label) || []
+                                return (
+                                    <div key={sys.id} className="space-y-1.5">
+                                        {entries.map((entry, idx) => (
+                                            <div key={idx} className="bg-background/80 p-2 rounded border border-border/60 text-[11px] space-y-1">
+                                                <div className="flex items-center justify-between font-semibold text-foreground">
+                                                    <span>{entry.label}</span>
+                                                    {entry.attrs?.["เวลาเทียบโลก"] && (
+                                                        <span className="text-[10px] text-indigo-400 font-mono px-1 py-0.5 rounded bg-indigo-500/10">
+                                                            ⏱️ {entry.attrs["เวลาเทียบโลก"]}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                {entry.attrs?.["กฎสัจธรรม/ผลข้างเคียง"] && (
+                                                    <p className="text-muted-foreground leading-snug">
+                                                        ⚖️ {entry.attrs["กฎสัจธรรม/ผลข้างเคียง"]}
+                                                    </p>
+                                                )}
+                                                {entry.attrs?.["ทางเข้า/การข้ามมิติ"] && (
+                                                    <p className="text-muted-foreground/70 text-[10px]">
+                                                        🚪 {entry.attrs["ทางเข้า/การข้ามมิติ"]}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    )}
                     {!linkedChapterId ? (
                         <p className="text-xs flex items-center text-amber-500 mt-3 pt-2">
                             <AlertCircle className="h-3 w-3 mr-1" />

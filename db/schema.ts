@@ -1138,6 +1138,19 @@ export const eras = pgTable("eras", {
   novelIdIdx: index("eras_novel_id_idx").on(table.novelId),
 }));
 
+// แผนที่โลก (Azgaar FMG ฝัง iframe ที่ /fmg) — 1 โปรเจกต์ 1 แผนที่, data = ไฟล์ .map แบบ gzip เข้ารหัส base64
+export const worldMaps = pgTable("world_maps", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
+  novelId: text("novel_id")
+    .notNull()
+    .references(() => novels.id, { onDelete: "cascade" }),
+  data: text("data").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
+}, (table) => ({
+  novelIdUnique: uniqueIndex("world_maps_novel_id_unique").on(table.novelId),
+}));
+
 // Lore/History - ประวัติศาสตร์โลก
 export const loreEntries = pgTable("lore_entries", {
   id: text("id").primaryKey().default(sql`gen_random_uuid()`),
