@@ -588,7 +588,7 @@ function ReuseDummyPicker({ scenes, partType, currentSceneId, existingTitles, on
                                     onClick={toggleShown}
                                     className="shrink-0 text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
                                 >
-                                    {allShownPicked ? "ล้าง" : term ? "เลือกที่ค้นเจอ" : "เลือกทั้งหมด"}
+                                    {allShownPicked ? "ล้าง" : words.length > 0 ? "เลือกที่ค้นเจอ" : "เลือกทั้งหมด"}
                                 </button>
                             )}
                             <Button size="sm" className="h-7 flex-1 text-xs" disabled={picked.size === 0} onClick={confirm}>
