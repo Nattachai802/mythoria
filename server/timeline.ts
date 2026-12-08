@@ -194,9 +194,11 @@ export type NearbyParticipants = {
     recentDummyTitles: string[];
     /** ตัวจริงที่ใช้บ่อยทั้งเล่ม เรียงมาก→น้อย (ใช้เติมท้ายเมื่อฉากก่อนหน้ามีไม่พอ) */
     frequentIds: string[];
+    /** ผู้ร่วมฉากชนิดจริงที่ผูกอยู่ในการ์ดของฉากนี้เอง (ทุกการ์ด) — ไว้เสนอ "ที่ใช้ในฉากนี้" */
+    sceneIds: string[];
 };
 
-const EMPTY_NEARBY: NearbyParticipants = { recentIds: [], recentDummyTitles: [], frequentIds: [] };
+const EMPTY_NEARBY: NearbyParticipants = { recentIds: [], recentDummyTitles: [], frequentIds: [], sceneIds: [] };
 
 /**
  * ผู้เข้าร่วมที่ควรเสนอให้กดเร็ว — สองชั้น: ฉากก่อนหน้าใกล้ ๆ มาก่อน แล้วค่อยความถี่ทั้งเล่ม
@@ -264,9 +266,18 @@ export async function getNearbyParticipants(novelId: string, sceneId: string) {
             .orderBy(desc(count()))
             .limit(30);
 
+        const inScene = await db
+            .selectDistinct({ elementId: sceneElementDetails.elementId })
+            .from(sceneElementDetails)
+            .where(and(
+                eq(sceneElementDetails.novelId, novelId),
+                eq(sceneElementDetails.sceneId, sceneId),
+                inArray(sceneElementDetails.elementType, PARTICIPANT_KEYS as unknown as string[]),
+            ));
+
         return {
             success: true,
-            data: { recentIds, recentDummyTitles, frequentIds: frequent.map(f => f.elementId) },
+            data: { recentIds, recentDummyTitles, frequentIds: frequent.map(f => f.elementId), sceneIds: inScene.map(r => r.elementId) },
         };
     } catch (error) {
         console.error("getNearbyParticipants error:", error);
