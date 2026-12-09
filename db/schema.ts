@@ -1145,6 +1145,9 @@ export const worldMaps = pgTable("world_maps", {
     .notNull()
     .references(() => novels.id, { onDelete: "cascade" }),
   data: text("data").notNull(),
+  // ผูกสถานที่ ↔ เมือง และฝ่าย ↔ รัฐ บนแผนที่ — { locations: { [locationId]: { burg, name, x, y } }, factions: { [factionId]: { state, name, x, y } } }
+  // รูปร่าง/ตรรกะอยู่ที่ lib/map-links.ts · null = ยังไม่ผูกอะไร
+  links: jsonb("links"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
 }, (table) => ({
