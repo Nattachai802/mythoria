@@ -124,7 +124,7 @@ export function VaultCapture({ novelId, onSaved, onImport }: {
 
     return (
         <form
-            className="rounded-xl border bg-card p-4"
+            className="relative rounded-xl border bg-card p-4"
             onSubmit={e => { e.preventDefault(); save() }}
             onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save() } }}
             onBlur={e => { if (isEmpty(d) && !e.currentTarget.contains(e.relatedTarget as Node)) setExpanded(false) }}
@@ -137,8 +137,10 @@ export function VaultCapture({ novelId, onSaved, onImport }: {
                 onImport({ files })
             }}
         >
+            {/* ขีดอำพันบนหัวฟอร์ม — แยกโซน "จด" ออกจากรายการ (ไม่ใช้ border-t เพราะชนมุมโค้ง) */}
+            <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 rounded-b-full bg-forge-amber" />
             <div className="mb-1.5 flex items-center gap-2">
-                <label htmlFor="vault-title" className="flex-1 text-sm text-muted-foreground">
+                <label htmlFor="vault-title" className="flex-1 font-display text-sm font-medium text-muted-foreground">
                     จดไอเดีย{expanded && <span className="text-destructive"> *</span>}
                 </label>
                 {expanded && <span className="text-xs tabular-nums text-muted-foreground">{d.title.length}/{TITLE_MAX}</span>}
@@ -164,7 +166,11 @@ export function VaultCapture({ novelId, onSaved, onImport }: {
                 placeholder="ไอเดียนี้คืออะไร ในหนึ่งประโยค"
                 aria-invalid={!!err}
                 aria-describedby={err ? "vault-title-err" : undefined}
-                className={cn("text-sm", expanded && "h-10 text-base font-medium")}
+                className={cn(
+                    "font-reading text-sm",
+                    // กางแล้ว = เส้นใต้แบบหน้ากระดาษ แทนกล่อง
+                    expanded && "h-11 rounded-none border-0 border-b bg-transparent px-0 text-lg font-medium shadow-none focus-visible:border-forge-amber focus-visible:ring-0 dark:bg-transparent",
+                )}
             />
             {err && <p id="vault-title-err" role="alert" className="mt-1.5 text-[13px] text-destructive">{err}</p>}
 
@@ -198,7 +204,7 @@ export function VaultCapture({ novelId, onSaved, onImport }: {
                             </div>
                         </div>
 
-                        <div className="rounded-lg border p-3">
+                        <div className="rounded-lg bg-muted/40 p-3">
                             <Section icon={STATUS_ICON[d.status[0] ?? "raw"]} title="สถานะ" preview={NOTE_STATUS_LABEL[d.status[0] ?? "raw"]} defaultOpen>
                                 <ChoiceChips label="สถานะ" single items={NOTE_STATUSES} labels={NOTE_STATUS_LABEL} icons={STATUS_ICON}
                                     value={d.status} onChange={v => set("status", v)} />

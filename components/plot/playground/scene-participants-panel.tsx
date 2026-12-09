@@ -26,6 +26,14 @@ import {
 } from "@/lib/participant-types"
 import { SceneElementDetails } from "@/db/schema"
 
+/** ตัดวรรณยุกต์ การันต์ และสระบน/ล่าง — พิมพ์ "ธุดงค์" เจอ "ธุดงค" (ชื่อชั่วคราวพิมพ์มือ สะกดคลาดบ่อย) */
+const foldThai = (s: string) => s.normalize("NFC").toLowerCase().replace(/[ัิ-ฺ็-๎]/g, "")
+
+const thaiWords = new Intl.Segmenter("th", { granularity: "word" })
+/** คำค้น → คำ (ไม่ซ้ำ, fold แล้ว) — "อดีตพระธุดงค์" → อดต / พระ / ธดงค */
+const searchWords = (q: string) =>
+    [...new Set([...thaiWords.segment(q.trim())].filter(s => s.isWordLike).map(s => foldThai(s.segment)).filter(Boolean))]
+
 export const ROLES = [
     { value: "protagonist", label: "ตัวหลัก/ผู้ร่วมมือ", cls: "text-amber-500 bg-amber-500/10 border-amber-500/20" },
     { value: "antagonist", label: "ฝ่ายตรงข้าม", cls: "text-red-500 bg-red-500/10 border-red-500/20" },
@@ -88,7 +96,7 @@ export function SceneParticipantsPanel({
     }, [open, novelId])
 
     // ผู้เข้าร่วมที่ควรเสนอให้กดเร็ว — 2 ฉากก่อนหน้ามาก่อน แล้วค่อยความถี่ทั้งเล่ม
-    const [nearby, setNearby] = useState<NearbyParticipants>({ recentIds: [], recentDummyTitles: [], frequentIds: [] })
+    const [nearby, setNearby] = useState<NearbyParticipants>({ recentIds: [], recentDummyTitles: [], frequentIds: [], sceneIds: [] })
     useEffect(() => {
         if (!open) return
         getNearbyParticipants(novelId, sceneId).then(res => { if (res.success) setNearby(res.data) })
@@ -96,8 +104,15 @@ export function SceneParticipantsPanel({
 
     // จัดอันดับสองชั้น: อยู่ใน 2 ฉากก่อนหน้า (ใกล้สุดก่อน) → ใช้บ่อยทั้งเล่ม → ที่เหลือ
     // เติมด้วยตัวที่ยังไม่เคยใช้จนครบ 8 เพื่อให้นิยายใหม่ที่ยังไม่มีสถิติไม่เจอแถวว่าง
+    // กลุ่มฝ่าย: ถ้าฉากนี้มีฝ่ายผูกอยู่แล้ว (การ์ดไหนก็ได้) โชว์แค่ชุดนั้น — ฉากยังว่างค่อยถอยไปใช้อันดับเดิม
+    // ponytail: ข้อมูลอ่านตอนเปิดแผง — เพิ่มฝ่ายในการ์ดอื่นระหว่างแผงนี้เปิดค้าง ต้องเปิดใหม่ถึงเห็น
+    const sceneFactions = partType === "faction"
+        ? entityList("faction").filter(e => nearby.sceneIds.includes(e.id))
+        : []
+    const inSceneMode = sceneFactions.length > 0
     const quickPicks = (() => {
         if (isDummyType) return []
+        if (inSceneMode) return sceneFactions.map(e => ({ ...e, isRecent: false }))
         const list = entityList(partType)
         const recent = new Map(nearby.recentIds.map((id, i) => [id, i]))
         const frequent = new Map(nearby.frequentIds.map((id, i) => [id, i]))
@@ -336,10 +351,14 @@ export function SceneParticipantsPanel({
                     {(dummyQuickPicks.length > 0 || quickPicks.length > 0) && (
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                                <p className="text-xs text-muted-foreground">{isDummyType ? "ชื่อชั่วคราวที่ใช้บ่อย" : (cfg?.quickPickLabel ?? "ใช้บ่อย")}</p>
-                                <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-                                    <span className="h-2 w-2 rounded-sm bg-amber-500/40 border border-[var(--forge-amber)]/60" />อยู่ในฉากก่อนหน้า
-                                </span>
+                                <p className="text-xs text-muted-foreground">
+                                    {isDummyType ? "ชื่อชั่วคราวที่ใช้บ่อย" : inSceneMode ? "กลุ่มฝ่ายที่ใช้ในฉากนี้" : (cfg?.quickPickLabel ?? "ใช้บ่อย")}
+                                </p>
+                                {!inSceneMode && (
+                                    <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                                        <span className="h-2 w-2 rounded-sm bg-amber-500/40 border border-[var(--forge-amber)]/60" />อยู่ในฉากก่อนหน้า
+                                    </span>
+                                )}
                             </div>
                             <div className="flex flex-wrap gap-1">
                                 {dummyQuickPicks.slice(0, showAllPicks ? undefined : 6).map(d => (
@@ -465,8 +484,14 @@ function ReuseDummyPicker({ scenes, partType, currentSceneId, existingTitles, on
             .map(([title, sceneTitles]) => ({ title, sceneTitles }))
             .sort((a, b) => b.sceneTitles.length - a.sceneTitles.length || a.title.localeCompare(b.title))
     })()
-    const term = q.trim().toLowerCase()
-    const shown = term ? all.filter(d => d.title.toLowerCase().includes(term)) : all
+    // ค้นแบบ keyword: ตัดคำค้นเป็นคำ (Thai word break) แล้วเรียงชื่อที่ตรงหลายคำขึ้นก่อน
+    // ponytail: นับคำที่ตรงเฉย ๆ ไม่ถ่วง IDF แบบ BM25 — รายชื่อหลักสิบ คะแนนแทบไม่ต่าง เปลี่ยนเมื่อรายชื่อหลักร้อยขึ้นไป
+    const words = searchWords(q)
+    const shown = words.length === 0 ? all : all
+        .map((d, i) => ({ d, i, hits: words.filter(w => foldThai(d.title).includes(w)).length }))
+        .filter(x => x.hits > 0)
+        .sort((a, b) => b.hits - a.hits || a.i - b.i)
+        .map(x => x.d)
     const selectable = shown.filter(d => !existingTitles.has(d.title))
     const allShownPicked = selectable.length > 0 && selectable.every(d => picked.has(d.title))
 
@@ -563,7 +588,7 @@ function ReuseDummyPicker({ scenes, partType, currentSceneId, existingTitles, on
                                     onClick={toggleShown}
                                     className="shrink-0 text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
                                 >
-                                    {allShownPicked ? "ล้าง" : term ? "เลือกที่ค้นเจอ" : "เลือกทั้งหมด"}
+                                    {allShownPicked ? "ล้าง" : words.length > 0 ? "เลือกที่ค้นเจอ" : "เลือกทั้งหมด"}
                                 </button>
                             )}
                             <Button size="sm" className="h-7 flex-1 text-xs" disabled={picked.size === 0} onClick={confirm}>

@@ -166,6 +166,15 @@ export const STATUS_ICON: Record<NoteStatus, LucideIcon> = {
     raw: Sprout, developing: PencilLine, ready: CircleCheck, paused: CirclePause,
 }
 
+/** สีสถานะ ไล่อุณหภูมิเหล็ก: ดิบ = เทาเหล็ก → กำลังพัฒนา = อำพัน → พร้อมใช้ = ทอง · พักไว้ = เถ้า
+ *  bar = แถบซ้ายของแถวรายการ · chip = ป้าย (โหมดสว่างใช้เฉดเข้มกว่า ให้ตัวหนังสือเล็กอ่านออก) */
+export const STATUS_TONE: Record<NoteStatus, { bar: string; chip: string }> = {
+    raw: { bar: "border-l-steel-400", chip: "bg-steel-400/15 text-steel-600 dark:text-steel-200" },
+    developing: { bar: "border-l-forge-amber", chip: "bg-forge-amber/15 text-[oklch(0.5_0.14_65)] dark:text-forge-amber" },
+    ready: { bar: "border-l-forge-gold", chip: "bg-forge-gold/20 text-[oklch(0.48_0.12_80)] dark:text-forge-gold" },
+    paused: { bar: "border-l-muted-foreground/30", chip: "bg-muted text-muted-foreground" },
+}
+
 /** ปุ่มชิปเลือก (หลายตัว หรือ single = ตัวเดียว กดซ้ำ = เลิกเลือก) */
 export function ChoiceChips<T extends string>({ items, labels, value, onChange, single, label, icons }: {
     items: readonly T[]
@@ -261,8 +270,7 @@ export function FieldTags({ fields }: { fields: VaultFields }) {
     return (
         <span className="inline-flex flex-wrap items-center gap-1.5">
             {st && Icon && (
-                <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]",
-                    st === "ready" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-muted text-muted-foreground")}>
+                <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", STATUS_TONE[st].chip)}>
                     <Icon className="h-3 w-3" aria-hidden />{NOTE_STATUS_LABEL[st]}
                 </span>
             )}
