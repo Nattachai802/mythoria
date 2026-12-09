@@ -15,7 +15,8 @@ import { saveMapLinks } from "@/server/world-maps"
 import { LAYERS, MODES, STYLE_PRESETS, applyModeLayers, fmgOf, injectOverrides, listPlaces, primeFmgOptions, readMapEntities, registerRealHeightmaps, type Place } from "./fmg"
 import { StoryLinksPanel, type StoryFaction, type StoryLocation } from "./story-links-panel"
 
-const MAX_MAP_BYTES = 4 * 1024 * 1024 // ตรงกับ MAX_BYTES ใน app/api/maps/[novelId]/route.ts
+const MAX_DB_BYTES = 4 * 1024 * 1024 // ตรงกับ MAX_DB_MAP_BYTES ใน lib/r2.ts (เก็บใน DB เมื่อไม่มี R2)
+const MAX_R2_BYTES = 30 * 1024 * 1024 // ตรงกับ MAX_R2_MAP_BYTES ใน lib/r2.ts
 const READY_TIMEOUT_MS = 60_000
 const LEAVE_MESSAGE = "แผนที่ยังไม่ได้บันทึก ออกจากหน้านี้แล้วงานที่แก้จะหาย ต้องการออกหรือไม่?"
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
@@ -233,16 +234,29 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
         try {
             const data = await f.Services.Save.prepareMapData()
             const body = await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream("gzip"))).blob()
-            if (body.size > MAX_MAP_BYTES) throw new Error(`แผนที่ใหญ่ ${mb(body.size)} เกินเพดาน ${mb(MAX_MAP_BYTES)} ลองลดขนาดโลกหรือจำนวนจุด`)
-            const res = await fetch(`/api/maps/${novelId}`, { method: "PUT", body })
-            const json = await res.json().catch(() => ({}))
-            if (!res.ok) {
-                throw new Error(
-                    res.status === 413 ? `แผนที่ใหญ่เกินเพดาน ${mb(MAX_MAP_BYTES)}`
-                        : res.status === 401 || res.status === 403 ? "ไม่มีสิทธิ์บันทึกโปรเจกต์นี้ ลองเข้าสู่ระบบใหม่"
-                            : `เซิร์ฟเวอร์ตอบ ${res.status}${json.error ? ` (${json.error})` : ""}`,
-                )
+            const tooBig = (cap: number) => new Error(`แผนที่ใหญ่ ${mb(body.size)} เกินเพดาน ${mb(cap)} ลองลดขนาดโลกหรือจำนวนจุด`)
+            const fail = async (res: Response, cap: number) => {
+                const json = await res.json().catch(() => ({}))
+                return res.status === 413 ? tooBig(cap)
+                    : res.status === 401 || res.status === 403 ? new Error("ไม่มีสิทธิ์บันทึกโปรเจกต์นี้ ลองเข้าสู่ระบบใหม่")
+                        : new Error(`เซิร์ฟเวอร์ตอบ ${res.status}${json.error ? ` (${json.error})` : ""}`)
             }
+            if (body.size > MAX_R2_BYTES) throw tooBig(MAX_R2_BYTES)
+            // R2: ขอ URL → ส่งไฟล์ขึ้น R2 ตรง → ยืนยัน · ยังไม่ตั้ง R2 (501) → PUT ลง DB แบบเดิม
+            let res = await fetch(`/api/maps/${novelId}/upload`, { method: "POST", body: JSON.stringify({ size: body.size }) })
+            if (res.status === 501) {
+                if (body.size > MAX_DB_BYTES) throw tooBig(MAX_DB_BYTES)
+                res = await fetch(`/api/maps/${novelId}`, { method: "PUT", body })
+                if (!res.ok) throw await fail(res, MAX_DB_BYTES)
+            } else {
+                if (!res.ok) throw await fail(res, MAX_R2_BYTES)
+                const { key, url } = await res.json() as { key: string; url: string }
+                const up = await fetch(url, { method: "PUT", body }).catch(() => null)
+                if (!up?.ok) throw new Error(up ? `ส่งไฟล์ขึ้นที่เก็บไม่สำเร็จ (${up.status})` : "ส่งไฟล์ขึ้นที่เก็บไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่")
+                res = await fetch(`/api/maps/${novelId}`, { method: "POST", body: JSON.stringify({ key }) })
+                if (!res.ok) throw await fail(res, MAX_R2_BYTES)
+            }
+            const json = await res.json() as { size: number }
             markDirty(false)
             setSavedAt(new Date())
             toast.success("บันทึกแผนที่ลงโปรเจกต์แล้ว", { description: mb(json.size) })
