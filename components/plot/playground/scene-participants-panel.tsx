@@ -126,6 +126,12 @@ export function SceneParticipantsPanel({
 
     // dummy นับคนละทาง — elementId ของ dummy เป็น uuid ใหม่ทุกครั้งที่กดเพิ่ม นับจากตารางไม่ได้
     // ต้องนับจาก "ชื่อ" ว่าโผล่ในกี่ฉาก (dummyScenes เก็บชื่อไม่ซ้ำต่อฉากมาให้แล้ว)
+    // ฉากนี้มี dummy ชนิดที่เลือกอยู่แล้ว (การ์ดไหนก็ได้) → โชว์แค่ชุดนั้น เหมือนกลุ่มฝ่าย; ฉากยังว่างค่อยถอยไปใช้อันดับเดิม
+    // ponytail: อ่านตอนเปิดแผง — เพิ่ม dummy ในการ์ดอื่นระหว่างแผงเปิดค้าง ต้องเปิดใหม่ถึงเห็น
+    const sceneDummyTitles = isDummyType
+        ? new Set((dummyScenes.find(s => s.sceneId === sceneId)?.dummies ?? []).filter(d => d.type === partType).map(d => d.title))
+        : new Set<string>()
+    const inSceneDummyMode = sceneDummyTitles.size > 0
     const dummyQuickPicks = (() => {
         if (!isDummyType) return []
         const uses = new Map<string, number>()
@@ -134,6 +140,11 @@ export function SceneParticipantsPanel({
                 if (d.type !== partType) continue
                 uses.set(d.title, (uses.get(d.title) ?? 0) + 1)
             }
+        }
+        if (inSceneDummyMode) {
+            return [...sceneDummyTitles]
+                .map(title => ({ title, scenes: uses.get(title) ?? 1, isRecent: false }))
+                .sort((a, b) => b.scenes - a.scenes || a.title.localeCompare(b.title))
         }
         const recent = new Map(nearby.recentDummyTitles.map((t, i) => [t, i]))
         return [...uses.entries()]
@@ -352,9 +363,9 @@ export function SceneParticipantsPanel({
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
                                 <p className="text-xs text-muted-foreground">
-                                    {isDummyType ? "ชื่อชั่วคราวที่ใช้บ่อย" : inSceneMode ? "กลุ่มฝ่ายที่ใช้ในฉากนี้" : (cfg?.quickPickLabel ?? "ใช้บ่อย")}
+                                    {isDummyType ? (inSceneDummyMode ? "ชื่อชั่วคราวที่ใช้ในฉากนี้" : "ชื่อชั่วคราวที่ใช้บ่อย") : inSceneMode ? "กลุ่มฝ่ายที่ใช้ในฉากนี้" : (cfg?.quickPickLabel ?? "ใช้บ่อย")}
                                 </p>
-                                {!inSceneMode && (
+                                {!inSceneMode && !inSceneDummyMode && (
                                     <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
                                         <span className="h-2 w-2 rounded-sm bg-amber-500/40 border border-[var(--forge-amber)]/60" />อยู่ในฉากก่อนหน้า
                                     </span>
@@ -471,8 +482,8 @@ function ReuseDummyPicker({ scenes, partType, currentSceneId, existingTitles, on
     // ชื่อไม่ซ้ำจากฉากอื่น พร้อมรายชื่อฉากที่เคยโผล่ — ใช้มากสุดขึ้นก่อน
     const all = (() => {
         const map = new Map<string, string[]>()
+        // รวมฉากปัจจุบันด้วย — ชื่อที่อยู่การ์ดอื่นในฉากเดียวกันก็ยกมาใช้ซ้ำได้ (existingTitles กันซ้ำในไอเดียนี้อยู่แล้ว)
         for (const s of scenes) {
-            if (s.sceneId === currentSceneId) continue
             for (const d of s.dummies) {
                 if (d.type !== partType) continue
                 const list = map.get(d.title) ?? []
