@@ -1158,6 +1158,20 @@ export const worldMaps = pgTable("world_maps", {
   novelIdUnique: uniqueIndex("world_maps_novel_id_unique").on(table.novelId),
 }));
 
+// แผนที่โลกจริง (MapLibre + PMTiles บน R2) — แยกจาก world_maps (FMG) ทั้งตาราง โปรเจกต์หนึ่งใช้ได้ทั้งสองแบบ
+// data = { region, pins, territories, areaNames, renames } — รูปร่าง/ตรรกะอยู่ที่ lib/real-map.ts
+export const realMaps = pgTable("real_maps", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
+  novelId: text("novel_id")
+    .notNull()
+    .references(() => novels.id, { onDelete: "cascade" }),
+  data: jsonb("data").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
+}, (table) => ({
+  novelIdUnique: uniqueIndex("real_maps_novel_id_unique").on(table.novelId),
+}));
+
 // Lore/History - ประวัติศาสตร์โลก
 export const loreEntries = pgTable("lore_entries", {
   id: text("id").primaryKey().default(sql`gen_random_uuid()`),

@@ -670,3 +670,4 @@ MICE · Third Rail · เดิมพัน 3 ระดับ · ฉากบั
 - href ของ type `idea` ใน entity-registry ชี้ `/idea#id` ซึ่งตอนนี้คือคลังโน้ต ไม่ใช่การ์ด (ไฟล์มีงานค้างของคนอื่น)
 - `lib/idea-scopes.ts` ยังไม่มี `.check.ts` ใน `npm run check` (ต้องแก้ package.json)
 - lint: `VaultLinkPicker` (vault-ui.tsx ~บรรทัด 105) เรียก `setLoading(true)` ตรง ๆ ใน useEffect → `react-hooks/set-state-in-effect` error (มีมาก่อน เจอตอนปรับธีมคลังไอเดีย 2026-12-02)
+- แผนที่โลกจริง: `?focus=faction:<id>` ยังไปแต่แผนที่โลกแต่ง (หน้าโลกจริงยังไม่รับ focus ของฝ่าย)
