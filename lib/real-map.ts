@@ -30,24 +30,49 @@ export const isRegion = (v: unknown): v is RegionKey => typeof v === "string" &&
 /** ชื่อเมือง/สถานที่บนแผนที่ฐานที่นักเขียนเปลี่ยน — ซ่อนป้ายเดิมที่ชื่อ from แล้ววางป้ายใหม่ที่ at */
 export type Rename = { from: string; to: string; at: LngLat }
 
+/** สิ่งที่นักเขียนวาดบนกระดาน: หมุดสถานที่ในเรื่อง โน้ต ข้อความ เส้นทาง เขตพิเศษ */
+export type FeatureKind = "place" | "note" | "text" | "route" | "zone"
+export type CanvasGeometry =
+    | { type: "Point"; coordinates: LngLat }
+    | { type: "LineString"; coordinates: LngLat[] }
+    | { type: "Polygon"; coordinates: LngLat[][] }
+export type CanvasFeature = {
+    id: string
+    kind: FeatureKind
+    geometry: CanvasGeometry
+    name?: string
+    note?: string
+    color?: string // #rrggbb
+    locationId?: string // เฉพาะ place — ผูกกับตาราง locations
+}
+
 export type RealMapData = {
     region: RegionKey
-    pins: Record<string, LngLat> // locationId → ตำแหน่ง
+    features: CanvasFeature[]
     territories: Record<string, string> // รหัสเขต (adm1_code) → factionId
     areaNames: Record<string, string> // รหัสเขต → ชื่อในเรื่อง (แทนชื่อจังหวัด/มณฑลจริง)
     renames: Rename[]
 }
 
-export const emptyRealMap = (region: RegionKey): RealMapData => ({ region, pins: {}, territories: {}, areaNames: {}, renames: [] })
+export const emptyRealMap = (region: RegionKey): RealMapData => ({ region, features: [], territories: {}, areaNames: {}, renames: [] })
 
 const MAX_ITEMS = 2000 // ponytail: เพดานกันข้อมูลบวม — นิยายเรื่องเดียวไม่น่าเกิน
+const MAX_POINTS = 2000 // จุดต่อรูปทรงหนึ่งชิ้น (หลังลดจุดแล้ว)
 const MAX_NAME = 120
+const MAX_NOTE = 2000
+const GEOM_OF: Record<FeatureKind, CanvasGeometry["type"]> = { place: "Point", note: "Point", text: "Point", route: "LineString", zone: "Polygon" }
+export const FEATURE_KINDS = Object.keys(GEOM_OF) as FeatureKind[]
 
 const isLngLat = (v: unknown): v is LngLat =>
     Array.isArray(v) && v.length === 2 && v.every(n => typeof n === "number" && Number.isFinite(n))
     && Math.abs(v[0]) <= 180 && Math.abs(v[1]) <= 90
 
-const cleanName = (v: unknown) => typeof v === "string" ? v.trim().slice(0, MAX_NAME) : ""
+// 5 ตำแหน่ง ≈ 1 เมตร — พอสำหรับนิยาย และ JSON สั้นลง
+const round = (n: number) => Math.round(n * 1e5) / 1e5
+const roundPt = (p: LngLat): LngLat => [round(p[0]), round(p[1])]
+
+const cleanName = (v: unknown, max = MAX_NAME) => typeof v === "string" ? v.trim().slice(0, max) : ""
+const isColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)
 
 function record<T>(raw: unknown, keep: (v: unknown) => T | undefined): Record<string, T> {
     const out: Record<string, T> = {}
@@ -59,22 +84,115 @@ function record<T>(raw: unknown, keep: (v: unknown) => T | undefined): Record<st
     return out
 }
 
-/** ข้อมูลจาก client/DB → รูปที่ถูกต้องเสมอ (ตัดของเสีย ไม่ throw) — null ถ้าไม่มีภูมิภาคที่รู้จัก */
+/**
+ * ลดจุดของเส้น (Douglas–Peucker) — เส้นที่วาดด้วยปากกามีจุดถี่มาก
+ * ความคลาดเคลื่อนที่ยอมได้ = 0.2% ของด้านยาวของกรอบเส้น จึงได้ผลเท่ากันทุกระดับซูมที่วาด
+ */
+export function simplify(points: LngLat[], ratio = 0.002): LngLat[] {
+    if (points.length <= 2) return points
+    const xs = points.map(p => p[0]), ys = points.map(p => p[1])
+    const tol = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * ratio
+    if (!tol) return [points[0], points[points.length - 1]]
+    const keep = new Uint8Array(points.length)
+    keep[0] = keep[points.length - 1] = 1
+    const stack: [number, number][] = [[0, points.length - 1]]
+    while (stack.length) {
+        const [a, b] = stack.pop()!
+        const [ax, ay] = points[a], [bx, by] = points[b]
+        const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy)
+        let far = -1, dist = tol
+        for (let i = a + 1; i < b; i++) {
+            const [px, py] = points[i]
+            const d = len ? Math.abs(dy * px - dx * py + bx * ay - by * ax) / len : Math.hypot(px - ax, py - ay)
+            if (d > dist) { dist = d; far = i }
+        }
+        if (far >= 0) { keep[far] = 1; stack.push([a, far], [far, b]) }
+    }
+    return points.filter((_, i) => keep[i])
+}
+
+function cleanLine(raw: unknown, min: number): LngLat[] | null {
+    if (!Array.isArray(raw)) return null
+    const pts = raw.filter(isLngLat).map(roundPt)
+    return pts.length >= min ? simplify(pts).slice(0, MAX_POINTS) : null
+}
+
+function cleanGeometry(kind: FeatureKind, raw: unknown): CanvasGeometry | null {
+    const g = raw as { type?: unknown; coordinates?: unknown } | null
+    if (!g || g.type !== GEOM_OF[kind]) return null
+    if (g.type === "Point") return isLngLat(g.coordinates) ? { type: "Point", coordinates: roundPt(g.coordinates) } : null
+    if (g.type === "LineString") {
+        const line = cleanLine(g.coordinates, 2)
+        return line && line.length >= 2 ? { type: "LineString", coordinates: line } : null
+    }
+    // Polygon: ใช้วงนอกวงเดียว (เครื่องมือวาดไม่สร้างรู) และต้องปิดวง
+    const ring = cleanLine(Array.isArray(g.coordinates) ? g.coordinates[0] : null, 4)
+    if (!ring || ring.length < 4) return null
+    const [f, l] = [ring[0], ring[ring.length - 1]]
+    if (f[0] !== l[0] || f[1] !== l[1]) ring.push(f)
+    return { type: "Polygon", coordinates: [ring] }
+}
+
+function cleanFeature(raw: unknown): CanvasFeature | null {
+    const o = raw as Record<string, unknown> | null
+    if (!o || typeof o.id !== "string" || !o.id || o.id.length > 100) return null
+    const kind = o.kind as FeatureKind
+    if (!(kind in GEOM_OF)) return null
+    const geometry = cleanGeometry(kind, o.geometry)
+    if (!geometry) return null
+    const f: CanvasFeature = { id: o.id, kind, geometry }
+    if (kind === "place") {
+        if (typeof o.locationId !== "string" || !o.locationId) return null
+        f.locationId = o.locationId
+    } else {
+        const name = cleanName(o.name)
+        if (name) f.name = name
+        // ข้อความที่ไม่มีตัวหนังสือไม่มีความหมาย
+        if (kind === "text" && !name) return null
+    }
+    const note = cleanName(o.note, MAX_NOTE)
+    if (note) f.note = note
+    if (isColor(o.color)) f.color = o.color.toLowerCase()
+    return f
+}
+
+/**
+ * ข้อมูลจาก client/DB → รูปที่ถูกต้องเสมอ (ตัดของเสีย ไม่ throw) — null ถ้าไม่มีภูมิภาคที่รู้จัก
+ * อ่านรูปเก่า (pins: locationId → พิกัด) ได้ด้วย แปลงเป็น feature ชนิด place — แถวเก่าใน DB จึงไม่ต้องแก้
+ */
 export function sanitizeRealMap(raw: unknown): RealMapData | null {
     if (!raw || typeof raw !== "object") return null
     const r = raw as Record<string, unknown>
     if (!isRegion(r.region)) return null
+    const legacy = Object.entries(record(r.pins, v => isLngLat(v) ? v : undefined))
+        .map(([locationId, at]) => ({ id: `place-${locationId}`, kind: "place", locationId, geometry: { type: "Point", coordinates: at } }))
+    const seen = new Set<string>(), placed = new Set<string>()
+    const features: CanvasFeature[] = []
+    // ตัวท้ายชนะ: หมุดของสถานที่เดียวกันซ้ำ = เก็บอันล่าสุด
+    for (const x of [...legacy, ...(Array.isArray(r.features) ? r.features : [])].reverse()) {
+        const f = cleanFeature(x)
+        if (!f || seen.has(f.id) || (f.locationId && placed.has(f.locationId))) continue
+        seen.add(f.id)
+        if (f.locationId) placed.add(f.locationId)
+        features.push(f)
+    }
     return {
         region: r.region,
-        pins: record(r.pins, v => isLngLat(v) ? [v[0], v[1]] as LngLat : undefined),
+        features: features.reverse().slice(0, MAX_ITEMS),
         territories: record(r.territories, v => typeof v === "string" && v ? v : undefined),
         areaNames: record(r.areaNames, v => cleanName(v) || undefined),
         renames: (Array.isArray(r.renames) ? r.renames : []).slice(0, MAX_ITEMS).flatMap(x => {
             const o = x as Record<string, unknown>
             const from = cleanName(o?.from), to = cleanName(o?.to)
-            return from && to && isLngLat(o.at) ? [{ from, to, at: [o.at[0], o.at[1]] as LngLat }] : []
+            return from && to && isLngLat(o.at) ? [{ from, to, at: roundPt(o.at) }] : []
         }),
     }
+}
+
+/** พิกัดอยู่ในกรอบของภูมิภาคไหม — หมุดที่ปักไว้ตอนใช้อีกภูมิภาคจะอยู่นอกกรอบ */
+export function inRegion(region: RegionKey, [lng, lat]: LngLat) {
+    const [w, s, e, n] = REAL_REGIONS[region].bounds
+    return lng >= w && lng <= e && lat >= s && lat <= n
 }
 
 /** ชื่อป้ายตามลำดับภาษาของภูมิภาค — ใช้แทน text-field ของชั้นป้ายชื่อใน style ของ Protomaps */
