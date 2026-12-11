@@ -267,7 +267,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     {(Object.keys(REAL_REGIONS) as RegionKey[]).map(k => (
                         <button key={k} type="button" onClick={() => setData(emptyRealMap(k))}
-                            className="rounded-md border p-4 text-left transition-colors hover:bg-accent">
+                            className="rounded-md border p-4 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
                             <Globe2 className="mb-2 size-5 text-muted-foreground" />
                             <p className="font-medium">{REAL_REGIONS[k].name}</p>
                             <p className="text-xs text-muted-foreground">แบ่งเขตตาม{REAL_REGIONS[k].adminLabel}</p>
@@ -368,7 +368,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                                 return (
                                     <li key={f.id}>
                                         <button type="button" aria-pressed={active} onClick={() => setMode(active ? { kind: "idle" } : { kind: "paint", factionId: f.id })}
-                                            className={cn("flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left text-sm", active && "border-primary bg-accent")}>
+                                            className={cn("flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", active && "border-primary bg-accent")}>
                                             <span aria-hidden className="size-3 shrink-0 rounded-sm" style={{ background: factionColor(f, i) }} />
                                             <span className="min-w-0 flex-1 truncate">{f.name}</span>
                                             <span className="text-xs text-muted-foreground">{byFaction[f.id]?.length ?? 0} {r.adminLabel}</span>
@@ -396,7 +396,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                                 <ul className="space-y-1.5 text-sm">
                                     {data.renames.map(x => (
                                         <li key={x.from} className="flex items-center gap-1">
-                                            <button type="button" className="min-w-0 flex-1 truncate text-left hover:underline" onClick={() => map.current?.flyTo({ center: x.at, zoom: 11 })}>
+                                            <button type="button" className="min-w-0 flex-1 truncate rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" onClick={() => map.current?.flyTo({ center: x.at, zoom: 11 })}>
                                                 <span className="text-muted-foreground line-through">{x.from}</span> → {x.to}
                                             </button>
                                             <Button size="icon" variant="ghost" className="size-7" title="ใช้ชื่อจริง" onClick={() => update(d => ({ ...d, renames: d.renames.filter(y => y.from !== x.from) }))}><Trash2 className="size-3.5" /></Button>
@@ -412,7 +412,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                             )}
                     </TabsContent>
                 </Tabs>
-                <p className="border-t px-3 py-2 text-[11px] text-muted-foreground">
+                <p className="border-t px-3 py-2 text-xs text-muted-foreground">
                     บันทึกอัตโนมัติ · <Link href={`/dashboard/project/${novelId}/map?fantasy=1`} className="underline">แผนที่โลกแต่ง</Link>
                 </p>
             </aside>

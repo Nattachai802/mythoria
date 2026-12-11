@@ -62,7 +62,7 @@ export function StoryLinksPanel(props: Props) {
                     </TabsContent>
                 </Tabs>
             )}
-            <p className="border-t px-3 py-2 text-[11px] text-muted-foreground">
+            <p className="border-t px-3 py-2 text-xs text-muted-foreground">
                 การผูกจะเก็บตอนกด &quot;บันทึกลงโปรเจกต์&quot; · สุ่มโลกใหม่แล้วการผูกเดิมจะขึ้นว่าหลุด ให้เลือกใหม่
             </p>
         </aside>
@@ -125,7 +125,7 @@ function LocationLinks({ novelId, links, onLinksChange, locations, onLocationCre
                     <ul className="mt-2 space-y-1">
                         {unlinked.slice(0, UNLINKED_SHOWN).map(b => (
                             <li key={b.i} className="flex items-center gap-1 text-sm">
-                                <button type="button" className="min-w-0 flex-1 truncate text-left hover:underline" onClick={() => onGo(b.x, b.y, 8)}>
+                                <button type="button" className="min-w-0 flex-1 truncate rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onGo(b.x, b.y, 8)}>
                                     {b.name}{b.capital ? " ★" : ""}
                                 </button>
                                 <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy !== null} onClick={() => void createFrom(b)}>
@@ -199,7 +199,7 @@ function FactionLinks({ novelId, links, onLinksChange, factions, onFactionCreate
                         {unlinked.map(s => (
                             <li key={s.i} className="flex items-center gap-1 text-sm">
                                 <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
-                                <button type="button" className="min-w-0 flex-1 truncate text-left hover:underline" onClick={() => onGo(s.x, s.y, 3)}>{s.name}</button>
+                                <button type="button" className="min-w-0 flex-1 truncate rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onGo(s.x, s.y, 3)}>{s.name}</button>
                                 <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy !== null} onClick={() => void createFrom(s)}>
                                     <Plus className="size-3.5" /> ฝ่าย
                                 </Button>
@@ -215,7 +215,7 @@ function FactionLinks({ novelId, links, onLinksChange, factions, onFactionCreate
 function Status({ r, okIcon: Icon }: { r: ReturnType<typeof resolveLink<{ name: string; x: number; y: number }>>; okIcon: typeof Castle }) {
     if (r.status === "none") return <p className="text-xs text-muted-foreground">ยังไม่ได้ปักบนแผนที่</p>
     return (
-        <p className={cn("flex items-center gap-1 text-xs", r.status === "stale" ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
+        <p className={cn("flex items-center gap-1 text-xs", r.status === "stale" ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>
             <Icon className="size-3" />
             {r.status === "ok" ? r.link.name : `"${r.link.name}" หายไปจากแผนที่ (สุ่มโลกใหม่หรือถูกลบ) เลือกใหม่ได้`}
         </p>

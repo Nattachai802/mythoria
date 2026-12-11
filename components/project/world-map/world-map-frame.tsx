@@ -2,6 +2,7 @@
 
 import { useEffect, useReducer, useRef, useState } from "react"
 import { Dices, Download, Ellipsis, Link2, Loader2, Map as MapIcon, Save, Search } from "lucide-react"
+import Link from "next/link"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -15,7 +16,7 @@ import { refreshLinks, resolveLink, type MapLinks } from "@/lib/map-links"
 import { saveMapLinks } from "@/server/world-maps"
 import { MODES, applyModeLayers, fmgOf, injectOverrides, listPlaces, primeFmgOptions, readMapEntities, registerRealHeightmaps, type Place } from "./fmg"
 import { StoryLinksPanel, type StoryFaction, type StoryLocation } from "./story-links-panel"
-import { ToolSidebar } from "./tool-sidebar"
+import { ToolSidebar, type ToolSidebarHandle } from "./tool-sidebar"
 
 const MAX_DB_BYTES = 4 * 1024 * 1024 // ตรงกับ MAX_DB_MAP_BYTES ใน lib/r2.ts (เก็บใน DB เมื่อไม่มี R2)
 const MAX_R2_BYTES = 30 * 1024 * 1024 // ตรงกับ MAX_R2_MAP_BYTES ใน lib/r2.ts
@@ -38,7 +39,7 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
     const readyTimer = useRef<ReturnType<typeof setInterval>>(undefined)
     const dirtyRef = useRef(false) // อ่านใน listener ที่ผูกครั้งเดียว — state ไว้แสดงผลเท่านั้น
     const saveRef = useRef<() => void>(() => {})
-    const toolSearch = useRef<HTMLInputElement>(null)
+    const toolSearch = useRef<ToolSidebarHandle>(null)
     const [src, setSrc] = useState<string | null>(null)
     const [attempt, setAttempt] = useState(0)
     const [loadError, setLoadError] = useState<string | null>(null)
@@ -163,7 +164,7 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
 
     useEffect(() => () => clearInterval(readyTimer.current), [])
 
-    // ⌘S บันทึก · ⌘K ไปช่องหาเครื่องมือ (ponytail: ตอนพับแถบไม่มีช่องให้โฟกัส — กางแถบก่อน)
+    // ⌘S บันทึก · ⌘K ไปช่องหาเครื่องมือ (แถบพับอยู่ก็กางให้)
     function onSaveKey(e: KeyboardEvent) {
         if (!(e.metaKey || e.ctrlKey)) return
         const key = e.key.toLowerCase()
@@ -171,7 +172,7 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
         e.preventDefault()
         e.stopPropagation() // กันปุ่มลัดของ FMG เอง (บันทึกลงเบราว์เซอร์ / omnibar)
         if (key === "s") saveRef.current()
-        else toolSearch.current?.focus()
+        else toolSearch.current?.focusSearch()
     }
 
     function onLoad(iframe: HTMLIFrameElement) {
@@ -298,7 +299,7 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
                     </datalist>
                 </div>
                 <span role="status" title={savedAt ? `บันทึกล่าสุด ${clock(savedAt)}` : undefined}
-                    className={cn("flex items-center gap-1.5 text-xs", unsaved ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
+                    className={cn("flex items-center gap-1.5 text-xs", unsaved ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>
                     <span aria-hidden className={cn("size-1.5 rounded-full", unsaved ? "bg-amber-500" : "bg-muted-foreground/40")} />
                     {status}
                 </span>
@@ -360,7 +361,7 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
                         onClose={() => setLinksOpen(false)} />
                 )}
             </div>
-            <p className="border-t px-4 py-1 text-[11px] text-muted-foreground">
+            <p className="border-t px-4 py-1 text-xs text-muted-foreground">
                 แผนที่: <a href="https://github.com/Azgaar/Fantasy-Map-Generator" target="_blank" rel="noreferrer" className="underline">Azgaar&apos;s Fantasy Map Generator</a> (MIT)
                 {" "}· ภูมิศาสตร์จริง: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer" className="underline">AWS Terrain Tiles</a>
             </p>
@@ -375,7 +376,7 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
                     </DialogHeader>
                     <p className="text-sm text-muted-foreground">
                         เรื่องเกิดในโลกจริง?{" "}
-                        <a href={`/dashboard/project/${novelId}/real-map`} className="font-medium text-foreground underline">ใช้แผนที่โลกจริงแทน</a>
+                        <Link href={`/dashboard/project/${novelId}/real-map`} className="font-medium text-foreground underline">ใช้แผนที่โลกจริงแทน</Link>
                     </p>
                     <DialogFooter className="gap-2 sm:justify-between">
                         <Button variant="ghost" onClick={() => { setWelcome(false); fmg?.regeneratePrompt() }}>
