@@ -1,23 +1,59 @@
 // node --experimental-strip-types lib/real-map.check.ts
 import assert from "node:assert/strict"
-import { emptyRealMap, labelExpression, sanitizeRealMap, territoriesByFaction } from "./real-map.ts"
+import { emptyRealMap, inRegion, labelExpression, sanitizeRealMap, simplify, territoriesByFaction, type LngLat } from "./real-map.ts"
 
 assert.equal(sanitizeRealMap(null), null)
 assert.equal(sanitizeRealMap({ region: "mars" }), null)
 assert.deepEqual(sanitizeRealMap({ region: "thailand" }), emptyRealMap("thailand"))
 
-const dirty = sanitizeRealMap({
+// รูปเก่า (pins) → feature ชนิด place
+const legacy = sanitizeRealMap({
     region: "china",
     pins: { a: [100.5, 13.7], b: [500, 1], c: "x", d: [1] },
     territories: { "THA-1": "f1", "THA-2": "", "THA-3": 5 },
     areaNames: { "THA-1": "  อาณาจักรเหนือ  ", "THA-2": "   " },
     renames: [{ from: "เชียงใหม่", to: "นครพิงค์", at: [98.98, 18.79] }, { from: "", to: "x", at: [1, 1] }, { from: "a", to: "b", at: [1, 99] }],
 })!
-assert.deepEqual(dirty.pins, { a: [100.5, 13.7] })
-assert.deepEqual(dirty.territories, { "THA-1": "f1" })
-assert.deepEqual(dirty.areaNames, { "THA-1": "อาณาจักรเหนือ" })
-assert.deepEqual(dirty.renames, [{ from: "เชียงใหม่", to: "นครพิงค์", at: [98.98, 18.79] }])
+assert.deepEqual(legacy.features, [{ id: "place-a", kind: "place", locationId: "a", geometry: { type: "Point", coordinates: [100.5, 13.7] } }])
+assert.deepEqual(legacy.territories, { "THA-1": "f1" })
+assert.deepEqual(legacy.areaNames, { "THA-1": "อาณาจักรเหนือ" })
+assert.deepEqual(legacy.renames, [{ from: "เชียงใหม่", to: "นครพิงค์", at: [98.98, 18.79] }])
 assert.equal(sanitizeRealMap({ region: "thailand", areaNames: { x: "ก".repeat(500) } })!.areaNames.x.length, 120)
+
+// feature: ตรวจชนิด/รูปทรง ปัดพิกัด ตัดของเสีย หมุดซ้ำของสถานที่เดียวกันเก็บตัวท้าย
+const pt = (coordinates: LngLat) => ({ type: "Point", coordinates })
+const f = sanitizeRealMap({
+    region: "thailand",
+    pins: { loc1: [100, 13] },
+    features: [
+        { id: "p1", kind: "place", locationId: "loc1", geometry: pt([100.123456789, 13.5]) },
+        { id: "p2", kind: "place", geometry: pt([1, 1]) }, // ไม่มี locationId
+        { id: "n1", kind: "note", name: "  ที่ซ่อน ", note: "x", color: "#ABCDEF", geometry: pt([1, 1]) },
+        { id: "n1", kind: "note", geometry: pt([2, 2]) }, // id ซ้ำ — ตัวท้ายชนะ
+        { id: "t1", kind: "text", name: "", geometry: pt([1, 1]) }, // ข้อความว่าง
+        { id: "t2", kind: "text", name: "ทะเลหมอก", color: "red", geometry: pt([1, 1]) },
+        { id: "r1", kind: "route", geometry: { type: "LineString", coordinates: [[0, 0]] } }, // จุดเดียว
+        { id: "r2", kind: "route", geometry: { type: "LineString", coordinates: [[0, 0], [1, 0.000001], [2, 0], [2, 2]] } },
+        { id: "z1", kind: "zone", geometry: { type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1]]] } }, // ไม่ปิดวง จุดไม่พอ
+        { id: "z2", kind: "zone", geometry: { type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1]]] } },
+        { id: "w", kind: "route", geometry: pt([1, 1]) }, // รูปทรงไม่ตรงชนิด
+        { id: "x", kind: "dragon", geometry: pt([1, 1]) },
+    ],
+})!
+assert.deepEqual(f.features.map(x => x.id), ["p1", "n1", "t2", "r2", "z2"])
+assert.deepEqual(f.features[0].geometry.coordinates, [100.12346, 13.5])
+assert.deepEqual(f.features[1], { id: "n1", kind: "note", geometry: { type: "Point", coordinates: [2, 2] } })
+assert.equal(f.features[2].color, undefined)
+assert.deepEqual(f.features[3].geometry.coordinates, [[0, 0], [2, 0], [2, 2]]) // จุดเกือบตรงถูกลด
+assert.deepEqual(f.features[4].geometry.coordinates, [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]) // ปิดวงให้
+
+// ลดจุด: เส้นตรงเหลือ 2 จุด, มุมยังอยู่
+const straight: LngLat[] = Array.from({ length: 100 }, (_, i) => [i, 0])
+assert.deepEqual(simplify(straight), [[0, 0], [99, 0]])
+assert.deepEqual(simplify([[0, 0], [5, 5], [10, 0]]), [[0, 0], [5, 5], [10, 0]])
+
+assert.equal(inRegion("thailand", [100.5, 13.7]), true)
+assert.equal(inRegion("china", [100.5, 13.7]), false)
 
 assert.deepEqual(labelExpression("thailand"), ["coalesce", ["get", "name:th"], ["get", "name"], ["get", "name:en"]])
 assert.deepEqual(territoriesByFaction({ a: "f1", b: "f2", c: "f1" }), { f1: ["a", "c"], f2: ["b"] })

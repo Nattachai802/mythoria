@@ -3,22 +3,21 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import type { GeoJSONSource, LayerSpecification, Map as MlMap, MapMouseEvent, StyleSpecification } from "maplibre-gl"
+import type { TerraDraw, TerraDrawEventListeners } from "terra-draw"
 import "maplibre-gl/dist/maplibre-gl.css"
-import { Crosshair, Eraser, Globe2, Loader2, MapPin, Paintbrush, Plus, Trash2, Type, X } from "lucide-react"
+import { Globe2, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { cn } from "@/lib/utils"
 import {
-    REAL_REGIONS, emptyRealMap, labelExpression, territoriesByFaction,
-    type LngLat, type RealMapData, type RegionKey,
+    REAL_REGIONS, emptyRealMap, labelExpression, sanitizeRealMap,
+    type CanvasFeature, type FeatureKind, type LngLat, type RealMapData, type RegionKey,
 } from "@/lib/real-map"
 import { saveRealMap } from "@/server/real-maps"
 import { createLocation } from "@/server/locations"
-
-type Loc = { id: string; name: string }
-type Fac = { id: string; name: string; color: string | null }
+import { CanvasToolbar } from "./canvas-toolbar"
+import { createDraw, geometryOf, toDraw } from "./draw"
+import { TOOLS, toolByKey, type ToolContext } from "./tools"
+import { RealMapPanel, type Draft, type Fac, type Loc, type PanelTab } from "./real-map-panel"
 
 type Props = {
     novelId: string
@@ -29,45 +28,122 @@ type Props = {
     focus: string | null // "location:<id>"
 }
 
-// คลิกบนแผนที่แล้วทำอะไร
-type Mode =
-    | { kind: "idle" }
-    | { kind: "pin"; locationId: string }
-    | { kind: "new-place"; name: string }
-    | { kind: "paint"; factionId: string | null } // null = ยางลบ
-    | { kind: "rename-area" }
-    | { kind: "rename-label" }
+/** เครื่องมือที่ใช้อยู่ + ค่าที่ส่งมาด้วย (id สถานที่ที่จะปักหมุด, id ฝ่ายที่ระบาย, ชื่อสถานที่ใหม่) */
+type Active = { key: string; arg?: string | null }
 
-type Draft = { kind: "area"; code: string; original: string } | { kind: "label"; from: string; at: LngLat }
+type FinishContext = Parameters<TerraDrawEventListeners["finish"]>[1]
 
 const FALLBACK_COLORS = ["#e11d48", "#2563eb", "#16a34a", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#65a30d"]
 const ASSETS = "https://protomaps.github.io/basemaps-assets" // ponytail: ฟอนต์/ไอคอนของ Protomaps จาก GitHub Pages — ย้ายมา public/ ถ้าต้องการไม่พึ่งภายนอก
 const SAVE_DELAY = 800
+const MAX_HISTORY = 100
+const LABEL_LAYER = "canvas-label-point" // ชั้นป้ายชื่อตัวแรกของเรา — terra-draw วาดใต้ชั้นนี้
 
-// แผนที่โลกจริง — แผนที่ฐาน OSM (PMTiles บน R2) + ชั้นของนักเขียน: หมุดสถานที่ เขตของฝ่าย ชื่อที่เปลี่ยน
+// แผนที่โลกจริงแบบกระดานวาด — แผนที่ฐาน OSM (PMTiles บน R2) อ่านอย่างเดียว + ชั้นของนักเขียน
 // ข้อมูลของนักเขียนบันทึกอัตโนมัติลง real_maps (server/real-maps.ts) หลังแก้ 0.8 วิ
 export function RealMapView({ novelId, initial, tileUrls, locations, factions, focus }: Props) {
     const [data, setData] = useState<RealMapData | null>(initial)
     const [places, setPlaces] = useState(locations)
-    const [mode, setMode] = useState<Mode>({ kind: "idle" })
+    const [active, setActive] = useState<Active>({ key: "select" })
     const [draft, setDraft] = useState<Draft | null>(null)
     const [status, setStatus] = useState<"saved" | "saving" | "error">("saved")
     const [ready, setReady] = useState(false)
+    const [selectedId, setSelectedId] = useState<string | null>(null)
+    const [hidden, setHidden] = useState<Set<FeatureKind>>(new Set())
+    const [tab, setTab] = useState<PanelTab>("places")
+    const [hoverName, setHoverName] = useState<string | null>(null)
+    const [adminNames, setAdminNames] = useState<Map<string, string>>(new Map())
+    const [freshId, setFreshId] = useState<string | null>(null) // ชิ้นที่เพิ่งวาด — แผงขวาโฟกัสช่องชื่อให้
     const container = useRef<HTMLDivElement>(null)
     const map = useRef<MlMap | null>(null)
-    const modeRef = useRef(mode)
-    modeRef.current = mode
+    const draw = useRef<TerraDraw | null>(null)
     const dataRef = useRef(data)
     dataRef.current = data
+    const hiddenRef = useRef(hidden)
+    hiddenRef.current = hidden
+    const past = useRef<RealMapData[]>([])
+    const future = useRef<RealMapData[]>([])
+    const hoverCode = useRef<string | null>(null)
     const firstSave = useRef(true)
+    // listener ของแผนที่/terra-draw ผูกครั้งเดียว — เรียกผ่าน ref เพื่อได้ฟังก์ชันรอบล่าสุดเสมอ (ไม่ค้าง state เก่า)
+    const on = useRef<{
+        finish: (id: string, ctx: FinishContext) => void
+        click: (e: MapMouseEvent) => void
+        move: (e: MapMouseEvent) => void
+        key: (e: KeyboardEvent) => void
+    }>({ finish: () => {}, click: () => {}, move: () => {}, key: () => {} })
 
     const factionColor = (f: Fac, i: number) => f.color && /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : FALLBACK_COLORS[i % FALLBACK_COLORS.length]
+    const region = data?.region
 
-    function update(fn: (d: RealMapData) => RealMapData) {
-        setData(d => d ? fn(d) : d)
+    // --- ข้อมูล + ย้อนกลับ/ทำซ้ำ ---
+    // ทุกการแก้ผ่าน commit: เก็บรุ่นก่อนไว้ย้อน และทำความสะอาดข้อมูล (ปัดพิกัด ลดจุดเส้น) ทันที
+    function commit(fn: (d: RealMapData) => RealMapData): RealMapData | null {
+        const d = dataRef.current
+        if (!d) return null
+        const next = sanitizeRealMap(fn(d))
+        if (!next) return null
+        past.current.push(d)
+        if (past.current.length > MAX_HISTORY) past.current.shift()
+        future.current = []
+        dataRef.current = next
+        setData(next)
+        return next
     }
 
-    // บันทึกอัตโนมัติ
+    function travel(from: React.RefObject<RealMapData[]>, to: React.RefObject<RealMapData[]>) {
+        const d = dataRef.current, target = from.current.pop()
+        if (!d || !target) return
+        to.current.push(d)
+        dataRef.current = target
+        setData(target)
+        setSelectedId(null)
+        if (target.region === d.region) sync(target) // เปลี่ยนภูมิภาค = สร้างแผนที่ใหม่ ซึ่ง sync เองตอนโหลด
+    }
+    const undo = () => travel(past, future)
+    const redo = () => travel(future, past)
+
+    // ข้อมูลของเรา → terra-draw (ล้างแล้วใส่ใหม่) — เรียกเมื่อข้อมูลเปลี่ยนจากนอก terra-draw
+    function sync(d: RealMapData | null = dataRef.current) {
+        const td = draw.current
+        if (!td || !d) return
+        td.clear()
+        td.addFeatures(d.features.filter(f => !hiddenRef.current.has(f.kind)).map(toDraw))
+    }
+
+    function select(f: CanvasFeature) {
+        const td = draw.current
+        if (!td || hidden.has(f.kind)) return
+        setActive({ key: "select" })
+        td.setMode("select")
+        td.selectFeature(f.id)
+        setSelectedId(f.id)
+        fly(f)
+    }
+
+    function fly(f: CanvasFeature) {
+        const m = map.current
+        if (!m) return
+        if (f.geometry.type === "Point") { m.flyTo({ center: f.geometry.coordinates, zoom: Math.max(m.getZoom(), 11) }); return }
+        const pts = f.geometry.type === "LineString" ? f.geometry.coordinates : f.geometry.coordinates[0]
+        const xs = pts.map(p => p[0]), ys = pts.map(p => p[1])
+        m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: 80, maxZoom: 13 })
+    }
+
+    function remove(id: string) {
+        const next = commit(d => ({ ...d, features: d.features.filter(f => f.id !== id) }))
+        setSelectedId(null)
+        sync(next)
+    }
+
+    function update(id: string, patch: Partial<Pick<CanvasFeature, "name" | "note" | "color">>) {
+        const next = commit(d => ({ ...d, features: d.features.map(f => f.id === id ? { ...f, ...patch } : f) }))
+        // ข้อความที่ลบตัวหนังสือจนว่างถูกตัดทิ้งตอนทำความสะอาด — เอาออกจากแผนที่ด้วย
+        if (next && !next.features.some(f => f.id === id)) { setSelectedId(null); sync(next); return }
+        if (patch.color) draw.current?.updateFeatureProperties(id, { color: patch.color })
+    }
+
+    // --- บันทึกอัตโนมัติ ---
     useEffect(() => {
         if (!data) return
         if (firstSave.current) { firstSave.current = false; if (initial) return }
@@ -80,8 +156,17 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         return () => clearTimeout(t)
     }, [data, novelId, initial])
 
-    // สร้างแผนที่เมื่อเลือกภูมิภาค (เปลี่ยนภูมิภาค = สร้างใหม่)
-    const region = data?.region
+    // ชื่อจริงของเขต (รหัส → ชื่อ) สำหรับแสดงในแผง — ไฟล์เดียวกับที่แผนที่โหลด เบราว์เซอร์จึงดึงจาก cache
+    useEffect(() => {
+        if (!region) return
+        let alive = true
+        fetch(REAL_REGIONS[region].admin).then(r => r.json()).then((j: GeoJSON.FeatureCollection) => {
+            if (alive) setAdminNames(new Map(j.features.map(f => [String(f.properties?.code), String(f.properties?.name)])))
+        }).catch(() => {})
+        return () => { alive = false }
+    }, [region])
+
+    // --- สร้างแผนที่เมื่อเลือกภูมิภาค (เปลี่ยนภูมิภาค = สร้างใหม่) ---
     useEffect(() => {
         if (!region || !tileUrls || !container.current) return
         let cancelled = false
@@ -100,11 +185,18 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             const dark = document.documentElement.classList.contains("dark")
             const base = layers("protomaps", namedFlavor(dark ? "dark" : "light"), { lang: "en" }).map(l => withLabels(l, region))
             const r = REAL_REGIONS[region]
+            const ink = dark ? "#f8fafc" : "#0f172a", halo = dark ? "#0f172a" : "#ffffff"
+            const label = (id: string, filter: unknown, layout: Record<string, unknown>) => ({
+                id, type: "symbol", source: "canvas", filter,
+                layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Medium"], ...layout },
+                paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.5 },
+            })
             const m = new maplibregl.Map({
                 container: container.current,
                 bounds: r.bounds,
                 maxBounds: pad(r.bounds),
                 attributionControl: { compact: true },
+                doubleClickZoom: false, // ดับเบิลคลิกใช้จบเส้นทาง
                 // ไม่ให้ TS เทียบ literal ก้อนนี้กับ union ของ StyleSpecification — กิน RAM ตอน tsc หลายร้อย MB
                 style: {
                     version: 8,
@@ -116,48 +208,71 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                             attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap</a> · <a href="https://protomaps.com" target="_blank">Protomaps</a> · <a href="https://www.naturalearthdata.com" target="_blank">Natural Earth</a>',
                         },
                         admin: { type: "geojson", data: r.admin, promoteId: "code" },
-                        pins: { type: "geojson", data: emptyFc() },
+                        canvas: { type: "geojson", data: emptyFc() },
                         renames: { type: "geojson", data: emptyFc() },
                     },
                     layers: [
                         ...base,
                         { id: "admin-fill", type: "fill", source: "admin", paint: { "fill-color": "rgba(0,0,0,0)", "fill-opacity": 0.35 } },
                         { id: "admin-line", type: "line", source: "admin", paint: { "line-color": dark ? "#94a3b8" : "#64748b", "line-width": 0.6, "line-opacity": 0.5 } },
+                        // เขตใต้เมาส์ตอนระบาย/ตั้งชื่อเขต
+                        { id: "admin-hover", type: "line", source: "admin", paint: { "line-color": ink, "line-width": 2.5, "line-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.9, 0] } },
                         {
                             id: "admin-label", type: "symbol", source: "admin",
                             layout: { "text-field": "", "text-font": ["Noto Sans Medium"], "text-size": 14 },
-                            paint: { "text-color": dark ? "#f8fafc" : "#0f172a", "text-halo-color": dark ? "#0f172a" : "#ffffff", "text-halo-width": 1.5 },
+                            paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.5 },
                         },
                         {
                             id: "renames", type: "symbol", source: "renames",
                             layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Medium"], "text-size": 13 },
-                            paint: { "text-color": dark ? "#fde68a" : "#7c2d12", "text-halo-color": dark ? "#0f172a" : "#ffffff", "text-halo-width": 1.5 },
+                            paint: { "text-color": dark ? "#fde68a" : "#7c2d12", "text-halo-color": halo, "text-halo-width": 1.5 },
                         },
-                        { id: "pins", type: "circle", source: "pins", paint: { "circle-radius": 6, "circle-color": "#f59e0b", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } },
-                        {
-                            id: "pin-labels", type: "symbol", source: "pins",
-                            layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Medium"], "text-size": 12, "text-offset": [0, 1.2], "text-anchor": "top" },
-                            paint: { "text-color": dark ? "#fbbf24" : "#92400e", "text-halo-color": dark ? "#0f172a" : "#ffffff", "text-halo-width": 1.5 },
-                        },
+                        // ป้ายชื่อของสิ่งที่วาด — terra-draw วาดรูปทรงใต้ชั้นเหล่านี้
+                        label(LABEL_LAYER, ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "kind"], "text"]], { "text-size": 12, "text-offset": [0, 1.1], "text-anchor": "top" }),
+                        label("canvas-label-text", ["==", ["get", "kind"], "text"], { "text-size": 18, "text-letter-spacing": 0.08, "text-allow-overlap": true }),
+                        label("canvas-label-line", ["==", ["geometry-type"], "LineString"], { "text-size": 12, "symbol-placement": "line", "text-offset": [0, -0.8] }),
+                        label("canvas-label-zone", ["==", ["geometry-type"], "Polygon"], { "text-size": 13 }),
                     ],
                 } as unknown as StyleSpecification,
             })
             created = m
             m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right")
-            m.on("click", e => onMapClick(e))
-            m.on("load", () => { if (!cancelled) { map.current = m; setReady(true) } })
+            m.on("click", e => on.current.click(e))
+            m.on("mousemove", e => on.current.move(e))
+            m.on("load", async () => {
+                if (cancelled) return
+                const td = await createDraw(m, LABEL_LAYER, TOOLS)
+                if (cancelled) { td.stop(); return }
+                td.on("finish", (id, ctx) => on.current.finish(String(id), ctx))
+                td.on("select", id => setSelectedId(String(id)))
+                td.on("deselect", () => setSelectedId(null))
+                map.current = m
+                draw.current = td
+                sync()
+                td.setMode("select")
+                setReady(true)
+            })
         })().catch(e => toast.error("โหลดแผนที่ไม่สำเร็จ", { description: e instanceof Error ? e.message : String(e) }))
-        return () => { cancelled = true; setReady(false); map.current = null; created?.remove() }
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- สร้างใหม่เฉพาะตอนเปลี่ยนภูมิภาค
+        return () => {
+            cancelled = true
+            setReady(false)
+            setSelectedId(null)
+            try { draw.current?.stop() } catch { /* แผนที่ถูกลบไปก่อนแล้ว */ }
+            draw.current = null
+            map.current = null
+            created?.remove()
+        }
     }, [region, tileUrls])
 
-    // วาดชั้นของนักเขียนใหม่ทุกครั้งที่ข้อมูลเปลี่ยน
+    // --- วาดชั้นป้ายชื่อ/เขต/ชื่อที่เปลี่ยน ใหม่ทุกครั้งที่ข้อมูลเปลี่ยน ---
     useEffect(() => {
         const m = map.current
         if (!ready || !m || !data) return
-        const byId = new Map(places.map(p => [p.id, p.name]))
-        ;(m.getSource("pins") as GeoJSONSource).setData(fc(Object.entries(data.pins).filter(([id]) => byId.has(id))
-            .map(([id, at]) => point(at, { id, name: byId.get(id)! }))))
+        const placeName = new Map(places.map(p => [p.id, p.name]))
+        ;(m.getSource("canvas") as GeoJSONSource).setData(fc(data.features.filter(f => !hidden.has(f.kind)).flatMap(f => {
+            const name = f.kind === "place" ? placeName.get(f.locationId!) : f.name
+            return name ? [{ type: "Feature", properties: { kind: f.kind, name }, geometry: f.geometry } as GeoJSON.Feature] : []
+        })))
         ;(m.getSource("renames") as GeoJSONSource).setData(fc(data.renames.map(r => point(r.at, { name: r.to }))))
         const colorOf = new Map(factions.map((f, i) => [f.id, factionColor(f, i)]))
         const fills = Object.entries(data.territories).flatMap(([code, fid]) => colorOf.has(fid) ? [code, colorOf.get(fid)!] : [])
@@ -165,87 +280,148 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         const names = Object.entries(data.areaNames).flat()
         m.setLayoutProperty("admin-label", "text-field", names.length ? ["match", ["get", "code"], ...names, ""] as never : "")
         // ซ่อนป้ายเดิมของชื่อที่เปลี่ยน — ponytail: ซ่อนตามชื่อ ชื่อซ้ำที่อื่นก็หายด้วย (ปักตามพิกัดต้องใช้ feature id ซึ่ง tile ไม่มีให้คงที่)
-        const hidden = data.renames.map(r => r.from)
+        const hiddenNames = data.renames.map(r => r.from)
         for (const l of m.getStyle().layers) {
             const orig = (l.metadata as { orig?: unknown } | undefined)?.orig
             if (orig === undefined) continue
-            const own = hidden.length ? ["!", ["in", ["get", "name"], ["literal", hidden]]] : null
+            const own = hiddenNames.length ? ["!", ["in", ["get", "name"], ["literal", hiddenNames]]] : null
             m.setFilter(l.id, (own ? (orig ? ["all", orig, own] : own) : orig ?? null) as never)
         }
-    }, [ready, data, places, factions])
+    }, [ready, data, places, factions, hidden])
+
+    // --- เครื่องมือ → โหมดของ terra-draw + เคอร์เซอร์ ---
+    const tool = toolByKey(active.key)
+    useEffect(() => {
+        const td = draw.current
+        if (!ready || !td) return
+        const target = tool.drawMode ?? "static"
+        if (td.getMode() !== target) td.setMode(target)
+        const c = map.current?.getCanvas()
+        if (c) c.style.cursor = target === "static" ? "crosshair" : ""
+        if (!tool.onMapMove) clearHover()
+    }, [tool, ready])
 
     // ?focus=location:<id>
     useEffect(() => {
         if (!ready || !focus?.startsWith("location:")) return
         const id = focus.slice("location:".length)
-        const at = dataRef.current?.pins[id]
-        if (at) map.current?.flyTo({ center: at, zoom: 12 })
+        const pin = dataRef.current?.features.find(f => f.locationId === id)
+        if (pin) select(pin)
         else {
             toast.info("สถานที่นี้ยังไม่ได้ปักหมุดบนแผนที่โลกจริง", { description: "คลิกบนแผนที่เพื่อปักหมุดได้เลย" })
-            if (places.some(p => p.id === id)) setMode({ kind: "pin", locationId: id })
+            if (places.some(p => p.id === id)) setActive({ key: "pin", arg: id })
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- ครั้งเดียวตอนแผนที่พร้อม
     }, [ready])
 
-    // เคอร์เซอร์บอกว่าคลิกแล้วจะเกิดอะไร
+    // ปุ่มลัด: ผูกครั้งเดียว เรียกผ่าน ref
     useEffect(() => {
-        const c = map.current?.getCanvas()
-        if (c) c.style.cursor = mode.kind === "idle" ? "" : "crosshair"
-    }, [mode, ready])
+        const handler = (e: KeyboardEvent) => on.current.key(e)
+        window.addEventListener("keydown", handler)
+        return () => window.removeEventListener("keydown", handler)
+    }, [])
 
-    async function onMapClick(e: MapMouseEvent) {
-        const m = map.current, mo = modeRef.current
-        if (!m) return
-        const at: LngLat = [round(e.lngLat.lng), round(e.lngLat.lat)]
-        if (mo.kind === "pin") {
-            update(d => ({ ...d, pins: { ...d.pins, [mo.locationId]: at } }))
-            setMode({ kind: "idle" })
-        } else if (mo.kind === "new-place") {
-            setMode({ kind: "idle" })
-            const res = await createLocation({ novelId, name: mo.name, type: "city" })
-            if (!res.success || !res.data) { toast.error("สร้างสถานที่ไม่สำเร็จ", { description: res.error }); return }
-            const created = { id: res.data.id, name: res.data.name }
-            setPlaces(ps => [...ps, created])
-            update(d => ({ ...d, pins: { ...d.pins, [created.id]: at } }))
-            toast.success(`สร้างสถานที่ "${created.name}" แล้ว`, { description: "แก้รายละเอียดต่อได้ที่หน้าสถานที่" })
-        } else if (mo.kind === "paint" || mo.kind === "rename-area") {
-            const f = m.queryRenderedFeatures(e.point, { layers: ["admin-fill"] })[0]
-            const code = f?.properties?.code as string | undefined
-            if (!code) return
-            if (mo.kind === "rename-area") {
-                setDraft({ kind: "area", code, original: String(f.properties.name) })
-                setMode({ kind: "idle" })
-                return
-            }
-            update(d => {
-                const territories = { ...d.territories }
-                if (mo.factionId && territories[code] !== mo.factionId) territories[code] = mo.factionId
-                else delete territories[code]
-                return { ...d, territories }
-            })
-        } else if (mo.kind === "rename-label") {
-            const labelLayers = m.getStyle().layers.filter(l => l.id.startsWith("places_") || l.id === "pois").map(l => l.id)
-            const f = m.queryRenderedFeatures(e.point, { layers: labelLayers })[0]
-            const name = f?.properties?.name as string | undefined
-            if (!f || !name) { toast.info("ไม่เจอชื่อตรงนั้น", { description: "คลิกที่ตัวหนังสือชื่อเมือง/สถานที่บนแผนที่" }); return }
-            const g = f.geometry.type === "Point" ? f.geometry.coordinates as LngLat : at
-            setDraft({ kind: "label", from: name, at: [round(g[0]), round(g[1])] })
-            setMode({ kind: "idle" })
+    function clearHover() {
+        if (hoverCode.current) map.current?.setFeatureState({ source: "admin", id: hoverCode.current }, { hover: false })
+        hoverCode.current = null
+        setHoverName(null)
+    }
+
+    // --- สิ่งที่เครื่องมือเรียกใช้ได้ (สร้างใหม่ทุก render — listener จึงเห็น state ล่าสุด) ---
+    function areaAt(e: MapMouseEvent) {
+        const f = map.current?.queryRenderedFeatures(e.point, { layers: ["admin-fill"] })[0]
+        const code = f?.properties?.code as string | undefined
+        return code ? { code, name: String(f!.properties.name) } : null
+    }
+
+    function hoverArea(e: MapMouseEvent) {
+        const area = areaAt(e)
+        if ((area?.code ?? null) === hoverCode.current) return
+        clearHover()
+        if (!area) return
+        hoverCode.current = area.code
+        map.current?.setFeatureState({ source: "admin", id: area.code }, { hover: true })
+        setHoverName(dataRef.current?.areaNames[area.code] ?? area.name)
+    }
+
+    async function createPlace(name: string) {
+        const res = await createLocation({ novelId, name, type: "city" })
+        if (!res.success || !res.data) { toast.error("สร้างสถานที่ไม่สำเร็จ", { description: res.error }); return null }
+        const created = { id: res.data.id, name: res.data.name }
+        setPlaces(ps => [...ps, created])
+        return created
+    }
+
+    const ctx: ToolContext | null = ready && map.current && draw.current && data ? {
+        activeKey: active.key, arg: active.arg, data, map: map.current, draw: draw.current,
+        places, factions, adminLabel: REAL_REGIONS[data.region].adminLabel, hoverName,
+        commit, sync, areaAt, hoverArea, createPlace, setTab, setDraft,
+        setTool: (key, arg) => setActive({ key, arg }),
+        addAndSelect: f => {
+            const td = draw.current!
+            sync(commit(d => ({ ...d, features: [...d.features, f] }))) // ปากกา → เส้นทาง และใช้รูปทรงที่ลดจุดแล้ว
+            setActive({ key: "select" })
+            td.setMode("select")
+            if (td.hasFeature(f.id)) td.selectFeature(f.id)
+            setSelectedId(f.id)
+            setFreshId(f.id)
+        },
+    } : null
+
+    // --- listener ของแผนที่/terra-draw: ส่งต่อให้เครื่องมือที่ใช้อยู่ ---
+    on.current.finish = (id, fin) => {
+        const td = draw.current
+        const snap = td?.getSnapshotFeature(id)
+        if (!td || !snap || !ctx) return
+        const geometry = geometryOf(snap)
+        if (fin.action !== "draw") {
+            // ลากย้าย/แก้จุดด้วยเครื่องมือเลือก — terra-draw มีรูปทรงใหม่อยู่แล้ว แค่เก็บลงข้อมูล
+            commit(d => ({ ...d, features: d.features.map(f => f.id === id ? { ...f, geometry } : f) }))
+            return
         }
+        if (tool.onFinish) tool.onFinish(ctx, id, geometry)
+        else td.removeFeatures([id])
+    }
+    on.current.click = e => { if (ctx) tool.onMapClick?.(ctx, e) }
+    on.current.move = e => { if (ctx) tool.onMapMove?.(ctx, e) }
+
+    on.current.key = e => {
+        const t = e.target as HTMLElement | null
+        if (t?.closest("input, textarea, select, [contenteditable=true], [role=dialog], [role=listbox], [role=menu]")) return
+        const mod = e.metaKey || e.ctrlKey
+        const key = e.key.toLowerCase()
+        if (mod && key === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return }
+        if (mod && key === "y") { e.preventDefault(); redo(); return }
+        if (mod || e.altKey || !ready) return
+        if (e.key === "Escape") {
+            if (active.key !== "select") setActive({ key: "select" })
+            else if (selectedId) { draw.current?.deselectFeature(selectedId); setSelectedId(null) }
+            return
+        }
+        if ((e.key === "Delete" || e.key === "Backspace") && selectedId) { e.preventDefault(); remove(selectedId); return }
+        const hit = TOOLS.find(x => x.shortcut?.toLowerCase() === key)
+        if (hit) { e.preventDefault(); pickTool(hit.key) }
+    }
+
+    function pickTool(key: string) {
+        setDraft(null)
+        const t = toolByKey(key)
+        if (t.onActivate && ctx) t.onActivate(ctx)
+        else setActive({ key })
     }
 
     function commitDraft(value: string) {
         const name = value.trim()
         if (!draft) return
         if (draft.kind === "area") {
-            update(d => {
+            commit(d => {
                 const areaNames = { ...d.areaNames }
                 if (name && name !== draft.original) areaNames[draft.code] = name
                 else delete areaNames[draft.code]
                 return { ...d, areaNames }
             })
         } else if (name && name !== draft.from) {
-            update(d => ({ ...d, renames: [...d.renames.filter(r => r.from !== draft.from), { from: draft.from, to: name, at: draft.at }] }))
+            commit(d => ({ ...d, renames: [...d.renames.filter(r => r.from !== draft.from), { from: draft.from, to: name, at: draft.at }] }))
         }
         setDraft(null)
     }
@@ -263,10 +439,10 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         return (
             <div className="mx-auto mt-10 w-full max-w-2xl px-6">
                 <h2 className="text-lg font-semibold">เลือกภูมิภาคที่เรื่องของคุณเกิดขึ้น</h2>
-                <p className="mt-1 text-sm text-muted-foreground">แผนที่จริงจาก OpenStreetMap — ปักหมุดสถานที่ในเรื่อง แบ่งเขตตามฝ่าย และเปลี่ยนชื่อเมืองเป็นชื่อในเรื่องได้ ข้อมูลจริงข้างใต้ไม่ถูกแก้</p>
+                <p className="mt-1 text-sm text-muted-foreground">แผนที่จริงจาก OpenStreetMap — วาดเส้นทาง เขต โน้ต ปักหมุดสถานที่ในเรื่อง แบ่งเขตตามฝ่าย และเปลี่ยนชื่อเมืองเป็นชื่อในเรื่องได้ ข้อมูลจริงข้างใต้ไม่ถูกแก้</p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     {(Object.keys(REAL_REGIONS) as RegionKey[]).map(k => (
-                        <button key={k} type="button" onClick={() => setData(emptyRealMap(k))}
+                        <button key={k} type="button" onClick={() => { const d = emptyRealMap(k); dataRef.current = d; setData(d) }}
                             className="rounded-md border p-4 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
                             <Globe2 className="mb-2 size-5 text-muted-foreground" />
                             <p className="font-medium">{REAL_REGIONS[k].name}</p>
@@ -281,13 +457,10 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         )
     }
 
-    const r = REAL_REGIONS[data.region]
-    const byFaction = territoriesByFaction(data.territories)
-    const hint = mode.kind === "pin" ? `คลิกบนแผนที่เพื่อปักหมุด "${places.find(p => p.id === mode.locationId)?.name ?? ""}"`
-        : mode.kind === "new-place" ? `คลิกบนแผนที่เพื่อวาง "${mode.name}"`
-            : mode.kind === "paint" ? (mode.factionId ? `คลิก${r.adminLabel}เพื่อใส่/เอาออกจาก "${factions.find(f => f.id === mode.factionId)?.name}"` : `คลิก${r.adminLabel}เพื่อลบออกจากทุกฝ่าย`)
-                : mode.kind === "rename-area" ? `คลิก${r.adminLabel}ที่จะตั้งชื่อใหม่`
-                    : mode.kind === "rename-label" ? "คลิกที่ชื่อเมือง/สถานที่บนแผนที่ที่จะเปลี่ยน" : null
+    const selected = data.features.find(f => f.id === selectedId) ?? null
+    const hint = ctx ? (tool.hintText ? tool.hintText(ctx) : tool.hint) : null
+    // คำอธิบายสีของฝ่ายบนแผนที่ — แสดงเมื่อมีเขตที่ระบายแล้ว
+    const legend = factions.map((f, i) => ({ f, color: factionColor(f, i), n: Object.values(data.territories).filter(x => x === f.id).length })).filter(x => x.n)
 
     return (
         <div className="flex min-h-0 flex-1">
@@ -295,127 +468,51 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                 {/* MapLibre ใส่ .maplibregl-map { position: relative } ทับ absolute/inset ของ element ที่มันจับ — จึงให้ชั้นนอกยืดเต็ม ชั้นในเต็มชั้นนอก */}
                 <div className="absolute inset-0"><div ref={container} className="h-full w-full" /></div>
                 {!ready && <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground"><Loader2 className="size-5 animate-spin" /></div>}
+                <CanvasToolbar active={active.key} disabled={!ready} canUndo={past.current.length > 0} canRedo={future.current.length > 0}
+                    onPick={pickTool} onUndo={undo} onRedo={redo} />
                 {hint && (
-                    <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-2 rounded-md border bg-background/95 px-3 py-1.5 text-sm shadow">
-                        {hint}
-                        <Button size="icon" variant="ghost" className="size-6" aria-label="ยกเลิก" onClick={() => setMode({ kind: "idle" })}><X className="size-3.5" /></Button>
+                    <div role="status" className="absolute top-3 left-1/2 z-10 flex max-w-[60%] -translate-x-1/2 items-center gap-2 rounded-md border bg-background/95 px-3 py-1.5 text-sm shadow">
+                        <span className="truncate">{hint}</span>
+                        <kbd className="shrink-0 text-xs text-muted-foreground">Esc</kbd>
+                        <Button size="icon" variant="ghost" className="size-6 shrink-0" aria-label="เลิก" onClick={() => setActive({ key: "select" })}><X className="size-3.5" /></Button>
                     </div>
+                )}
+                {legend.length > 0 && (
+                    <ul aria-label="คำอธิบายสีของฝ่าย" className="absolute bottom-8 left-3 z-10 max-w-56 space-y-1 rounded-md border bg-background/95 px-3 py-2 text-xs shadow">
+                        {legend.map(({ f, color, n }) => (
+                            <li key={f.id} className="flex items-center gap-2">
+                                <span aria-hidden className="size-3 shrink-0 rounded-sm" style={{ background: color }} />
+                                <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                                <span className="text-muted-foreground">{n}</span>
+                            </li>
+                        ))}
+                    </ul>
                 )}
             </div>
 
-            <aside aria-label="แผงแผนที่โลกจริง" className="flex w-80 shrink-0 flex-col border-l bg-background">
-                <div className="flex items-center gap-2 border-b px-3 py-2">
-                    <select aria-label="ภูมิภาค" className="h-8 rounded-md border bg-background px-2 text-sm" value={data.region}
-                        onChange={e => update(d => ({ ...d, region: e.target.value as RegionKey }))}>
-                        {(Object.keys(REAL_REGIONS) as RegionKey[]).map(k => <option key={k} value={k}>{REAL_REGIONS[k].name}</option>)}
-                    </select>
-                    <span className={cn("ml-auto text-xs", status === "error" ? "text-destructive" : "text-muted-foreground")}>
-                        {status === "saving" ? "กำลังบันทึก…" : status === "error" ? "บันทึกไม่สำเร็จ" : "บันทึกแล้ว"}
-                    </span>
-                </div>
-
-                {draft && (
-                    <form className="space-y-2 border-b bg-muted/40 p-3" onSubmit={e => { e.preventDefault(); commitDraft(String(new FormData(e.currentTarget).get("name") ?? "")) }}>
-                        <p className="text-sm">ตั้งชื่อใหม่ให้ <span className="font-medium">{draft.kind === "area" ? draft.original : draft.from}</span></p>
-                        <Input name="name" autoFocus defaultValue={draft.kind === "area" ? data.areaNames[draft.code] ?? "" : data.renames.find(x => x.from === draft.from)?.to ?? ""}
-                            placeholder="ชื่อในเรื่อง (เว้นว่าง = ใช้ชื่อจริง)" />
-                        <div className="flex gap-2">
-                            <Button size="sm" type="submit">ตกลง</Button>
-                            <Button size="sm" type="button" variant="ghost" onClick={() => setDraft(null)}>ยกเลิก</Button>
-                        </div>
-                    </form>
-                )}
-
-                <Tabs defaultValue="places" className="min-h-0 flex-1 gap-0">
-                    <TabsList className="mx-3 mt-2 grid grid-cols-3">
-                        <TabsTrigger value="places">สถานที่</TabsTrigger>
-                        <TabsTrigger value="factions">เขตของฝ่าย</TabsTrigger>
-                        <TabsTrigger value="names">ชื่อ</TabsTrigger>
-                    </TabsList>
-
-                    <TabsContent value="places" className="min-h-0 space-y-3 overflow-y-auto p-3">
-                        <form className="flex gap-2" onSubmit={e => {
-                            e.preventDefault()
-                            const name = String(new FormData(e.currentTarget).get("name") ?? "").trim()
-                            if (name) { setMode({ kind: "new-place", name }); e.currentTarget.reset() }
-                        }}>
-                            <Input name="name" placeholder="สถานที่ใหม่ (เช่น บ้านพระเอก)" className="h-8" />
-                            <Button size="sm" type="submit" variant="secondary" title="ตั้งชื่อแล้วคลิกบนแผนที่เพื่อวาง"><Plus className="size-3.5" /></Button>
-                        </form>
-                        {places.length === 0 && <p className="text-sm text-muted-foreground">ยังไม่มีสถานที่ในเรื่อง สร้างจากช่องด้านบนได้</p>}
-                        <ul className="space-y-1.5">
-                            {places.map(p => {
-                                const at = data.pins[p.id]
-                                return (
-                                    <li key={p.id} className="flex items-center gap-1 rounded-md border px-2 py-1.5">
-                                        <MapPin className={cn("size-3.5 shrink-0", at ? "text-amber-500" : "text-muted-foreground/40")} />
-                                        <span className="min-w-0 flex-1 truncate text-sm">{p.name}</span>
-                                        {at && <Button size="icon" variant="ghost" className="size-7" title="ไปที่หมุด" onClick={() => map.current?.flyTo({ center: at, zoom: 12 })}><Crosshair className="size-3.5" /></Button>}
-                                        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setMode({ kind: "pin", locationId: p.id })}>{at ? "ย้าย" : "ปักหมุด"}</Button>
-                                        {at && <Button size="icon" variant="ghost" className="size-7" title="เอาหมุดออก" onClick={() => update(d => { const pins = { ...d.pins }; delete pins[p.id]; return { ...d, pins } })}><Trash2 className="size-3.5" /></Button>}
-                                    </li>
-                                )
-                            })}
-                        </ul>
-                    </TabsContent>
-
-                    <TabsContent value="factions" className="min-h-0 space-y-3 overflow-y-auto p-3">
-                        <p className="text-xs text-muted-foreground">เลือกฝ่าย แล้วคลิก{r.adminLabel}บนแผนที่เพื่อใส่หรือเอาออก</p>
-                        {factions.length === 0 && <p className="text-sm text-muted-foreground">ยังไม่มีฝ่ายในเรื่อง สร้างได้ที่หน้าฝ่าย</p>}
-                        <ul className="space-y-1.5">
-                            {factions.map((f, i) => {
-                                const active = mode.kind === "paint" && mode.factionId === f.id
-                                return (
-                                    <li key={f.id}>
-                                        <button type="button" aria-pressed={active} onClick={() => setMode(active ? { kind: "idle" } : { kind: "paint", factionId: f.id })}
-                                            className={cn("flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", active && "border-primary bg-accent")}>
-                                            <span aria-hidden className="size-3 shrink-0 rounded-sm" style={{ background: factionColor(f, i) }} />
-                                            <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                                            <span className="text-xs text-muted-foreground">{byFaction[f.id]?.length ?? 0} {r.adminLabel}</span>
-                                            <Paintbrush className="size-3.5 text-muted-foreground" />
-                                        </button>
-                                    </li>
-                                )
-                            })}
-                        </ul>
-                        {factions.length > 0 && (
-                            <Button size="sm" variant={mode.kind === "paint" && !mode.factionId ? "secondary" : "ghost"} onClick={() => setMode({ kind: "paint", factionId: null })}>
-                                <Eraser className="size-3.5" /> ลบเขตออกจากฝ่าย
-                            </Button>
-                        )}
-                    </TabsContent>
-
-                    <TabsContent value="names" className="min-h-0 space-y-4 overflow-y-auto p-3">
-                        <div className="space-y-2">
-                            <Button size="sm" variant="secondary" className="w-full" onClick={() => setMode({ kind: "rename-label" })}><Type className="size-3.5" /> เปลี่ยนชื่อเมือง/สถานที่บนแผนที่</Button>
-                            <Button size="sm" variant="secondary" className="w-full" onClick={() => setMode({ kind: "rename-area" })}><Type className="size-3.5" /> ตั้งชื่อ{r.adminLabel}ในเรื่อง</Button>
-                        </div>
-                        {data.renames.length + Object.keys(data.areaNames).length === 0
-                            ? <p className="text-sm text-muted-foreground">ยังไม่ได้เปลี่ยนชื่ออะไร</p>
-                            : (
-                                <ul className="space-y-1.5 text-sm">
-                                    {data.renames.map(x => (
-                                        <li key={x.from} className="flex items-center gap-1">
-                                            <button type="button" className="min-w-0 flex-1 truncate rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" onClick={() => map.current?.flyTo({ center: x.at, zoom: 11 })}>
-                                                <span className="text-muted-foreground line-through">{x.from}</span> → {x.to}
-                                            </button>
-                                            <Button size="icon" variant="ghost" className="size-7" title="ใช้ชื่อจริง" onClick={() => update(d => ({ ...d, renames: d.renames.filter(y => y.from !== x.from) }))}><Trash2 className="size-3.5" /></Button>
-                                        </li>
-                                    ))}
-                                    {Object.entries(data.areaNames).map(([code, name]) => (
-                                        <li key={code} className="flex items-center gap-1">
-                                            <span className="min-w-0 flex-1 truncate">{r.adminLabel} → {name}</span>
-                                            <Button size="icon" variant="ghost" className="size-7" title="ใช้ชื่อจริง" onClick={() => update(d => { const areaNames = { ...d.areaNames }; delete areaNames[code]; return { ...d, areaNames } })}><Trash2 className="size-3.5" /></Button>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                    </TabsContent>
-                </Tabs>
-                <p className="border-t px-3 py-2 text-xs text-muted-foreground">
-                    บันทึกอัตโนมัติ · <Link href={`/dashboard/project/${novelId}/map?fantasy=1`} className="underline">แผนที่โลกแต่ง</Link>
-                </p>
-            </aside>
+            <RealMapPanel data={data} status={status} places={places} factions={factions} factionColor={factionColor}
+                adminNames={adminNames} selected={selected} freshId={freshId} hidden={hidden} draft={draft} tab={tab} onTab={setTab}
+                paintFaction={active.key === "brush" ? active.arg : undefined}
+                onRegion={k => { if (k !== data.region) commit(d => ({ ...d, region: k })) }}
+                onPin={id => { setDraft(null); setActive({ key: "pin", arg: id }) }}
+                onNewPlace={name => { setDraft(null); setActive({ key: "new-place", arg: name }) }}
+                onSelect={select} onFly={fly} onUpdate={update} onRemove={remove}
+                onToggleLayer={k => {
+                    const next = new Set(hidden)
+                    if (next.has(k)) next.delete(k)
+                    else next.add(k)
+                    hiddenRef.current = next
+                    setHidden(next)
+                    setSelectedId(null)
+                    sync()
+                }}
+                // กดฝ่าย/ยางลบที่ใช้อยู่ซ้ำ = เลิกระบาย
+                onPaint={fid => setActive(a => a.key === "brush" && a.arg === fid ? { key: "select" } : { key: "brush", arg: fid })}
+                onRenameMode={k => { setDraft(null); setActive({ key: k === "area" ? "rename-area" : "rename-label" }) }}
+                onCommitDraft={commitDraft} onCancelDraft={() => setDraft(null)}
+                onRemoveRename={from => commit(d => ({ ...d, renames: d.renames.filter(y => y.from !== from) }))}
+                onRemoveAreaName={code => commit(d => { const areaNames = { ...d.areaNames }; delete areaNames[code]; return { ...d, areaNames } })}
+                onFlyTo={(at, zoom) => map.current?.flyTo({ center: at, zoom })} />
         </div>
     )
 }
@@ -439,7 +536,6 @@ function toExpression(f: unknown): unknown {
     return f
 }
 
-const round = (n: number) => Math.round(n * 1e5) / 1e5
 const pad = ([w, s, e, n]: readonly number[]): [number, number, number, number] => [w - 8, s - 6, e + 8, n + 6]
 const emptyFc = () => fc([])
 const fc = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features })

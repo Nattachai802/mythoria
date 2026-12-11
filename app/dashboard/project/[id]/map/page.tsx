@@ -29,7 +29,7 @@ export default async function WorldMapPage({ params, searchParams }: Props) {
     const realMap = sanitizeRealMap(real?.data)
     if (realMap && !fantasy) {
         const locationId = focus?.startsWith("location:") ? focus.slice("location:".length) : null
-        if (locationId && realMap.pins[locationId] && !links.locations[locationId]) redirect(`/dashboard/project/${id}/real-map?focus=${focus}`)
+        if (locationId && realMap.features.some(f => f.locationId === locationId) && !links.locations[locationId]) redirect(`/dashboard/project/${id}/real-map?focus=${focus}`)
         if (!row && !focus) redirect(`/dashboard/project/${id}/real-map`)
     }
 
