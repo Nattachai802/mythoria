@@ -91,6 +91,8 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                 import("maplibre-gl"), import("pmtiles"), import("@protomaps/basemaps"),
             ])
             if (cancelled || !container.current) return
+            // worker ต้องเสิร์ฟจาก public/ (scripts/copy-maplibre-worker.mjs) — ที่อยู่ปกติของมันหายตอน Next bundle
+            maplibregl.setWorkerUrl(`/maplibre/maplibre-gl-worker.mjs?v=${maplibregl.getVersion()}`)
             const url = tileUrls[region]
             const protocol = new Protocol()
             maplibregl.addProtocol("pmtiles", protocol.tile) // เรียกซ้ำได้ — แทนตัวเดิม
