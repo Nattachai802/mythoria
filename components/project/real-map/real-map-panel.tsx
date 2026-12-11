@@ -1,20 +1,20 @@
 "use client"
 
 import { useState } from "react"
-import { Crosshair, Eraser, Eye, EyeOff, MapPin, Paintbrush, Plus, Trash2, Type } from "lucide-react"
+import { Crosshair, Eye, EyeOff, MapPin, Plus, Trash2, Type } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
-import { REAL_REGIONS, inRegion, territoriesByFaction, type CanvasFeature, type FeatureKind, type LngLat, type RealMapData, type RegionKey } from "@/lib/real-map"
+import { REAL_REGIONS, inRegion, type CanvasFeature, type FeatureKind, type LngLat, type RealMapData, type RegionKey } from "@/lib/real-map"
 import { KIND_ORDER, KINDS } from "./kinds"
 
 export type Loc = { id: string; name: string }
 export type Fac = { id: string; name: string; color: string | null }
 export type Draft = { kind: "area"; code: string; original: string } | { kind: "label"; from: string; at: LngLat }
-export type PanelTab = "places" | "factions" | "names" | "layers"
+export type PanelTab = "places" | "areas" | "names" | "layers"
 
 const SWATCHES = ["#dc2626", "#ea580c", "#f59e0b", "#16a34a", "#0891b2", "#2563eb", "#7c3aed", "#db2777", "#334155"]
 const FILTER_FROM = 8 // สถานที่เกินนี้แสดงช่องกรอง
@@ -23,13 +23,11 @@ type Props = {
     data: RealMapData
     status: "saved" | "saving" | "error"
     places: Loc[]
-    factions: Fac[]
-    factionColor: (f: Fac, i: number) => string
     adminNames: Map<string, string>
     selected: CanvasFeature | null
     freshId: string | null
     hidden: Set<FeatureKind>
-    paintFaction: string | null | undefined // undefined = ไม่ได้อยู่ในโหมดระบาย
+    areasTab: React.ReactNode // แท็บเขต (areas-tab.tsx) — หน้าแผนที่ประกอบเองเพราะต้องใช้ state ของมุมมองเขต
     draft: Draft | null
     tab: PanelTab
     onTab: (t: PanelTab) => void
@@ -41,7 +39,6 @@ type Props = {
     onUpdate: (id: string, patch: Partial<Pick<CanvasFeature, "name" | "note" | "color">>) => void
     onRemove: (id: string) => void
     onToggleLayer: (k: FeatureKind) => void
-    onPaint: (factionId: string | null) => void
     onRenameMode: (kind: "label" | "area") => void
     onCommitDraft: (value: string) => void
     onCancelDraft: () => void
@@ -88,12 +85,12 @@ export function RealMapPanel(p: Props) {
             <Tabs value={p.tab} onValueChange={v => p.onTab(v as PanelTab)} className="min-h-0 flex-1 gap-0">
                 <TabsList className="mx-3 mt-2 grid grid-cols-4">
                     <TabsTrigger value="places">สถานที่</TabsTrigger>
-                    <TabsTrigger value="factions">ฝ่าย</TabsTrigger>
+                    <TabsTrigger value="areas">เขต</TabsTrigger>
                     <TabsTrigger value="names">ชื่อ</TabsTrigger>
                     <TabsTrigger value="layers">ชั้น</TabsTrigger>
                 </TabsList>
                 <TabsContent value="places" className="min-h-0 overflow-y-auto p-3"><PlacesTab {...p} /></TabsContent>
-                <TabsContent value="factions" className="min-h-0 overflow-y-auto p-3"><FactionsTab {...p} /></TabsContent>
+                <TabsContent value="areas" className="min-h-0 overflow-y-auto p-3">{p.areasTab}</TabsContent>
                 <TabsContent value="names" className="min-h-0 overflow-y-auto p-3"><NamesTab {...p} /></TabsContent>
                 <TabsContent value="layers" className="min-h-0 overflow-y-auto p-3"><LayersTab {...p} placeName={placeName} /></TabsContent>
             </Tabs>
@@ -171,36 +168,6 @@ function PlacesTab({ data, places, onPin, onNewPlace, onSelect }: Props) {
                     )
                 })}
             </ul>
-        </div>
-    )
-}
-
-function FactionsTab({ data, factions, factionColor, paintFaction, onPaint }: Props) {
-    const r = REAL_REGIONS[data.region]
-    const byFaction = territoriesByFaction(data.territories)
-    if (!factions.length) return <p className="text-sm text-muted-foreground">ยังไม่มีฝ่ายในเรื่อง สร้างได้ที่หน้าฝ่าย</p>
-    return (
-        <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">เลือกฝ่าย แล้วคลิก{r.adminLabel}บนแผนที่เพื่อใส่หรือเอาออก</p>
-            <ul className="space-y-1.5">
-                {factions.map((f, i) => {
-                    const active = paintFaction === f.id
-                    return (
-                        <li key={f.id}>
-                            <button type="button" aria-pressed={active} onClick={() => onPaint(f.id)}
-                                className={cn("flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", active && "border-primary bg-accent")}>
-                                <span aria-hidden className="size-3 shrink-0 rounded-sm" style={{ background: factionColor(f, i) }} />
-                                <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                                <span className="text-xs text-muted-foreground">{byFaction[f.id]?.length ?? 0} {r.adminLabel}</span>
-                                <Paintbrush className="size-3.5 text-muted-foreground" />
-                            </button>
-                        </li>
-                    )
-                })}
-            </ul>
-            <Button size="sm" variant={paintFaction === null ? "secondary" : "ghost"} onClick={() => onPaint(null)} aria-pressed={paintFaction === null}>
-                <Eraser className="size-3.5" /> ลบเขตออกจากฝ่าย
-            </Button>
         </div>
     )
 }

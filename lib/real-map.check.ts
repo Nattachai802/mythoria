@@ -1,6 +1,6 @@
 // node --experimental-strip-types lib/real-map.check.ts
 import assert from "node:assert/strict"
-import { emptyRealMap, inRegion, labelExpression, sanitizeRealMap, simplify, territoriesByFaction, type LngLat } from "./real-map.ts"
+import { emptyRealMap, inRegion, labelExpression, relationsOf, sanitizeRealMap, simplify, territoriesByFaction, type LngLat } from "./real-map.ts"
 
 assert.equal(sanitizeRealMap(null), null)
 assert.equal(sanitizeRealMap({ region: "mars" }), null)
@@ -51,6 +51,30 @@ assert.deepEqual(f.features[4].geometry.coordinates, [[[0, 0], [1, 0], [1, 1], [
 const straight: LngLat[] = Array.from({ length: 100 }, (_, i) => [i, 0])
 assert.deepEqual(simplify(straight), [[0, 0], [99, 0]])
 assert.deepEqual(simplify([[0, 0], [5, 5], [10, 0]]), [[0, 0], [5, 5], [10, 0]])
+
+// ชั้นระบายที่สร้างเอง: ตัดชั้น/หมวดเสีย สีเสียได้สีเทา เขตที่ชี้หมวดที่ไม่มีถูกตัด id ชั้นซ้ำเก็บตัวแรก
+const layers = sanitizeRealMap({
+    region: "thailand",
+    areaLayers: [
+        { id: "L1", name: " วัฒนธรรม ", categories: [{ id: "c1", name: "ล้านนา", color: "#AA0000" }, { id: "c2", name: "อีสาน", color: "blue" }, { id: "c1", name: "ซ้ำ", color: "#000000" }, { id: "c3", name: "" }],
+          assign: { "TH-50": "c1", "TH-40": "c2", "TH-10": "c9" } },
+        { id: "L1", name: "ซ้ำ", categories: [], assign: {} },
+        { id: "", name: "ไม่มี id" },
+        { id: "L2", name: "" },
+        "x",
+    ],
+})!.areaLayers
+assert.deepEqual(layers, [{ id: "L1", name: "วัฒนธรรม", categories: [{ id: "c1", name: "ล้านนา", color: "#aa0000" }, { id: "c2", name: "อีสาน", color: "#64748b" }], assign: { "TH-50": "c1", "TH-40": "c2" } }])
+
+// มุมมองการทูต: สองทิศ ข้ามความสัมพันธ์ที่จบแล้ว/ชนิดไม่รู้จัก
+assert.deepEqual(relationsOf("A", [
+    { source: "A", target: "B", type: "ally", ended: false },
+    { source: "C", target: "A", type: "enemy", ended: false },
+    { source: "A", target: "D", type: "enemy", ended: true },
+    { source: "A", target: "E", type: "lover", ended: false },
+    { source: "B", target: "C", type: "rival", ended: false },
+    { source: "A", target: "A", type: "ally", ended: false },
+]), { B: "ally", C: "enemy" })
 
 assert.equal(inRegion("thailand", [100.5, 13.7]), true)
 assert.equal(inRegion("china", [100.5, 13.7]), false)

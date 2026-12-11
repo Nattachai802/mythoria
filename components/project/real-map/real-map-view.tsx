@@ -9,7 +9,7 @@ import { Globe2, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
-    REAL_REGIONS, emptyRealMap, labelExpression, sanitizeRealMap,
+    REAL_REGIONS, RELATION_META, emptyRealMap, labelExpression, relationsOf, sanitizeRealMap,
     type CanvasFeature, type FeatureKind, type LngLat, type RealMapData, type RegionKey,
 } from "@/lib/real-map"
 import { saveRealMap } from "@/server/real-maps"
@@ -17,6 +17,7 @@ import { createLocation } from "@/server/locations"
 import { CanvasToolbar } from "./canvas-toolbar"
 import { createDraw, geometryOf, toDraw } from "./draw"
 import { TOOLS, toolByKey, type ToolContext } from "./tools"
+import { AreasTab } from "./areas-tab"
 import { RealMapPanel, type Draft, type Fac, type Loc, type PanelTab } from "./real-map-panel"
 
 type Props = {
@@ -26,6 +27,7 @@ type Props = {
     locations: Loc[]
     factions: Fac[]
     focus: string | null // "location:<id>"
+    relations: { source: string; target: string; type: string; ended: boolean }[] // faction_relationships ของเรื่อง
 }
 
 /** เครื่องมือที่ใช้อยู่ + ค่าที่ส่งมาด้วย (id สถานที่ที่จะปักหมุด, id ฝ่ายที่ระบาย, ชื่อสถานที่ใหม่) */
@@ -41,7 +43,7 @@ const LABEL_LAYER = "canvas-label-point" // ชั้นป้ายชื่อ
 
 // แผนที่โลกจริงแบบกระดานวาด — แผนที่ฐาน OSM (PMTiles บน R2) อ่านอย่างเดียว + ชั้นของนักเขียน
 // ข้อมูลของนักเขียนบันทึกอัตโนมัติลง real_maps (server/real-maps.ts) หลังแก้ 0.8 วิ
-export function RealMapView({ novelId, initial, tileUrls, locations, factions, focus }: Props) {
+export function RealMapView({ novelId, initial, tileUrls, locations, factions, focus, relations }: Props) {
     const [data, setData] = useState<RealMapData | null>(initial)
     const [places, setPlaces] = useState(locations)
     const [active, setActive] = useState<Active>({ key: "select" })
@@ -53,6 +55,8 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
     const [tab, setTab] = useState<PanelTab>("places")
     const [hoverName, setHoverName] = useState<string | null>(null)
     const [adminNames, setAdminNames] = useState<Map<string, string>>(new Map())
+    const [areaViewRaw, setAreaViewRaw] = useState("factions") // "factions" | "diplomacy" | id ชั้นระบาย
+    const [diplomacyFocus, setDiplomacyFocus] = useState<string | null>(null)
     const [freshId, setFreshId] = useState<string | null>(null) // ชิ้นที่เพิ่งวาด — แผงขวาโฟกัสช่องชื่อให้
     const container = useRef<HTMLDivElement>(null)
     const map = useRef<MlMap | null>(null)
@@ -72,6 +76,15 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         move: (e: MapMouseEvent) => void
         key: (e: KeyboardEvent) => void
     }>({ finish: () => {}, click: () => {}, move: () => {}, key: () => {} })
+
+    // ชั้นที่ถูกลบ (หรือย้อนกลับจนหาย) → กลับมุมมองฝ่าย
+    const areaLayer = data?.areaLayers.find(l => l.id === areaViewRaw) ?? null
+    const areaView = areaLayer || areaViewRaw === "diplomacy" ? areaViewRaw : "factions"
+    function setAreaView(v: string) {
+        setAreaViewRaw(v)
+        setActive(a => a.key === "brush" ? { key: "select" } : a) // id ที่ระบายอยู่เป็นของมุมมองเดิม
+    }
+    const focusFaction = diplomacyFocus ?? factions.find(f => data && Object.values(data.territories).includes(f.id))?.id ?? null
 
     const factionColor = (f: Fac, i: number) => f.color && /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : FALLBACK_COLORS[i % FALLBACK_COLORS.length]
     const region = data?.region
@@ -274,8 +287,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             return name ? [{ type: "Feature", properties: { kind: f.kind, name }, geometry: f.geometry } as GeoJSON.Feature] : []
         })))
         ;(m.getSource("renames") as GeoJSONSource).setData(fc(data.renames.map(r => point(r.at, { name: r.to }))))
-        const colorOf = new Map(factions.map((f, i) => [f.id, factionColor(f, i)]))
-        const fills = Object.entries(data.territories).flatMap(([code, fid]) => colorOf.has(fid) ? [code, colorOf.get(fid)!] : [])
+        const fills = areaFills(data).flatMap(([code, color]) => [code, color])
         m.setPaintProperty("admin-fill", "fill-color", fills.length ? ["match", ["get", "code"], ...fills, "rgba(0,0,0,0)"] as never : "rgba(0,0,0,0)")
         const names = Object.entries(data.areaNames).flat()
         m.setLayoutProperty("admin-label", "text-field", names.length ? ["match", ["get", "code"], ...names, ""] as never : "")
@@ -287,7 +299,23 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             const own = hiddenNames.length ? ["!", ["in", ["get", "name"], ["literal", hiddenNames]]] : null
             m.setFilter(l.id, (own ? (orig ? ["all", orig, own] : own) : orig ?? null) as never)
         }
-    }, [ready, data, places, factions, hidden])
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- areaFills อ่านจาก areaView/areaLayer/focusFaction/relations ที่อยู่ในรายการแล้ว
+    }, [ready, data, places, factions, hidden, areaView, areaLayer, focusFaction, relations])
+
+    /** สีของแต่ละเขตตามมุมมองเขต: [รหัสเขต, สี][] */
+    function areaFills(d: RealMapData): [string, string][] {
+        const colorOf = new Map(factions.map((f, i) => [f.id, factionColor(f, i)]))
+        if (areaLayer) {
+            const cat = new Map(areaLayer.categories.map(c => [c.id, c.color]))
+            return Object.entries(areaLayer.assign).flatMap(([code, c]) => cat.has(c) ? [[code, cat.get(c)!] as [string, string]] : [])
+        }
+        if (areaView === "diplomacy") {
+            const rel = focusFaction ? relationsOf(focusFaction, relations) : {}
+            return Object.entries(d.territories).flatMap(([code, fid]): [string, string][] => !colorOf.has(fid) ? []
+                : [[code, fid === focusFaction ? colorOf.get(fid)! : RELATION_META[rel[fid]]?.color ?? "#cbd5e1"]])
+        }
+        return Object.entries(d.territories).flatMap(([code, fid]) => colorOf.has(fid) ? [[code, colorOf.get(fid)!] as [string, string]] : [])
+    }
 
     // --- เครื่องมือ → โหมดของ terra-draw + เคอร์เซอร์ ---
     const tool = toolByKey(active.key)
@@ -354,7 +382,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
 
     const ctx: ToolContext | null = ready && map.current && draw.current && data ? {
         activeKey: active.key, arg: active.arg, data, map: map.current, draw: draw.current,
-        places, factions, adminLabel: REAL_REGIONS[data.region].adminLabel, hoverName,
+        places, factions, adminLabel: REAL_REGIONS[data.region].adminLabel, hoverName, areaView, areaLayer, setAreaView,
         commit, sync, areaAt, hoverArea, createPlace, setTab, setDraft,
         setTool: (key, arg) => setActive({ key, arg }),
         addAndSelect: f => {
@@ -426,6 +454,28 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         setDraft(null)
     }
 
+    function legendOf(): { key: string; label: string; color: string; n?: number }[] {
+        if (!data) return []
+        const count = (m: Record<string, string>) => { const c: Record<string, number> = {}; for (const v of Object.values(m)) c[v] = (c[v] ?? 0) + 1; return c }
+        if (areaLayer) {
+            const n = count(areaLayer.assign)
+            return areaLayer.categories.filter(c => n[c.id]).map(c => ({ key: c.id, label: c.name, color: c.color, n: n[c.id] }))
+        }
+        const n = count(data.territories)
+        if (areaView === "diplomacy") {
+            const focusF = factions.find(f => f.id === focusFaction)
+            if (!focusF || !Object.keys(n).length) return []
+            const rel = relationsOf(focusF.id, relations)
+            const used = new Set(Object.keys(n).filter(id => id !== focusF.id).map(id => rel[id] ?? "none"))
+            return [
+                { key: focusF.id, label: focusF.name, color: factionColor(focusF, factions.indexOf(focusF)) },
+                ...Object.entries(RELATION_META).filter(([k]) => used.has(k)).map(([k, m]) => ({ key: k, label: m.label, color: m.color })),
+                ...(used.has("none") ? [{ key: "none", label: "ไม่มีความสัมพันธ์", color: "#cbd5e1" }] : []),
+            ]
+        }
+        return factions.map((f, i) => ({ key: f.id, label: f.name, color: factionColor(f, i), n: n[f.id] })).filter(x => x.n)
+    }
+
     if (!tileUrls) {
         return (
             <div className="m-6 max-w-lg rounded-md border p-4 text-sm">
@@ -457,10 +507,11 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         )
     }
 
+    const r = REAL_REGIONS[data.region]
     const selected = data.features.find(f => f.id === selectedId) ?? null
     const hint = ctx ? (tool.hintText ? tool.hintText(ctx) : tool.hint) : null
-    // คำอธิบายสีของฝ่ายบนแผนที่ — แสดงเมื่อมีเขตที่ระบายแล้ว
-    const legend = factions.map((f, i) => ({ f, color: factionColor(f, i), n: Object.values(data.territories).filter(x => x === f.id).length })).filter(x => x.n)
+    // คำอธิบายสีบนแผนที่ตามมุมมองเขต — แสดงเมื่อมีเขตที่ระบายแล้ว
+    const legend = legendOf()
 
     return (
         <div className="flex min-h-0 flex-1">
@@ -478,21 +529,27 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                     </div>
                 )}
                 {legend.length > 0 && (
-                    <ul aria-label="คำอธิบายสีของฝ่าย" className="absolute bottom-8 left-3 z-10 max-w-56 space-y-1 rounded-md border bg-background/95 px-3 py-2 text-xs shadow">
-                        {legend.map(({ f, color, n }) => (
-                            <li key={f.id} className="flex items-center gap-2">
-                                <span aria-hidden className="size-3 shrink-0 rounded-sm" style={{ background: color }} />
-                                <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                                <span className="text-muted-foreground">{n}</span>
+                    <ul aria-label="คำอธิบายสี" className="absolute bottom-8 left-3 z-10 max-w-56 space-y-1 rounded-md border bg-background/95 px-3 py-2 text-xs shadow">
+                        {areaView === "diplomacy" && <li className="font-medium">การทูต</li>}
+                        {areaLayer && <li className="font-medium">{areaLayer.name}</li>}
+                        {legend.map(x => (
+                            <li key={x.key} className="flex items-center gap-2">
+                                <span aria-hidden className="size-3 shrink-0 rounded-sm" style={{ background: x.color }} />
+                                <span className="min-w-0 flex-1 truncate">{x.label}</span>
+                                {x.n !== undefined && <span className="text-muted-foreground">{x.n}</span>}
                             </li>
                         ))}
                     </ul>
                 )}
             </div>
 
-            <RealMapPanel data={data} status={status} places={places} factions={factions} factionColor={factionColor}
+            <RealMapPanel data={data} status={status} places={places}
                 adminNames={adminNames} selected={selected} freshId={freshId} hidden={hidden} draft={draft} tab={tab} onTab={setTab}
-                paintFaction={active.key === "brush" ? active.arg : undefined}
+                areasTab={<AreasTab data={data} adminLabel={r.adminLabel} factions={factions} factionColor={factionColor}
+                    areaView={areaView} onAreaView={setAreaView} diplomacyFocus={focusFaction} onDiplomacyFocus={setDiplomacyFocus}
+                    paintArg={active.key === "brush" ? active.arg : undefined} commit={commit}
+                    // กดสิ่งที่ระบายอยู่ซ้ำ = เลิกระบาย
+                    onPaint={id => setActive(a => a.key === "brush" && a.arg === id ? { key: "select" } : { key: "brush", arg: id })} />}
                 onRegion={k => { if (k !== data.region) commit(d => ({ ...d, region: k })) }}
                 onPin={id => { setDraft(null); setActive({ key: "pin", arg: id }) }}
                 onNewPlace={name => { setDraft(null); setActive({ key: "new-place", arg: name }) }}
@@ -506,8 +563,6 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                     setSelectedId(null)
                     sync()
                 }}
-                // กดฝ่าย/ยางลบที่ใช้อยู่ซ้ำ = เลิกระบาย
-                onPaint={fid => setActive(a => a.key === "brush" && a.arg === fid ? { key: "select" } : { key: "brush", arg: fid })}
                 onRenameMode={k => { setDraft(null); setActive({ key: k === "area" ? "rename-area" : "rename-label" }) }}
                 onCommitDraft={commitDraft} onCancelDraft={() => setDraft(null)}
                 onRemoveRename={from => commit(d => ({ ...d, renames: d.renames.filter(y => y.from !== from) }))}

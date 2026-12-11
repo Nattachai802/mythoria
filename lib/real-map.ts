@@ -46,20 +46,30 @@ export type CanvasFeature = {
     locationId?: string // เฉพาะ place — ผูกกับตาราง locations
 }
 
+/**
+ * ชั้นระบายที่นักเขียนสร้างเอง (เช่น วัฒนธรรม ศาสนา ภาษา) — แต่ละชั้นมีหมวดของตัวเอง แล้วระบายเขตการปกครองตามหมวด
+ * ชั้นของฝ่ายไม่อยู่ในนี้ ใช้ territories (ผูกตาราง factions)
+ */
+export type AreaCategory = { id: string; name: string; color: string }
+export type AreaLayer = { id: string; name: string; categories: AreaCategory[]; assign: Record<string, string> } // assign: รหัสเขต → id หมวด
+
 export type RealMapData = {
     region: RegionKey
     features: CanvasFeature[]
+    areaLayers: AreaLayer[]
     territories: Record<string, string> // รหัสเขต (adm1_code) → factionId
     areaNames: Record<string, string> // รหัสเขต → ชื่อในเรื่อง (แทนชื่อจังหวัด/มณฑลจริง)
     renames: Rename[]
 }
 
-export const emptyRealMap = (region: RegionKey): RealMapData => ({ region, features: [], territories: {}, areaNames: {}, renames: [] })
+export const emptyRealMap = (region: RegionKey): RealMapData => ({ region, features: [], areaLayers: [], territories: {}, areaNames: {}, renames: [] })
 
 const MAX_ITEMS = 2000 // ponytail: เพดานกันข้อมูลบวม — นิยายเรื่องเดียวไม่น่าเกิน
 const MAX_POINTS = 2000 // จุดต่อรูปทรงหนึ่งชิ้น (หลังลดจุดแล้ว)
 const MAX_NAME = 120
 const MAX_NOTE = 2000
+const MAX_LAYERS = 20
+const MAX_CATEGORIES = 50
 const GEOM_OF: Record<FeatureKind, CanvasGeometry["type"]> = { place: "Point", note: "Point", text: "Point", route: "LineString", zone: "Polygon" }
 export const FEATURE_KINDS = Object.keys(GEOM_OF) as FeatureKind[]
 
@@ -156,6 +166,25 @@ function cleanFeature(raw: unknown): CanvasFeature | null {
     return f
 }
 
+const cleanId = (v: unknown) => typeof v === "string" && v && v.length <= 100 ? v : null
+
+function cleanLayer(raw: unknown): AreaLayer | null {
+    const o = raw as Record<string, unknown> | null
+    const id = cleanId(o?.id), name = cleanName(o?.name)
+    if (!o || !id || !name) return null
+    const seen = new Set<string>()
+    const categories = (Array.isArray(o.categories) ? o.categories : []).flatMap(c => {
+        const x = c as Record<string, unknown> | null
+        const cid = cleanId(x?.id), cname = cleanName(x?.name)
+        if (!cid || !cname || seen.has(cid)) return []
+        seen.add(cid)
+        return [{ id: cid, name: cname, color: isColor(x?.color) ? x.color.toLowerCase() : "#64748b" }]
+    }).slice(0, MAX_CATEGORIES)
+    const known = new Set(categories.map(c => c.id))
+    // เขตที่ชี้หมวดที่ถูกลบไปแล้ว ตัดทิ้ง
+    return { id, name, categories, assign: record(o.assign, v => typeof v === "string" && known.has(v) ? v : undefined) }
+}
+
 /**
  * ข้อมูลจาก client/DB → รูปที่ถูกต้องเสมอ (ตัดของเสีย ไม่ throw) — null ถ้าไม่มีภูมิภาคที่รู้จัก
  * อ่านรูปเก่า (pins: locationId → พิกัด) ได้ด้วย แปลงเป็น feature ชนิด place — แถวเก่าใน DB จึงไม่ต้องแก้
@@ -179,6 +208,8 @@ export function sanitizeRealMap(raw: unknown): RealMapData | null {
     return {
         region: r.region,
         features: features.reverse().slice(0, MAX_ITEMS),
+        areaLayers: (Array.isArray(r.areaLayers) ? r.areaLayers : []).flatMap(x => cleanLayer(x) ?? [])
+            .filter((l, i, all) => all.findIndex(y => y.id === l.id) === i).slice(0, MAX_LAYERS),
         territories: record(r.territories, v => typeof v === "string" && v ? v : undefined),
         areaNames: record(r.areaNames, v => cleanName(v) || undefined),
         renames: (Array.isArray(r.renames) ? r.renames : []).slice(0, MAX_ITEMS).flatMap(x => {
@@ -203,5 +234,29 @@ export const labelExpression = (region: RegionKey) =>
 export function territoriesByFaction(t: Record<string, string>) {
     const out: Record<string, string[]> = {}
     for (const [code, faction] of Object.entries(t)) (out[faction] ??= []).push(code)
+    return out
+}
+
+/** ความสัมพันธ์ระหว่างฝ่าย (faction_relationships.type) → ชื่อและสีบนมุมมองการทูต */
+export const RELATION_META: Record<string, { label: string; color: string }> = {
+    ally: { label: "พันธมิตร", color: "#10b981" },
+    subsidiary: { label: "ขึ้นตรงต่อ", color: "#818cf8" },
+    splinter: { label: "แตกออกมา", color: "#a78bfa" },
+    neutral: { label: "เป็นกลาง", color: "#94a3b8" },
+    rival: { label: "คู่แข่ง", color: "#f59e0b" },
+    enemy: { label: "ศัตรู", color: "#dc2626" },
+}
+
+/**
+ * มุมมองการทูต: ฝ่ายอื่น ๆ สัมพันธ์กับฝ่ายที่เลือกแบบไหน (factionId → ชนิดความสัมพันธ์)
+ * อ่านได้ทั้งสองทิศ · ความสัมพันธ์ที่ปิดช่วงไปแล้ว (มี endChapterId) ไม่นับ · ชนิดเดียวกันซ้ำ แถวหลังชนะ
+ */
+export function relationsOf(focus: string, rels: { source: string; target: string; type: string; ended: boolean }[]) {
+    const out: Record<string, string> = {}
+    for (const r of rels) {
+        if (r.ended || !(r.type in RELATION_META)) continue
+        if (r.source === focus && r.target !== focus) out[r.target] = r.type
+        else if (r.target === focus && r.source !== focus) out[r.source] = r.type
+    }
     return out
 }
