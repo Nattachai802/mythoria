@@ -31,7 +31,7 @@ export const isRegion = (v: unknown): v is RegionKey => typeof v === "string" &&
 export type Rename = { from: string; to: string; at: LngLat }
 
 /** สิ่งที่นักเขียนวาดบนกระดาน: หมุดสถานที่ในเรื่อง โน้ต ข้อความ เส้นทาง เขตพิเศษ */
-export type FeatureKind = "place" | "note" | "text" | "route" | "zone"
+export type FeatureKind = "place" | "note" | "text" | "route" | "zone" | "army"
 export type CanvasGeometry =
     | { type: "Point"; coordinates: LngLat }
     | { type: "LineString"; coordinates: LngLat[] }
@@ -44,7 +44,14 @@ export type CanvasFeature = {
     note?: string
     color?: string // #rrggbb
     locationId?: string // เฉพาะ place — ผูกกับตาราง locations
+    factionId?: string // กองทัพเป็นของฝ่ายไหน (factions) — สีตามฝ่าย
+    characterId?: string // เส้นทาง = การเดินทางของตัวละคร (characters)
+    eraId?: string // อยู่ในยุคไหน (eras) — ไม่มี = ทุกยุค
 }
+
+/** ธีมแผนที่ฐาน (Protomaps flavor) */
+export const BASEMAPS = { light: "สว่าง", dark: "มืด", white: "ขาว", grayscale: "เทา", black: "ดำ" } as const
+export type Basemap = keyof typeof BASEMAPS
 
 /**
  * ชั้นระบายที่นักเขียนสร้างเอง (เช่น วัฒนธรรม ศาสนา ภาษา) — แต่ละชั้นมีหมวดของตัวเอง แล้วระบายเขตการปกครองตามหมวด
@@ -60,6 +67,7 @@ export type RealMapData = {
     territories: Record<string, string> // รหัสเขต (adm1_code) → factionId
     areaNames: Record<string, string> // รหัสเขต → ชื่อในเรื่อง (แทนชื่อจังหวัด/มณฑลจริง)
     renames: Rename[]
+    basemap?: Basemap // ไม่มี = ตามธีมของแอป
 }
 
 export const emptyRealMap = (region: RegionKey): RealMapData => ({ region, features: [], areaLayers: [], territories: {}, areaNames: {}, renames: [] })
@@ -70,7 +78,7 @@ const MAX_NAME = 120
 const MAX_NOTE = 2000
 const MAX_LAYERS = 20
 const MAX_CATEGORIES = 50
-const GEOM_OF: Record<FeatureKind, CanvasGeometry["type"]> = { place: "Point", note: "Point", text: "Point", route: "LineString", zone: "Polygon" }
+const GEOM_OF: Record<FeatureKind, CanvasGeometry["type"]> = { place: "Point", note: "Point", text: "Point", route: "LineString", zone: "Polygon", army: "Point" }
 export const FEATURE_KINDS = Object.keys(GEOM_OF) as FeatureKind[]
 
 const isLngLat = (v: unknown): v is LngLat =>
@@ -143,6 +151,8 @@ function cleanGeometry(kind: FeatureKind, raw: unknown): CanvasGeometry | null {
     return { type: "Polygon", coordinates: [ring] }
 }
 
+const cleanId = (v: unknown) => typeof v === "string" && v && v.length <= 100 ? v : null
+
 function cleanFeature(raw: unknown): CanvasFeature | null {
     const o = raw as Record<string, unknown> | null
     if (!o || typeof o.id !== "string" || !o.id || o.id.length > 100) return null
@@ -163,10 +173,12 @@ function cleanFeature(raw: unknown): CanvasFeature | null {
     const note = cleanName(o.note, MAX_NOTE)
     if (note) f.note = note
     if (isColor(o.color)) f.color = o.color.toLowerCase()
+    for (const k of ["factionId", "characterId", "eraId"] as const) { const v = cleanId(o[k]); if (v) f[k] = v }
+    if (kind !== "army") delete f.factionId
+    if (kind !== "route") delete f.characterId
     return f
 }
 
-const cleanId = (v: unknown) => typeof v === "string" && v && v.length <= 100 ? v : null
 
 function cleanLayer(raw: unknown): AreaLayer | null {
     const o = raw as Record<string, unknown> | null
@@ -207,6 +219,7 @@ export function sanitizeRealMap(raw: unknown): RealMapData | null {
     }
     return {
         region: r.region,
+        ...(typeof r.basemap === "string" && r.basemap in BASEMAPS ? { basemap: r.basemap as Basemap } : {}),
         features: features.reverse().slice(0, MAX_ITEMS),
         areaLayers: (Array.isArray(r.areaLayers) ? r.areaLayers : []).flatMap(x => cleanLayer(x) ?? [])
             .filter((l, i, all) => all.findIndex(y => y.id === l.id) === i).slice(0, MAX_LAYERS),
@@ -260,3 +273,6 @@ export function relationsOf(focus: string, rels: { source: string; target: strin
     }
     return out
 }
+
+/** สิ่งที่วาดแสดงในยุคที่เลือกไหม — null = ทุกยุค, ชิ้นที่ไม่ผูกยุคแสดงทุกยุค */
+export const inEra = (f: CanvasFeature, era: string | null) => !era || !f.eraId || f.eraId === era

@@ -5,12 +5,12 @@ import Link from "next/link"
 import type { GeoJSONSource, LayerSpecification, Map as MlMap, MapMouseEvent, StyleSpecification } from "maplibre-gl"
 import type { TerraDraw, TerraDrawEventListeners } from "terra-draw"
 import "maplibre-gl/dist/maplibre-gl.css"
-import { Globe2, Loader2, X } from "lucide-react"
+import { Download, Globe2, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
-    REAL_REGIONS, RELATION_META, emptyRealMap, labelExpression, relationsOf, sanitizeRealMap,
-    type CanvasFeature, type FeatureKind, type LngLat, type RealMapData, type RegionKey,
+    BASEMAPS, REAL_REGIONS, RELATION_META, emptyRealMap, inEra, labelExpression, relationsOf, sanitizeRealMap,
+    type Basemap, type CanvasFeature, type FeatureKind, type LngLat, type RealMapData, type RegionKey,
 } from "@/lib/real-map"
 import { saveRealMap } from "@/server/real-maps"
 import { createLocation } from "@/server/locations"
@@ -18,7 +18,7 @@ import { CanvasToolbar } from "./canvas-toolbar"
 import { createDraw, geometryOf, toDraw } from "./draw"
 import { TOOLS, toolByKey, type ToolContext } from "./tools"
 import { AreasTab } from "./areas-tab"
-import { RealMapPanel, type Draft, type Fac, type Loc, type PanelTab } from "./real-map-panel"
+import { RealMapPanel, type Draft, type Fac, type Loc, type PanelTab, type StoryRefs } from "./real-map-panel"
 
 type Props = {
     novelId: string
@@ -28,6 +28,7 @@ type Props = {
     factions: Fac[]
     focus: string | null // "location:<id>"
     relations: { source: string; target: string; type: string; ended: boolean }[] // faction_relationships ของเรื่อง
+    story: StoryRefs // ตัวละคร ยุค ตำนาน เส้นทางระหว่างสถานที่ — อ่านอย่างเดียว
 }
 
 /** เครื่องมือที่ใช้อยู่ + ค่าที่ส่งมาด้วย (id สถานที่ที่จะปักหมุด, id ฝ่ายที่ระบาย, ชื่อสถานที่ใหม่) */
@@ -43,7 +44,7 @@ const LABEL_LAYER = "canvas-label-point" // ชั้นป้ายชื่อ
 
 // แผนที่โลกจริงแบบกระดานวาด — แผนที่ฐาน OSM (PMTiles บน R2) อ่านอย่างเดียว + ชั้นของนักเขียน
 // ข้อมูลของนักเขียนบันทึกอัตโนมัติลง real_maps (server/real-maps.ts) หลังแก้ 0.8 วิ
-export function RealMapView({ novelId, initial, tileUrls, locations, factions, focus, relations }: Props) {
+export function RealMapView({ novelId, initial, tileUrls, locations, factions, focus, relations, story }: Props) {
     const [data, setData] = useState<RealMapData | null>(initial)
     const [places, setPlaces] = useState(locations)
     const [active, setActive] = useState<Active>({ key: "select" })
@@ -65,6 +66,10 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
     dataRef.current = data
     const hiddenRef = useRef(hidden)
     hiddenRef.current = hidden
+    const [era, setEra] = useState<string | null>(null) // ยุคที่ดูอยู่ (เฉพาะหน้าจอ) — null = ทุกยุค
+    const eraRef = useRef(era)
+    eraRef.current = era
+    const [showLinks, setShowLinks] = useState(true) // เส้นเชื่อมสถานที่จาก location_connections
     const past = useRef<RealMapData[]>([])
     const future = useRef<RealMapData[]>([])
     const hoverCode = useRef<string | null>(null)
@@ -88,6 +93,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
 
     const factionColor = (f: Fac, i: number) => f.color && /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : FALLBACK_COLORS[i % FALLBACK_COLORS.length]
     const region = data?.region
+    const basemap = data?.basemap
 
     // --- ข้อมูล + ย้อนกลับ/ทำซ้ำ ---
     // ทุกการแก้ผ่าน commit: เก็บรุ่นก่อนไว้ย้อน และทำความสะอาดข้อมูล (ปัดพิกัด ลดจุดเส้น) ทันที
@@ -117,11 +123,18 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
     const redo = () => travel(future, past)
 
     // ข้อมูลของเรา → terra-draw (ล้างแล้วใส่ใหม่) — เรียกเมื่อข้อมูลเปลี่ยนจากนอก terra-draw
+    /** กองทัพที่ไม่ได้เลือกสีเอง ใช้สีของฝ่าย */
+    function withColor(f: CanvasFeature): CanvasFeature {
+        if (f.color || !f.factionId) return f
+        const i = factions.findIndex(x => x.id === f.factionId)
+        return i < 0 ? f : { ...f, color: factionColor(factions[i], i) }
+    }
+
     function sync(d: RealMapData | null = dataRef.current) {
         const td = draw.current
         if (!td || !d) return
         td.clear()
-        td.addFeatures(d.features.filter(f => !hiddenRef.current.has(f.kind)).map(toDraw))
+        td.addFeatures(d.features.filter(f => !hiddenRef.current.has(f.kind) && inEra(f, eraRef.current)).map(f => toDraw(withColor(f))))
     }
 
     function select(f: CanvasFeature) {
@@ -149,11 +162,33 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         sync(next)
     }
 
-    function update(id: string, patch: Partial<Pick<CanvasFeature, "name" | "note" | "color">>) {
+    function update(id: string, patch: Partial<Pick<CanvasFeature, "name" | "note" | "color" | "factionId" | "characterId" | "eraId">>) {
         const next = commit(d => ({ ...d, features: d.features.map(f => f.id === id ? { ...f, ...patch } : f) }))
         // ข้อความที่ลบตัวหนังสือจนว่างถูกตัดทิ้งตอนทำความสะอาด — เอาออกจากแผนที่ด้วย
         if (next && !next.features.some(f => f.id === id)) { setSelectedId(null); sync(next); return }
-        if (patch.color) draw.current?.updateFeatureProperties(id, { color: patch.color })
+        // สี/ฝ่าย/ยุคเปลี่ยนสิ่งที่แสดง — วาดใหม่ทั้งชุด (ponytail: ทีละชิ้นถ้าช้า)
+        if ("color" in patch || "factionId" in patch || "eraId" in patch) { sync(next); if (next?.features.some(f => f.id === id && inEra(f, eraRef.current))) draw.current?.selectFeature(id) }
+    }
+
+    // เปลี่ยนยุค → วาดใหม่เฉพาะชิ้นของยุคนั้น
+    useEffect(() => {
+        if (!ready) return
+        setSelectedId(null)
+        sync()
+    }, [era, ready]) // eslint-disable-line react-hooks/exhaustive-deps
+
+    function exportPng() {
+        const m = map.current
+        if (!m) return
+        m.once("render", () => m.getCanvas().toBlob(b => {
+            if (!b) { toast.error("ส่งออกภาพไม่สำเร็จ"); return }
+            const a = document.createElement("a")
+            a.href = URL.createObjectURL(b)
+            a.download = `แผนที่-${data ? REAL_REGIONS[data.region].name : "โลกจริง"}.png`
+            a.click()
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+        }, "image/png"))
+        m.triggerRepaint()
     }
 
     // --- บันทึกอัตโนมัติ ---
@@ -195,8 +230,9 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             const protocol = new Protocol()
             maplibregl.addProtocol("pmtiles", protocol.tile) // เรียกซ้ำได้ — แทนตัวเดิม
             protocol.add(new PMTiles(url))
-            const dark = document.documentElement.classList.contains("dark")
-            const base = layers("protomaps", namedFlavor(dark ? "dark" : "light"), { lang: "en" }).map(l => withLabels(l, region))
+            const flavor = basemap ?? (document.documentElement.classList.contains("dark") ? "dark" : "light")
+            const dark = flavor === "dark" || flavor === "black"
+            const base = layers("protomaps", namedFlavor(flavor), { lang: "en" }).map(l => withLabels(l, region))
             const r = REAL_REGIONS[region]
             const ink = dark ? "#f8fafc" : "#0f172a", halo = dark ? "#0f172a" : "#ffffff"
             const label = (id: string, filter: unknown, layout: Record<string, unknown>) => ({
@@ -210,11 +246,12 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                 maxBounds: pad(r.bounds),
                 attributionControl: { compact: true },
                 doubleClickZoom: false, // ดับเบิลคลิกใช้จบเส้นทาง
+                canvasContextAttributes: { preserveDrawingBuffer: true }, // ให้ส่งออกภาพ PNG จาก canvas ได้
                 // ไม่ให้ TS เทียบ literal ก้อนนี้กับ union ของ StyleSpecification — กิน RAM ตอน tsc หลายร้อย MB
                 style: {
                     version: 8,
                     glyphs: `${ASSETS}/fonts/{fontstack}/{range}.pbf`,
-                    sprite: `${ASSETS}/sprites/v4/${dark ? "dark" : "light"}`,
+                    sprite: `${ASSETS}/sprites/v4/${flavor}`,
                     sources: {
                         protomaps: {
                             type: "vector", url: `pmtiles://${url}`,
@@ -223,6 +260,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                         admin: { type: "geojson", data: r.admin, promoteId: "code" },
                         canvas: { type: "geojson", data: emptyFc() },
                         renames: { type: "geojson", data: emptyFc() },
+                        links: { type: "geojson", data: emptyFc() },
                     },
                     layers: [
                         ...base,
@@ -240,6 +278,9 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                             layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Medium"], "text-size": 13 },
                             paint: { "text-color": dark ? "#fde68a" : "#7c2d12", "text-halo-color": halo, "text-halo-width": 1.5 },
                         },
+                        // เส้นทางระหว่างสถานที่ในเรื่อง (location_connections) ที่ปักหมุดทั้งสองฝั่ง
+                        { id: "story-links", type: "line", source: "links", paint: { "line-color": dark ? "#fbbf24" : "#b45309", "line-width": 1.5, "line-dasharray": [2, 2], "line-opacity": 0.8 } },
+                        { id: "story-links-label", type: "symbol", source: "links", layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Medium"], "text-size": 11, "symbol-placement": "line-center" }, paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.5 } },
                         // ป้ายชื่อของสิ่งที่วาด — terra-draw วาดรูปทรงใต้ชั้นเหล่านี้
                         label(LABEL_LAYER, ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "kind"], "text"]], { "text-size": 12, "text-offset": [0, 1.1], "text-anchor": "top" }),
                         label("canvas-label-text", ["==", ["get", "kind"], "text"], { "text-size": 18, "text-letter-spacing": 0.08, "text-allow-overlap": true }),
@@ -275,18 +316,23 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             map.current = null
             created?.remove()
         }
-    }, [region, tileUrls])
+    }, [region, basemap, tileUrls]) // eslint-disable-line react-hooks/exhaustive-deps -- sync อ่าน state ผ่าน ref สร้างแผนที่ใหม่เฉพาะเมื่อภูมิภาค/ธีมเปลี่ยน
 
     // --- วาดชั้นป้ายชื่อ/เขต/ชื่อที่เปลี่ยน ใหม่ทุกครั้งที่ข้อมูลเปลี่ยน ---
     useEffect(() => {
         const m = map.current
         if (!ready || !m || !data) return
         const placeName = new Map(places.map(p => [p.id, p.name]))
-        ;(m.getSource("canvas") as GeoJSONSource).setData(fc(data.features.filter(f => !hidden.has(f.kind)).flatMap(f => {
+        ;(m.getSource("canvas") as GeoJSONSource).setData(fc(data.features.filter(f => !hidden.has(f.kind) && inEra(f, era)).flatMap(f => {
             const name = f.kind === "place" ? placeName.get(f.locationId!) : f.name
             return name ? [{ type: "Feature", properties: { kind: f.kind, name }, geometry: f.geometry } as GeoJSON.Feature] : []
         })))
         ;(m.getSource("renames") as GeoJSONSource).setData(fc(data.renames.map(r => point(r.at, { name: r.to }))))
+        const pinAt = new Map(data.features.flatMap(f => f.kind === "place" ? [[f.locationId!, f.geometry.coordinates as LngLat]] : []))
+        ;(m.getSource("links") as GeoJSONSource).setData(fc(!showLinks ? [] : story.links.flatMap(l => {
+            const a = pinAt.get(l.source), b = pinAt.get(l.target)
+            return a && b ? [{ type: "Feature", properties: { name: l.label ?? "" }, geometry: { type: "LineString", coordinates: [a, b] } } as GeoJSON.Feature] : []
+        })))
         const fills = areaFills(data).flatMap(([code, color]) => [code, color])
         m.setPaintProperty("admin-fill", "fill-color", fills.length ? ["match", ["get", "code"], ...fills, "rgba(0,0,0,0)"] as never : "rgba(0,0,0,0)")
         const names = Object.entries(data.areaNames).flat()
@@ -300,7 +346,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             m.setFilter(l.id, (own ? (orig ? ["all", orig, own] : own) : orig ?? null) as never)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- areaFills อ่านจาก areaView/areaLayer/focusFaction/relations ที่อยู่ในรายการแล้ว
-    }, [ready, data, places, factions, hidden, areaView, areaLayer, focusFaction, relations])
+    }, [ready, data, places, factions, hidden, areaView, areaLayer, focusFaction, relations, era, showLinks, story])
 
     /** สีของแต่ละเขตตามมุมมองเขต: [รหัสเขต, สี][] */
     function areaFills(d: RealMapData): [string, string][] {
@@ -528,6 +574,16 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                         <Button size="icon" variant="ghost" className="size-6 shrink-0" aria-label="เลิก" onClick={() => setActive({ key: "select" })}><X className="size-3.5" /></Button>
                     </div>
                 )}
+                {story.eras.length > 0 && (
+                    <label className="absolute bottom-8 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-background/95 py-1 pr-1 pl-3 text-sm shadow-md">
+                        <span className="text-muted-foreground">ยุค</span>
+                        <select value={era ?? ""} onChange={e => setEra(e.target.value || null)} aria-label="ยุคที่แสดง"
+                            className="h-7 rounded-full border-0 bg-muted px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <option value="">ทุกยุค</option>
+                            {story.eras.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+                        </select>
+                    </label>
+                )}
                 {legend.length > 0 && (
                     <ul aria-label="คำอธิบายสี" className="absolute bottom-8 left-3 z-10 max-w-56 space-y-1 rounded-md border bg-background/95 px-3 py-2 text-xs shadow">
                         {areaView === "diplomacy" && <li className="font-medium">การทูต</li>}
@@ -545,6 +601,23 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
 
             <RealMapPanel data={data} status={status} places={places}
                 adminNames={adminNames} selected={selected} freshId={freshId} hidden={hidden} draft={draft} tab={tab} onTab={setTab}
+                story={story} factionColor={factionColor}
+                layersExtra={<div className="space-y-2 border-t pt-3">
+                    <label className="flex items-center gap-2 text-sm">
+                        <span className="flex-1">ธีมแผนที่</span>
+                        <select value={data.basemap ?? ""} aria-label="ธีมแผนที่" className="h-8 rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            onChange={e => { const v = e.target.value as Basemap | ""; commit(d => { const n = { ...d }; if (v) n.basemap = v; else delete n.basemap; return n }) }}>
+                            <option value="">ตามธีมของแอป</option>
+                            {(Object.keys(BASEMAPS) as Basemap[]).map(k => <option key={k} value={k}>{BASEMAPS[k]}</option>)}
+                        </select>
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={showLinks} onChange={e => setShowLinks(e.target.checked)} className="size-4" />
+                        <span className="flex-1">เส้นเชื่อมสถานที่จากหน้าสถานที่</span>
+                        <span className="text-xs text-muted-foreground">{story.links.length}</span>
+                    </label>
+                    <Button size="sm" variant="outline" className="w-full" disabled={!ready} onClick={exportPng}><Download className="size-3.5" /> ส่งออกภาพ PNG</Button>
+                </div>}
                 areasTab={<AreasTab data={data} adminLabel={r.adminLabel} factions={factions} factionColor={factionColor}
                     areaView={areaView} onAreaView={setAreaView} diplomacyFocus={focusFaction} onDiplomacyFocus={setDiplomacyFocus}
                     paintArg={active.key === "brush" ? active.arg : undefined} commit={commit}

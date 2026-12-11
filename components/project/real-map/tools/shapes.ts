@@ -1,4 +1,4 @@
-import { MessageSquareText, PenLine, Pentagon, Route, Type, type LucideIcon } from "lucide-react"
+import { MessageSquareText, PenLine, Pentagon, Route, Swords, Type, type LucideIcon } from "lucide-react"
 import type { CanvasFeature, FeatureKind } from "@/lib/real-map"
 import { lineStyles, pointStyles, zoneStyles } from "../draw"
 import type { CanvasTool, TerraDrawModule, DrawMode } from "./types"
@@ -47,4 +47,11 @@ export const zoneTool = shapeTool({
     key: "zone", kind: "zone", label: "เขตพิเศษ", shortcut: "P", icon: Pentagon,
     hint: "คลิกทีละมุม คลิกจุดแรกเพื่อปิดรูป",
     createMode: td => new td.TerraDrawPolygonMode({ modeName: "zone", styles: zoneStyles }),
+})
+
+// กองทัพ: หมุดของฝ่าย — สีตามฝ่ายที่เลือกในแผงขวา ย้ายตามเรื่องได้ด้วยการลาก
+export const armyTool = shapeTool({
+    key: "army", kind: "army", label: "กองทัพ", shortcut: "A", icon: Swords,
+    hint: "คลิกเพื่อวางกองทัพ แล้วเลือกฝ่ายในแผงขวา",
+    createMode: td => new td.TerraDrawPointMode({ modeName: "army", styles: pointStyles(8) }),
 })
