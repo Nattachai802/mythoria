@@ -292,7 +292,8 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
     return (
         <div className="flex min-h-0 flex-1">
             <div className="relative min-w-0 flex-1">
-                <div ref={container} className="absolute inset-0" />
+                {/* MapLibre ใส่ .maplibregl-map { position: relative } ทับ absolute/inset ของ element ที่มันจับ — จึงให้ชั้นนอกยืดเต็ม ชั้นในเต็มชั้นนอก */}
+                <div className="absolute inset-0"><div ref={container} className="h-full w-full" /></div>
                 {!ready && <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground"><Loader2 className="size-5 animate-spin" /></div>}
                 {hint && (
                     <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-2 rounded-md border bg-background/95 px-3 py-1.5 text-sm shadow">
