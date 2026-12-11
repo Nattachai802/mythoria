@@ -1,19 +1,21 @@
 "use client"
 
 import { useEffect, useReducer, useRef, useState } from "react"
-import { Dices, Download, Layers, Link2, Loader2, Map as MapIcon, Menu, Palette, Save, Search, type LucideIcon } from "lucide-react"
+import { Dices, Download, Ellipsis, Link2, Loader2, Map as MapIcon, Save, Search } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import {
+    DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub,
+    DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 import { refreshLinks, resolveLink, type MapLinks } from "@/lib/map-links"
 import { saveMapLinks } from "@/server/world-maps"
-import { LAYERS, MODES, STYLE_PRESETS, applyModeLayers, fmgOf, injectOverrides, listPlaces, primeFmgOptions, readMapEntities, registerRealHeightmaps, type Place } from "./fmg"
+import { MODES, applyModeLayers, fmgOf, injectOverrides, listPlaces, primeFmgOptions, readMapEntities, registerRealHeightmaps, type Place } from "./fmg"
 import { StoryLinksPanel, type StoryFaction, type StoryLocation } from "./story-links-panel"
+import { ToolSidebar } from "./tool-sidebar"
 
 const MAX_DB_BYTES = 4 * 1024 * 1024 // ตรงกับ MAX_DB_MAP_BYTES ใน lib/r2.ts (เก็บใน DB เมื่อไม่มี R2)
 const MAX_R2_BYTES = 30 * 1024 * 1024 // ตรงกับ MAX_R2_MAP_BYTES ใน lib/r2.ts
@@ -36,6 +38,7 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
     const readyTimer = useRef<ReturnType<typeof setInterval>>(undefined)
     const dirtyRef = useRef(false) // อ่านใน listener ที่ผูกครั้งเดียว — state ไว้แสดงผลเท่านั้น
     const saveRef = useRef<() => void>(() => {})
+    const toolSearch = useRef<HTMLInputElement>(null)
     const [src, setSrc] = useState<string | null>(null)
     const [attempt, setAttempt] = useState(0)
     const [loadError, setLoadError] = useState<string | null>(null)
@@ -44,7 +47,7 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
     const [dirty, setDirty] = useState(false)
     const [savedAt, setSavedAt] = useState<Date | null>(null)
     const [fullMenu, setFullMenu] = useState(false)
-    const [modeKey, setModeKey] = useState<string | null>(null) // null = ยังไม่เลือกโหมด แสดงเครื่องมือทุกตัว ไม่แตะชั้นข้อมูลที่ FMG ตั้งไว้
+    const [modeKey, setModeKey] = useState<string | null>(null) // null = ยังไม่เลือกมุมมอง ไม่แตะชั้นข้อมูลที่ FMG ตั้งไว้
     const [places, setPlaces] = useState<Place[]>([])
     const [query, setQuery] = useState("")
     const [welcome, setWelcome] = useState(false)
@@ -160,12 +163,15 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
 
     useEffect(() => () => clearInterval(readyTimer.current), [])
 
+    // ⌘S บันทึก · ⌘K ไปช่องหาเครื่องมือ (ponytail: ตอนพับแถบไม่มีช่องให้โฟกัส — กางแถบก่อน)
     function onSaveKey(e: KeyboardEvent) {
-        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
-            e.preventDefault()
-            e.stopPropagation() // กันปุ่มลัดบันทึกลงเบราว์เซอร์ของ FMG เอง
-            saveRef.current()
-        }
+        if (!(e.metaKey || e.ctrlKey)) return
+        const key = e.key.toLowerCase()
+        if (key !== "s" && key !== "k") return
+        e.preventDefault()
+        e.stopPropagation() // กันปุ่มลัดของ FMG เอง (บันทึกลงเบราว์เซอร์ / omnibar)
+        if (key === "s") saveRef.current()
+        else toolSearch.current?.focus()
     }
 
     function onLoad(iframe: HTMLIFrameElement) {
@@ -275,9 +281,8 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
     saveRef.current = () => void save()
 
     const fmg = ready ? fmgOf(frame.current) : undefined
-    const mode = MODES.find(m => m.key === modeKey)
-    const tools = mode ? mode.tools : MODES.flatMap(m => m.tools)
-    const status = dirty ? "ยังไม่ได้บันทึก" : savedAt ? `บันทึกแล้ว ${clock(savedAt)}` : hasMap ? "ตรงกับที่บันทึกไว้" : "ยังไม่เคยบันทึก"
+    const unsaved = dirty || (!hasMap && !savedAt)
+    const status = unsaved ? "ยังไม่บันทึก" : "บันทึกแล้ว"
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -292,86 +297,42 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
                         {places.map(p => <option key={p.label} value={p.label} />)}
                     </datalist>
                 </div>
-                <span role="status" className={cn("flex items-center gap-1.5 text-xs", dirty ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
-                    <span aria-hidden className={cn("size-1.5 rounded-full", dirty ? "bg-amber-500" : "bg-muted-foreground/40")} />
+                <span role="status" title={savedAt ? `บันทึกล่าสุด ${clock(savedAt)}` : undefined}
+                    className={cn("flex items-center gap-1.5 text-xs", unsaved ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
+                    <span aria-hidden className={cn("size-1.5 rounded-full", unsaved ? "bg-amber-500" : "bg-muted-foreground/40")} />
                     {status}
                 </span>
                 <div className="ml-auto flex items-center gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => fmg?.regeneratePrompt()} disabled={!fmg}>
-                        <Dices className="h-4 w-4" /> สุ่มโลกใหม่
-                    </Button>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button size="sm" variant="ghost" disabled={!fmg}><Download className="h-4 w-4" /> ส่งออกภาพ</Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            <DropdownMenuItem onSelect={() => void exportAs("png")}>PNG (รูปภาพ)</DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => void exportAs("jpeg")}>JPEG (ไฟล์เล็ก)</DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => void exportAs("svg")}>SVG (ขยายได้ไม่แตก)</DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
                     <Button size="sm" variant={linksOpen ? "secondary" : "ghost"} onClick={() => setLinksOpen(o => !o)} aria-pressed={linksOpen}>
                         <Link2 className="h-4 w-4" /> เชื่อมกับเรื่อง
                     </Button>
-                    <Button size="sm" variant={fullMenu ? "secondary" : "ghost"} onClick={toggleFullMenu} disabled={!fmg} aria-pressed={fullMenu}>
-                        <Menu className="h-4 w-4" /> เมนูเต็ม
-                    </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button size="sm" variant="ghost" aria-label="เมนูอื่น ๆ" disabled={!fmg}><Ellipsis className="h-4 w-4" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-52">
+                            <DropdownMenuItem onSelect={() => fmg?.regeneratePrompt()}><Dices className="h-4 w-4" /> สุ่มโลกใหม่</DropdownMenuItem>
+                            <DropdownMenuSub>
+                                <DropdownMenuSubTrigger><Download className="h-4 w-4" /> ส่งออกภาพ</DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent>
+                                    <DropdownMenuItem onSelect={() => void exportAs("png")}>PNG (รูปภาพ)</DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => void exportAs("jpeg")}>JPEG (ไฟล์เล็ก)</DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => void exportAs("svg")}>SVG (ขยายได้ไม่แตก)</DropdownMenuItem>
+                                </DropdownMenuSubContent>
+                            </DropdownMenuSub>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuCheckboxItem checked={fullMenu} onCheckedChange={toggleFullMenu}>เมนูเต็มของ FMG</DropdownMenuCheckboxItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                     <Button size="sm" onClick={save} disabled={saving || !fmg} title="บันทึก (⌘S / Ctrl+S)">
                         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                        บันทึกลงโปรเจกต์
+                        บันทึก
                     </Button>
                 </div>
             </div>
             <div className="flex min-h-0 flex-1">
-                <nav aria-label="เครื่องมือแผนที่" className="flex w-[72px] shrink-0 flex-col gap-0.5 overflow-y-auto border-r py-2">
-                    <Popover>
-                        <PopoverTrigger asChild>
-                            <RailButton icon={Layers} label="ชั้นข้อมูล" disabled={!fmg} />
-                        </PopoverTrigger>
-                        <PopoverContent side="right" align="start" className="w-56 p-2">
-                            <ul className="max-h-[60vh] overflow-y-auto">
-                                {LAYERS.map(([id, label]) => (
-                                    <li key={id}>
-                                        <label className="flex cursor-pointer items-center justify-between rounded-sm px-2 py-1.5 text-sm hover:bg-muted">
-                                            {label}
-                                            <Switch checked={!!fmg?.Layers.isOn(id)} onCheckedChange={() => fmg?.Layers.toggle(id)} />
-                                        </label>
-                                    </li>
-                                ))}
-                            </ul>
-                        </PopoverContent>
-                    </Popover>
-                    <RailButton icon={MapIcon} label="แบบโลก" disabled={!fmg} onClick={() => void fmg?.Controllers.HeightmapSelection?.open()} />
-                    <Popover>
-                        <PopoverTrigger asChild>
-                            <RailButton icon={Palette} label="สไตล์" disabled={!fmg} />
-                        </PopoverTrigger>
-                        <PopoverContent side="right" align="start" className="w-48 p-1">
-                            <ul className="max-h-[60vh] overflow-y-auto">
-                                {STYLE_PRESETS.map(([key, label]) => (
-                                    <li key={key}>
-                                        <button type="button" className="w-full rounded-sm px-2 py-1.5 text-left text-sm hover:bg-muted"
-                                            onClick={() => { markDirty(true); void fmg?.Controllers.StylePresetsEditor?.requestChange(key) }}>
-                                            {label}
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        </PopoverContent>
-                    </Popover>
-                    <div className="mx-3 my-1 border-t" />
-                    <div role="radiogroup" aria-label="โหมดแผนที่" className="flex flex-col gap-0.5">
-                        {MODES.map(m => (
-                            <RailButton key={m.key} icon={m.icon} label={m.label} disabled={!fmg} role="radio" aria-checked={m.key === modeKey}
-                                className={cn(m.key === modeKey && "bg-muted text-foreground")} onClick={() => pickMode(m.key)} />
-                        ))}
-                    </div>
-                    <div className="mx-3 my-1 border-t" />
-                    {tools.map(t => (
-                        <RailButton key={t.controller} icon={t.icon} label={t.label} disabled={!fmg}
-                            onClick={() => void fmg?.Controllers[t.controller]?.open()} />
-                    ))}
-                </nav>
+                <ToolSidebar ref={toolSearch} fmg={fmg} modeKey={modeKey} onPickMode={pickMode}
+                    onStyle={key => { markDirty(true); void fmg?.Controllers.StylePresetsEditor?.requestChange(key) }} />
                 <div className="relative min-w-0 flex-1">
                     {src && !loadError && <iframe key={attempt} ref={frame} src={src} onLoad={e => onLoad(e.currentTarget)} title="แผนที่โลก" className="absolute inset-0 h-full w-full border-0" />}
                     {loadError ? (
@@ -400,10 +361,8 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
                 )}
             </div>
             <p className="border-t px-4 py-1 text-[11px] text-muted-foreground">
-                งานในแผนที่อยู่ในเบราว์เซอร์จนกว่าจะกดบันทึก · แผนที่โดย{" "}
-                <a href="https://github.com/Azgaar/Fantasy-Map-Generator" target="_blank" rel="noreferrer" className="underline">Azgaar&apos;s Fantasy Map Generator</a> (MIT)
-                {" "}· ภูมิศาสตร์จริงชุดเอเชียจาก{" "}
-                <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer" className="underline">AWS Terrain Tiles</a> (SRTM, GMTED2010, ETOPO1 และอื่น ๆ)
+                แผนที่: <a href="https://github.com/Azgaar/Fantasy-Map-Generator" target="_blank" rel="noreferrer" className="underline">Azgaar&apos;s Fantasy Map Generator</a> (MIT)
+                {" "}· ภูมิศาสตร์จริง: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer" className="underline">AWS Terrain Tiles</a>
             </p>
 
             <Dialog open={welcome} onOpenChange={setWelcome}>
@@ -411,24 +370,12 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
                     <DialogHeader>
                         <DialogTitle>เริ่มสร้างโลกของเรื่องนี้</DialogTitle>
                         <DialogDescription>
-                            ระบบสุ่มโลกตั้งต้นให้แล้ว จะใช้โลกนี้เลย สุ่มใหม่ หรือเลือกแบบโลกเองก็ได้ ทั้งแบบแฟนตาซี (ทวีป หมู่เกาะ มหาทวีป ฯลฯ)
-                            และ<b>ภูมิศาสตร์จริง</b> เช่น ไทยและเพื่อนบ้าน อินโดจีน ญี่ปุ่น จีน ยุโรป ที่ได้รูปร่างแผ่นดินจริง แล้วระบบวางรัฐ เมือง และชื่อแบบแฟนตาซีทับให้
-                            · กดบันทึกเมื่อพอใจ แผนที่จึงจะเก็บลงโปรเจกต์
+                            สุ่มโลกตั้งต้นให้แล้ว ใช้เลย สุ่มใหม่ หรือเลือกแบบโลก เช่น ประเทศไทยและเพื่อนบ้าน
                         </DialogDescription>
                     </DialogHeader>
-                    <details className="text-sm text-muted-foreground">
-                        <summary className="cursor-pointer text-foreground">อยากได้ประเทศ/ภูมิภาคที่ไม่มีในรายการ</summary>
-                        <ol className="mt-2 list-decimal space-y-1 pl-5">
-                            <li>เปิด <a href="https://tangrams.github.io/heightmapper" target="_blank" rel="noreferrer" className="underline">Tangrams Heightmapper</a></li>
-                            <li>ปิด auto-exposure ตั้ง max elevation = 2000 และ min elevation = -500</li>
-                            <li>เลื่อนไปที่พื้นที่ที่ต้องการ ให้กรอบเป็นแนวนอน (กว้างกว่าสูงราว 1.8 เท่า) แล้วกด Render และบันทึกภาพ</li>
-                            <li>ที่นี่กด &quot;เลือกแบบโลก&quot; &gt; Import Heightmap เลือกภาพนั้น แล้วกดปุ่มกำหนดสีอัตโนมัติตามความสว่าง (Auto-assign colors based on luminosity) ก่อนยืนยัน</li>
-                        </ol>
-                    </details>
-                    <p className="rounded-md border bg-muted/40 p-3 text-sm">
-                        เรื่องเกิดในโลกจริง อยากได้เขตแดนและชื่อจริง?{" "}
-                        <a href={`/dashboard/project/${novelId}/real-map`} className="font-medium underline">ใช้แผนที่โลกจริงแทน</a>
-                        <span className="text-muted-foreground"> — ปักหมุดสถานที่ แบ่งเขตตามฝ่าย เปลี่ยนชื่อเมืองได้</span>
+                    <p className="text-sm text-muted-foreground">
+                        เรื่องเกิดในโลกจริง?{" "}
+                        <a href={`/dashboard/project/${novelId}/real-map`} className="font-medium text-foreground underline">ใช้แผนที่โลกจริงแทน</a>
                     </p>
                     <DialogFooter className="gap-2 sm:justify-between">
                         <Button variant="ghost" onClick={() => { setWelcome(false); fmg?.regeneratePrompt() }}>
@@ -444,19 +391,5 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
                 </DialogContent>
             </Dialog>
         </div>
-    )
-}
-
-function RailButton({ icon: Icon, label, className, ...props }: React.ComponentProps<"button"> & { icon: LucideIcon; label: string }) {
-    return (
-        <button type="button" {...props}
-            className={cn(
-                "mx-1 flex flex-col items-center gap-1 rounded-sm px-1 py-2 text-[11px] leading-tight text-muted-foreground transition-colors",
-                "hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40",
-                className,
-            )}>
-            <Icon className="size-4" />
-            {label}
-        </button>
     )
 }

@@ -671,3 +671,5 @@ MICE · Third Rail · เดิมพัน 3 ระดับ · ฉากบั
 - `lib/idea-scopes.ts` ยังไม่มี `.check.ts` ใน `npm run check` (ต้องแก้ package.json)
 - lint: `VaultLinkPicker` (vault-ui.tsx ~บรรทัด 105) เรียก `setLoading(true)` ตรง ๆ ใน useEffect → `react-hooks/set-state-in-effect` error (มีมาก่อน เจอตอนปรับธีมคลังไอเดีย 2026-12-02)
 - แผนที่โลกจริง: `?focus=faction:<id>` ยังไปแต่แผนที่โลกแต่ง (หน้าโลกจริงยังไม่รับ focus ของฝ่าย)
+
+- Preview login: on Vercel preview the login goes to the prod domain because `NEXT_PUBLIC_BASE_URL` (and maybe `BETTER_AUTH_URL`) are also set for Preview. Fix: untick Preview for those env vars and redeploy. Google login will still not work on preview (redirect URI).

@@ -1,7 +1,9 @@
 // สะพานไปหา Azgaar FMG (public/fmg) ที่รันใน iframe โดเมนเดียวกัน — FMG เปิด API ไว้ที่ window.FMG
 // ponytail: พิมพ์ type เฉพาะส่วนที่ใช้ ผูกกับ FMG v1.160 — อัปเดต FMG แล้วต้องเช็คชื่อ controller/layer/id/ตัวแปร CSS ซ้ำ
 import {
-    Castle, Church, Flag, Grid2x2, Landmark, MapPin, Mountain, NotebookPen, Route, Trees, Type, Users, Waves,
+    BookOpen, Castle, ChartColumn, Church, Earth, Factory, Flag, Footprints, Grid2x2, Handshake, Hourglass, Landmark,
+    Languages, Map as MapIcon, MapPin, Mountain, NotebookPen, Paintbrush, Route, Ruler, Scale, ScrollText, Shapes, Store,
+    Swords, Thermometer, Trees, TrendingUp, Type, Users, Waves,
     type LucideIcon,
 } from "lucide-react"
 
@@ -58,32 +60,87 @@ body:not(.mythoria-full) #tooltip { display: none !important; }
 #startTourButton, #viewMesh, #viewGlobe { display: none !important; }
 `
 
-// ให้กล่องของ FMG ใช้สี/ขอบมุมเดียวกับแอป — อ่านค่าจริงจากหน้าแอป จึงตามโหมดมืด/สว่างไปด้วย
-// FMG ตั้งตัวแปร --bg-*/--header เป็น inline style บน <html> จาก themeColor จึงต้องใช้ !important
-// ponytail: ฟอนต์ Geist ของแอปมาจาก next/font โหลดในหน้าแอปเท่านั้น ใน iframe ใช้ system font ที่อ่านไทยได้แทน
+// ให้หน้าต่างของ FMG หน้าตาเหมือนแอป — อ่านสี/ขอบมุม/ฟอนต์จริงจากหน้าแอป จึงตามโหมดมืด/สว่างเอง
+// FMG ตั้งตัวแปร --bg-*/--header เป็น inline style บน <html> และใส่สีตายตัว (#333, gradient) ไว้หลายที่ จึงต้องใช้ !important
+// ponytail: selector ผูกกับ FMG v1.160 (index-*.css) — อัปเดต FMG แล้วต้องเปิดหน้าต่างหลัก ๆ ดูอีกรอบ
 function themeCss(app: Document) {
     const css = getComputedStyle(app.documentElement)
     const v = (name: string) => css.getPropertyValue(name).trim()
     const radius = v("--radius") || "0.5rem"
+    const font = `${getComputedStyle(app.body).fontFamily}, system-ui, "Sukhumvit Set", "Noto Sans Thai", sans-serif`
+    const fg = v("--foreground"), muted = v("--muted"), mutedFg = v("--muted-foreground"), border = v("--border")
+    const accent = v("--accent"), primary = v("--primary"), primaryFg = v("--primary-foreground")
     return `
+${fontFaces(app)}
 :root {
-  --bg-main: ${v("--card")} !important; --bg-lighter: ${v("--card")} !important; --bg-light: ${v("--muted")} !important;
-  --light-solid: ${v("--muted")} !important; --dark-solid: ${v("--border")} !important;
-  --header: ${v("--muted")} !important; --header-active: ${v("--accent")} !important;
-  --bg-disabled: ${v("--muted")} !important; --bg-dialogs: ${v("--popover")} !important;
-  --sans-serif: system-ui, -apple-system, "Sukhumvit Set", "Noto Sans Thai", "Segoe UI", sans-serif !important;
+  --bg-main: ${v("--card")} !important; --bg-lighter: ${v("--card")} !important; --bg-light: ${muted} !important;
+  --light-solid: ${muted} !important; --dark-solid: ${border} !important;
+  --header: ${muted} !important; --header-active: ${accent} !important;
+  --bg-disabled: ${muted} !important; --bg-dialogs: ${v("--popover")} !important;
+  --sans-serif: ${font} !important;
 }
 .dialog-window {
-  color: ${v("--foreground")} !important; border: 1px solid ${v("--border")} !important;
-  border-radius: ${radius}; overflow: hidden; box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+  color: ${fg} !important; border: 1px solid ${border} !important; border-radius: ${radius}; overflow: hidden;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16), 0 2px 6px rgb(0 0 0 / 0.08); font-size: 13px;
 }
-.dialog-window a { color: inherit !important; }
-.dialog-titlebar { color: ${v("--foreground")} !important; font-size: 1em !important; font-weight: 600 !important; }
+.dialog-window a, .dialog-window > .dialog-content, .dialog-buttonpane { color: ${fg} !important; }
+.dialog-titlebar {
+  background: ${v("--popover")} !important; color: ${fg} !important; border-bottom: 1px solid ${border} !important;
+  font-size: 1em !important; font-weight: 600 !important; padding: .55em .5em .55em .9em !important;
+}
+.dialog-titlebar > .dialog-titlebar-button {
+  color: ${mutedFg} !important; border: 0 !important; border-radius: calc(${radius} - 2px); width: 1.9em !important; height: 1.9em !important;
+}
+.dialog-titlebar > .dialog-titlebar-button:hover { background: ${muted} !important; color: ${fg} !important; }
+.dialog-window > .dialog-content { padding: .6em .9em !important; }
 .dialog-window input, .dialog-window select, .dialog-window textarea {
-  background: ${v("--background")}; color: ${v("--foreground")}; border-color: ${v("--border")} !important;
-  border-radius: calc(${radius} - 4px) !important;
+  background: ${v("--background")}; color: ${fg}; border: 1px solid ${border}; border-radius: calc(${radius} - 4px) !important;
 }
+.dialog-window input:focus, .dialog-window select:focus, .dialog-window textarea:focus { outline: 2px solid ${v("--ring")}; outline-offset: -1px; }
+.dialog-window button:not(.dialog-titlebar-button):not([class^=icon-]) {
+  background: ${v("--secondary")}; color: ${v("--secondary-foreground")}; border: 1px solid ${border};
+  border-radius: calc(${radius} - 2px); padding: .3em .7em; transition: background .12s;
+}
+.dialog-window button[class^=icon-] {
+  background: transparent; color: ${mutedFg}; border: 1px solid transparent; border-radius: calc(${radius} - 2px);
+}
+.dialog-window button:hover { background: ${accent} !important; color: ${fg} !important; }
+.dialog-window button.pressed { background: ${accent} !important; border-color: ${border} !important; box-shadow: none !important; }
+.dialog-buttonpane { border-top: 1px solid ${border} !important; }
+.dialog-buttonpane .dialog-buttonset > button {
+  background: ${v("--secondary")} !important; color: ${v("--secondary-foreground")} !important; border: 1px solid ${border} !important;
+  border-radius: calc(${radius} - 2px) !important; padding: .4em 1em !important;
+}
+.dialog-buttonpane .dialog-buttonset > button:first-child {
+  background: ${primary} !important; color: ${primaryFg} !important; border-color: ${primary} !important;
+}
+.dialog-buttonpane .dialog-buttonset > button:first-child:hover { background: ${primary} !important; color: ${primaryFg} !important; opacity: .9; }
+.editorDialog .header { background: ${muted} !important; color: ${mutedFg} !important; border-radius: calc(${radius} - 4px); line-height: 1.8 !important; }
+div.states {
+  background: transparent !important; border: 1px solid transparent !important; border-bottom-color: ${border} !important;
+  border-radius: calc(${radius} - 4px); color: ${fg};
+}
+div.states:hover, div.states.hovered, div.states.active { background: ${muted} !important; }
+div.states.selected { background: ${accent} !important; border-color: ${border} !important; }
+div.states > [class^=icon-], div.states > .before, div.states > .icon-arrows-cw { color: ${mutedFg} !important; }
+div.states span.inactive { color: ${mutedFg} !important; opacity: .45; }
+.totalLine { color: ${mutedFg} !important; }
+.dialog-window input[type=range] { background: ${border} !important; height: 4px !important; border: 0 !important; border-radius: 999px; }
+.dialog-window input[type=range]::-webkit-slider-thumb { background: ${primary} !important; border: 2px solid ${v("--background")} !important; border-radius: 50% !important; width: 14px; height: 14px; }
+.dialog-window input[type=range]::-moz-range-thumb { background: ${primary} !important; border: 2px solid ${v("--background")} !important; border-radius: 50% !important; }
+.dialog::-webkit-scrollbar-thumb, .table::-webkit-scrollbar-thumb, .dialog-message::-webkit-scrollbar-thumb, .matrix-table::-webkit-scrollbar-thumb { background-color: ${border} !important; }
 `
+}
+
+// ฟอนต์ของแอปมาจาก next/font (@font-face ใน stylesheet ของหน้าแอป) — คัดลอกเข้า iframe โดเมนเดียวกันได้ เพราะ url เป็น /_next/static/…
+function fontFaces(app: Document) {
+    const out: string[] = []
+    for (const sheet of Array.from(app.styleSheets)) {
+        try {
+            for (const rule of Array.from(sheet.cssRules)) if (rule instanceof CSSFontFaceRule) out.push(rule.cssText)
+        } catch { /* stylesheet ข้ามโดเมนอ่านไม่ได้ — ข้าม */ }
+    }
+    return out.join("\n")
 }
 
 function upsertStyle(doc: Document, id: string, text: string) {
@@ -111,44 +168,70 @@ export const LAYERS: [id: string, label: string][] = [
     ["compass", "เข็มทิศ"], ["scaleBar", "มาตราส่วน"],
 ]
 
-type Tool = { label: string; icon: LucideIcon; controller: string }
-export type Mode = { key: string; label: string; icon: LucideIcon; layers: string[]; tools: Tool[] }
+export type Mode = { key: string; label: string; icon: LucideIcon; layers: string[] }
 
-// โหมด = ชุดชั้นข้อมูล + เครื่องมือที่ใช้คู่กัน · กดโหมดแล้วเปิด/ปิดชั้นให้ตรงชุด (ปรับต่อเองได้ที่ "ชั้นข้อมูล")
+// มุมมอง = ชุดชั้นข้อมูลสำเร็จรูป · กดแล้วเปิด/ปิดชั้นให้ตรงชุด
 export const MODES: Mode[] = [
+    { key: "terrain", label: "ภูมิประเทศ", icon: Mountain, layers: ["biomes", "relief", "rivers", "labels", "scaleBar"] },
+    { key: "politics", label: "การเมือง", icon: Landmark, layers: ["states", "borders", "rivers", "routes", "burgIcons", "labels", "scaleBar"] },
+    { key: "society", label: "สังคม", icon: Users, layers: ["cultures", "borders", "burgIcons", "labels"] },
+    { key: "story", label: "เรื่องเล่า", icon: NotebookPen, layers: ["states", "borders", "rivers", "routes", "burgIcons", "labels", "markers", "scaleBar"] },
+]
+
+export type Tool = { label: string; hint: string; icon: LucideIcon; controller: string }
+export type ToolGroup = { key: string; label: string; tools: Tool[] }
+
+// หน้าต่างของ FMG ที่เปิดจากเมนูได้เลย — controller ที่ open() ไม่ต้องรับค่า (ตรวจจาก public/fmg/*-editor/overview-*.js v1.160)
+// ตัวที่ต้องชี้ของก่อน (BurgEditor, RiverEditor, LakesEditor, CoastlineEditor …) เปิดจากการคลิกบนแผนที่อยู่แล้ว จึงไม่ใส่
+export const TOOL_GROUPS: ToolGroup[] = [
     {
-        key: "terrain", label: "ภูมิประเทศ", icon: Mountain,
-        layers: ["biomes", "relief", "rivers", "labels", "scaleBar"],
-        tools: [
-            { label: "ความสูง", icon: Mountain, controller: "HeightmapEditor" },
-            { label: "แม่น้ำ", icon: Waves, controller: "RiversOverview" },
-            { label: "ชีวนิเวศ", icon: Trees, controller: "BiomesEditor" },
+        key: "terrain", label: "ภูมิประเทศ", tools: [
+            { label: "แบบโลก", hint: "สุ่มจากแม่แบบหรือภาพความสูงของภูมิภาคจริง", icon: MapIcon, controller: "HeightmapSelection" },
+            { label: "ความสูงและแผ่นดิน", hint: "ปั้นภูเขา หุบเขา ทะเล ด้วยแปรง", icon: Mountain, controller: "HeightmapEditor" },
+            { label: "แม่น้ำ", hint: "รายชื่อ ความยาว แก้ชื่อหรือลบ", icon: Waves, controller: "RiversOverview" },
+            { label: "ทะเล เกาะ ทะเลสาบ", hint: "ภูมิประเทศเด่นทั้งหมดบนแผนที่", icon: Earth, controller: "FeaturesOverview" },
+            { label: "ชีวนิเวศ", hint: "ป่า ทะเลทราย ทุ่งหญ้า และความน่าอยู่", icon: Trees, controller: "BiomesEditor" },
+            { label: "ภูมิอากาศและพิกัดโลก", hint: "อุณหภูมิ ลม ฝน ตำแหน่งบนโลก", icon: Thermometer, controller: "WorldConfigurator" },
         ],
     },
     {
-        key: "politics", label: "การเมือง", icon: Landmark,
-        layers: ["states", "borders", "rivers", "routes", "burgIcons", "labels", "scaleBar"],
-        tools: [
-            { label: "รัฐ", icon: Flag, controller: "StatesEditor" },
-            { label: "จังหวัด", icon: Grid2x2, controller: "ProvincesEditor" },
-            { label: "เมือง", icon: Castle, controller: "BurgsOverview" },
-            { label: "เส้นทาง", icon: Route, controller: "RoutesOverview" },
+        key: "politics", label: "การเมือง", tools: [
+            { label: "รัฐ", hint: "ชื่อ สี เมืองหลวง รูปแบบการปกครอง", icon: Flag, controller: "StatesEditor" },
+            { label: "จังหวัด", hint: "เขตย่อยของแต่ละรัฐ", icon: Grid2x2, controller: "ProvincesEditor" },
+            { label: "เมือง", hint: "รายชื่อเมือง ประชากร เมืองหลวง", icon: Castle, controller: "BurgsOverview" },
+            { label: "การทูต", hint: "ความสัมพันธ์ระหว่างรัฐ พันธมิตร สงคราม", icon: Handshake, controller: "DiplomacyOverview" },
+            { label: "กองทัพ", hint: "กำลังพลและกองกำลังของแต่ละรัฐ", icon: Swords, controller: "MilitaryOverview" },
+            { label: "เส้นทาง", hint: "ถนน เส้นทางเรือ เส้นทางการค้า", icon: Route, controller: "RoutesOverview" },
+            { label: "เขตพิเศษ", hint: "พื้นที่สงคราม โรคระบาด ดินแดนต้องห้าม", icon: Shapes, controller: "ZonesEditor" },
         ],
     },
     {
-        key: "society", label: "สังคม", icon: Users,
-        layers: ["cultures", "borders", "burgIcons", "labels"],
-        tools: [
-            { label: "วัฒนธรรม", icon: Users, controller: "CulturesEditor" },
-            { label: "ศาสนา", icon: Church, controller: "ReligionsEditor" },
+        key: "society", label: "สังคมและเศรษฐกิจ", tools: [
+            { label: "วัฒนธรรม", hint: "กลุ่มชน ภาษาตั้งชื่อ ถิ่นที่อยู่", icon: Users, controller: "CulturesEditor" },
+            { label: "ศาสนา", hint: "ความเชื่อ นิกาย เทพ", icon: Church, controller: "ReligionsEditor" },
+            { label: "คลังชื่อ", hint: "แหล่งคำที่ใช้สุ่มชื่อของแต่ละวัฒนธรรม", icon: Languages, controller: "NamesbasesOverview" },
+            { label: "ความเจริญ", hint: "ระดับการพัฒนาของแต่ละพื้นที่", icon: TrendingUp, controller: "DevelopmentEditor" },
+            { label: "ตลาด", hint: "ตลาดและการค้าระหว่างเมือง", icon: Store, controller: "MarketsOverview" },
+            { label: "การผลิต", hint: "สินค้าและห่วงโซ่การผลิต", icon: Factory, controller: "ProductionChains" },
         ],
     },
     {
-        key: "story", label: "จดเรื่อง", icon: NotebookPen,
-        layers: ["states", "borders", "rivers", "routes", "burgIcons", "labels", "markers", "scaleBar"],
-        tools: [
-            { label: "หมุด", icon: MapPin, controller: "MarkersOverview" },
-            { label: "ป้ายชื่อ", icon: Type, controller: "LabelsOverview" },
+        key: "story", label: "เรื่องเล่า", tools: [
+            { label: "ยุคสมัย", hint: "แบ่งช่วงเวลาประวัติศาสตร์ของโลก", icon: Hourglass, controller: "ErasEditor" },
+            { label: "พงศาวดาร", hint: "เหตุการณ์สำคัญที่เกิดขึ้นในโลก", icon: ScrollText, controller: "Chronicle" },
+            { label: "ตำนาน", hint: "ตั้งค่าเรื่องเล่าเบื้องหลังของโลก", icon: BookOpen, controller: "LoreEditor" },
+            { label: "การเดินทาง", hint: "เส้นทางการเดินทางของตัวละคร", icon: Footprints, controller: "JourneysOverview" },
+            { label: "หมุด", hint: "ปักหมุดจุดสำคัญ ซากปรักหักพัง ถ้ำ", icon: MapPin, controller: "MarkersOverview" },
+            { label: "บันทึก", hint: "จดโน้ตผูกกับรัฐ เมือง หรือหมุด", icon: NotebookPen, controller: "NotesEditor" },
+            { label: "ป้ายชื่อ", hint: "ข้อความบนแผนที่ ตำแหน่ง ขนาด", icon: Type, controller: "LabelsOverview" },
+        ],
+    },
+    {
+        key: "view", label: "การแสดงผล", tools: [
+            { label: "ปรับสไตล์ละเอียด", hint: "สี เส้น ฟอนต์ ของแต่ละชั้นข้อมูล", icon: Paintbrush, controller: "StyleEditor" },
+            { label: "หน่วยวัด", hint: "ระยะทาง พื้นที่ ความสูง ประชากร", icon: Scale, controller: "UnitsEditor" },
+            { label: "วัดระยะ", hint: "ไม้บรรทัดวัดระยะบนแผนที่", icon: Ruler, controller: "MeasurersEditor" },
+            { label: "แผนภูมิสถิติ", hint: "กราฟเปรียบเทียบรัฐ วัฒนธรรม ศาสนา", icon: ChartColumn, controller: "ChartsOverview" },
         ],
     },
 ]
