@@ -21,4 +21,6 @@ echo "$TAG" > dist/VERSION
 # ponytail: replace the folder wholesale; it holds only build output from this script
 rm -rf "$ROOT/public/fmg"
 cp -R dist "$ROOT/public/fmg"
+# real-world heightmaps of our own (scripts/make-heightmaps.mjs) live outside public/fmg so a rebuild keeps them
+cp "$ROOT"/scripts/fmg-heightmaps/*.png "$ROOT/public/fmg/heightmaps/"
 echo "public/fmg <- Azgaar $TAG ($(du -sh "$ROOT/public/fmg" | cut -f1))"
