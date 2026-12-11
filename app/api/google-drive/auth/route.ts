@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { google } from "googleapis";
+import { OAuth2Client } from "google-auth-library";
 import { signState } from "@/lib/oauth-state";
 
 /**
@@ -21,7 +21,7 @@ export async function GET() {
   // ถ้าไม่ตั้งค่านี้บน production จะกลายเป็น localhost แล้ว Google ปฏิเสธทันที
   const appUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
-  const oauth2Client = new google.auth.OAuth2(
+  const oauth2Client = new OAuth2Client(
     process.env.GOOGLE_CLIENT_ID,
     process.env.GOOGLE_CLIENT_SECRET,
     `${appUrl}/api/google-drive/callback`

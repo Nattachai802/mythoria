@@ -82,6 +82,11 @@ export const CHANGELOG: ChangelogRelease[] = [
                 kind: "changed",
                 text: "(ภายใน) ตาราง real_maps ใหม่สำหรับแผนที่โลกจริง ต้องอัปเดตโครงฐานข้อมูลก่อนใช้งาน · ไฟล์แผนที่ฐานเก็บบน Cloudflare R2",
             },
+            {
+                kind: "changed",
+                text: "(ภายใน) เปลี่ยนตัวเชื่อม Google Drive/Docs/Sheets เป็นแพ็กเกจแยกเฉพาะที่ใช้ — การตรวจโค้ดก่อน deploy ใช้หน่วยความจำลดจาก ~2.4GB เหลือ ~1.2GB",
+                detail: "การเชื่อม Google Drive การส่งออกเป็น Google Docs และการซิงก์ Google Sheets ทำงานเหมือนเดิม",
+            },
         ],
     },
     {
