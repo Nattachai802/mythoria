@@ -3,11 +3,11 @@ import { brushTool, renameAreaTool } from "./areas"
 import { newPlaceTool, pinTool } from "./place"
 import { renameLabelTool } from "./rename-label"
 import { selectTool } from "./select"
-import { noteTool, penTool, routeTool, textTool, zoneTool } from "./shapes"
+import { armyTool, noteTool, penTool, routeTool, textTool, zoneTool } from "./shapes"
 import type { CanvasTool } from "./types"
 
 export const TOOLS: CanvasTool[] = [
-    selectTool, noteTool, textTool, routeTool, penTool, zoneTool, brushTool, // แถบเครื่องมือ (ตามลำดับนี้)
+    selectTool, noteTool, textTool, routeTool, penTool, zoneTool, armyTool, brushTool, // แถบเครื่องมือ (ตามลำดับนี้)
     pinTool, newPlaceTool, renameAreaTool, renameLabelTool, // เปิดจากแผงขวา
 ]
 

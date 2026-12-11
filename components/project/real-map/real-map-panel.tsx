@@ -15,6 +15,14 @@ export type Loc = { id: string; name: string }
 export type Fac = { id: string; name: string; color: string | null }
 export type Draft = { kind: "area"; code: string; original: string } | { kind: "label"; from: string; at: LngLat }
 export type PanelTab = "places" | "areas" | "names" | "layers"
+/** ข้อมูลในเรื่องที่ผูกกับสิ่งที่วาดได้ (อ่านอย่างเดียว) */
+export type StoryRefs = {
+    factions: Fac[]
+    characters: Loc[]
+    eras: Loc[]
+    lore: { id: string; title: string; locationId: string }[] // ตำนานของสถานที่ (lore_entries scope=location)
+    links: { source: string; target: string; label: string | null }[] // location_connections
+}
 
 const SWATCHES = ["#dc2626", "#ea580c", "#f59e0b", "#16a34a", "#0891b2", "#2563eb", "#7c3aed", "#db2777", "#334155"]
 const FILTER_FROM = 8 // สถานที่เกินนี้แสดงช่องกรอง
@@ -27,6 +35,9 @@ type Props = {
     selected: CanvasFeature | null
     freshId: string | null
     hidden: Set<FeatureKind>
+    story: StoryRefs
+    factionColor: (f: Fac, i: number) => string
+    layersExtra: React.ReactNode // ธีมแผนที่ เส้นเชื่อม ส่งออก — หน้าแผนที่ประกอบเอง
     areasTab: React.ReactNode // แท็บเขต (areas-tab.tsx) — หน้าแผนที่ประกอบเองเพราะต้องใช้ state ของมุมมองเขต
     draft: Draft | null
     tab: PanelTab
@@ -36,7 +47,7 @@ type Props = {
     onNewPlace: (name: string) => void
     onSelect: (f: CanvasFeature) => void
     onFly: (f: CanvasFeature) => void
-    onUpdate: (id: string, patch: Partial<Pick<CanvasFeature, "name" | "note" | "color">>) => void
+    onUpdate: (id: string, patch: Partial<Pick<CanvasFeature, "name" | "note" | "color" | "factionId" | "characterId" | "eraId">>) => void
     onRemove: (id: string) => void
     onToggleLayer: (k: FeatureKind) => void
     onRenameMode: (kind: "label" | "area") => void
@@ -100,7 +111,23 @@ export function RealMapPanel(p: Props) {
 }
 
 // คุณสมบัติของสิ่งที่เลือก — ช่องข้อความบันทึกตอนออกจากช่อง (ไม่ใช่ทุกตัวอักษร) ย้อนกลับจึงย้อนทีละการแก้
-function FeatureCard({ f, placeName, freshId, onUpdate, onRemove, onFly }: Props & { f: CanvasFeature; placeName: Map<string, string> }) {
+const SELECT = "h-8 w-full rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+
+/** ช่องเลือกที่ผูกกับข้อมูลในเรื่อง — ค่าว่าง = ไม่ผูก */
+function LinkSelect({ label, none, value, options, onChange }: { label: string; none: string; value?: string; options: Loc[]; onChange: (v: string | undefined) => void }) {
+    return (
+        <label className="flex items-center gap-2 text-sm">
+            <span className="w-16 shrink-0 text-xs text-muted-foreground">{label}</span>
+            <select aria-label={label} value={value ?? ""} onChange={e => onChange(e.target.value || undefined)} className={SELECT}>
+                <option value="">{none}</option>
+                {options.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+                {value && !options.some(o => o.id === value) && <option value={value}>(ถูกลบไปแล้ว)</option>}
+            </select>
+        </label>
+    )
+}
+
+function FeatureCard({ f, placeName, freshId, story, onUpdate, onRemove, onFly }: Props & { f: CanvasFeature; placeName: Map<string, string> }) {
     const meta = KINDS[f.kind]
     const commit = (key: "name" | "note") => (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const v = e.currentTarget.value.trim()
@@ -123,6 +150,18 @@ function FeatureCard({ f, placeName, freshId, onUpdate, onRemove, onFly }: Props
                     autoFocus={f.id === freshId} onFocus={e => e.currentTarget.select()} onBlur={commit("name")}
                     onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur() }} />}
             <Textarea aria-label="โน้ต" defaultValue={f.note ?? ""} placeholder="โน้ต" rows={2} className="min-h-0 text-sm" onBlur={commit("note")} />
+            {f.kind === "army" && <LinkSelect label="ฝ่าย" none="ไม่ระบุฝ่าย" value={f.factionId} options={story.factions} onChange={v => onUpdate(f.id, { factionId: v })} />}
+            {f.kind === "route" && <LinkSelect label="ผู้เดินทาง" none="ไม่ใช่การเดินทางของใคร" value={f.characterId} options={story.characters} onChange={v => onUpdate(f.id, { characterId: v })} />}
+            {story.eras.length > 0 && <LinkSelect label="ยุค" none="ทุกยุค" value={f.eraId} options={story.eras} onChange={v => onUpdate(f.id, { eraId: v })} />}
+            {f.kind === "place" && (() => {
+                const lore = story.lore.filter(l => l.locationId === f.locationId)
+                return lore.length > 0 && (
+                    <div>
+                        <p className="mb-1 text-xs text-muted-foreground">ตำนานของสถานที่นี้</p>
+                        <ul className="list-disc space-y-0.5 pl-5 text-sm">{lore.map(l => <li key={l.id}>{l.title}</li>)}</ul>
+                    </div>
+                )
+            })()}
             <div role="radiogroup" aria-label="สี" className="flex flex-wrap gap-1.5">
                 {SWATCHES.map(c => (
                     <button key={c} type="button" role="radio" aria-checked={c === color} aria-label={`สี ${c}`} onClick={() => onUpdate(f.id, { color: c })}
@@ -205,7 +244,8 @@ function NamesTab({ data, adminNames, onRenameMode, onRemoveRename, onRemoveArea
     )
 }
 
-function LayersTab({ data, hidden, onToggleLayer, onSelect, placeName }: Props & { placeName: Map<string, string> }) {
+function LayersTab(p: Props & { placeName: Map<string, string> }) {
+    const { data, hidden, onToggleLayer, onSelect, placeName } = p
     return (
         <div className="space-y-3">
             {KIND_ORDER.map(k => {
@@ -242,6 +282,7 @@ function LayersTab({ data, hidden, onToggleLayer, onSelect, placeName }: Props &
                 )
             })}
             <p className="text-xs text-muted-foreground">ซ่อนชั้นแล้วข้อมูลยังอยู่ครบ แค่ไม่แสดงและแก้ไม่ได้</p>
+            {p.layersExtra}
         </div>
     )
 }

@@ -1,6 +1,6 @@
 // node --experimental-strip-types lib/real-map.check.ts
 import assert from "node:assert/strict"
-import { emptyRealMap, inRegion, labelExpression, relationsOf, sanitizeRealMap, simplify, territoriesByFaction, type LngLat } from "./real-map.ts"
+import { emptyRealMap, inEra, inRegion, labelExpression, relationsOf, sanitizeRealMap, simplify, territoriesByFaction, type LngLat } from "./real-map.ts"
 
 assert.equal(sanitizeRealMap(null), null)
 assert.equal(sanitizeRealMap({ region: "mars" }), null)
@@ -75,6 +75,22 @@ assert.deepEqual(relationsOf("A", [
     { source: "B", target: "C", type: "rival", ended: false },
     { source: "A", target: "A", type: "ally", ended: false },
 ]), { B: "ally", C: "enemy" })
+
+// กองทัพ/การเดินทาง/ยุค: id ผูกเฉพาะชนิดที่ใช้ ธีมแผนที่ต้องเป็นค่าที่รู้จัก
+const linked = sanitizeRealMap({
+    region: "thailand", basemap: "neon",
+    features: [
+        { id: "a1", kind: "army", geometry: { type: "Point", coordinates: [100, 14] }, factionId: "F1", characterId: "C1", eraId: "E1" },
+        { id: "r1", kind: "route", geometry: { type: "LineString", coordinates: [[100, 14], [101, 15]] }, characterId: "C1", factionId: "F1" },
+    ],
+})!
+assert.equal(linked.basemap, undefined)
+assert.deepEqual(linked.features.map(f => [f.id, f.factionId, f.characterId, f.eraId]), [["a1", "F1", undefined, "E1"], ["r1", undefined, "C1", undefined]])
+assert.equal(sanitizeRealMap({ region: "china", basemap: "dark" })!.basemap, "dark")
+assert.equal(inEra(linked.features[0], "E1"), true)
+assert.equal(inEra(linked.features[0], "E2"), false)
+assert.equal(inEra(linked.features[1], "E2"), true)
+assert.equal(inEra(linked.features[0], null), true)
 
 assert.equal(inRegion("thailand", [100.5, 13.7]), true)
 assert.equal(inRegion("china", [100.5, 13.7]), false)
