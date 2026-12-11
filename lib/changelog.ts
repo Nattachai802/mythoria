@@ -53,6 +53,18 @@ export interface ChangelogRelease {
 /** ใหม่สุดอยู่บนสุดเสมอ — โค้ดที่อ่าน CHANGELOG[0] ยึดกติกานี้ */
 export const CHANGELOG: ChangelogRelease[] = [
     {
+        version: "next",
+        date: "today",
+        title: "ระบบตรวจโค้ดเบาลง",
+        entries: [
+            {
+                kind: "changed",
+                text: "(ภายใน) เปลี่ยนตัวเชื่อม Google Drive/Docs/Sheets เป็นแพ็กเกจแยกเฉพาะที่ใช้ — การตรวจโค้ดก่อน deploy ใช้หน่วยความจำลดจาก ~2.4GB เหลือ ~1.2GB",
+                detail: "การเชื่อม Google Drive การส่งออกเป็น Google Docs และการซิงก์ Google Sheets ทำงานเหมือนเดิม",
+            },
+        ],
+    },
+    {
         version: "2.29.0.0",
         date: "2026-12-10",
         title: "เวลาของโลกจัดที่หน้าเส้นเวลาที่เดียว หน้าแผนที่โลก และหน้าตาคลังไอเดียใหม่",

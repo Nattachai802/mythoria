@@ -1,6 +1,7 @@
 "use server";
 
-import { google } from "googleapis";
+import { sheets as sheetsApi } from "@googleapis/sheets";
+import { drive as driveApi } from "@googleapis/drive";
 import { db } from "@/db/drizzle";
 import {
     novels,
@@ -19,8 +20,8 @@ import { setupGoogleAuth, initializeDriveSync } from "./drive-sync";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { CACHE_TAGS } from "@/lib/cache-config";
 
-const sheets = google.sheets({ version: "v4", auth: oauth2Client });
-const drive = google.drive({ version: "v3", auth: oauth2Client });
+const sheets = sheetsApi({ version: "v4", auth: oauth2Client });
+const drive = driveApi({ version: "v3", auth: oauth2Client });
 
 function getCellValue(row: any[] | undefined, index: number): string | null {
     if (!row || index === -1 || index >= row.length) return null;
