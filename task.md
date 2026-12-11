@@ -670,3 +670,7 @@ MICE · Third Rail · เดิมพัน 3 ระดับ · ฉากบั
 - href ของ type `idea` ใน entity-registry ชี้ `/idea#id` ซึ่งตอนนี้คือคลังโน้ต ไม่ใช่การ์ด (ไฟล์มีงานค้างของคนอื่น)
 - `lib/idea-scopes.ts` ยังไม่มี `.check.ts` ใน `npm run check` (ต้องแก้ package.json)
 - lint: `VaultLinkPicker` (vault-ui.tsx ~บรรทัด 105) เรียก `setLoading(true)` ตรง ๆ ใน useEffect → `react-hooks/set-state-in-effect` error (มีมาก่อน เจอตอนปรับธีมคลังไอเดีย 2026-12-02)
+- `npx tsc --noEmit` ทั้งโปรเจกต์กิน RAM ราว 2.4–2.6GB ชนเพดาน heap ค่าเริ่มต้นของ node แล้ว (เจอ 2026-12-11 ตอนทำแผนที่โลกจริง ก่อนงานนี้ก็ ~2.4GB อยู่แล้ว)
+  ตอนนี้ต้องรัน `NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit` · `next build` บน Vercel อาจ OOM ตอน type-check — ตั้ง env `NODE_OPTIONS=--max-old-space-size=6144` ใน Vercel ไว้กัน
+  ต้นเหตุที่น่าสงสัย (ยังไม่ยืนยัน): type ของ drizzle schema ที่ใหญ่ขึ้นทุกตาราง
+- แผนที่โลกจริง: `?focus=faction:<id>` ยังไปแต่แผนที่โลกแต่ง (หน้าโลกจริงยังไม่รับ focus ของฝ่าย)

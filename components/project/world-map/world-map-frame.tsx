@@ -425,6 +425,11 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
                             <li>ที่นี่กด &quot;เลือกแบบโลก&quot; &gt; Import Heightmap เลือกภาพนั้น แล้วกดปุ่มกำหนดสีอัตโนมัติตามความสว่าง (Auto-assign colors based on luminosity) ก่อนยืนยัน</li>
                         </ol>
                     </details>
+                    <p className="rounded-md border bg-muted/40 p-3 text-sm">
+                        เรื่องเกิดในโลกจริง อยากได้เขตแดนและชื่อจริง?{" "}
+                        <a href={`/dashboard/project/${novelId}/real-map`} className="font-medium underline">ใช้แผนที่โลกจริงแทน</a>
+                        <span className="text-muted-foreground"> — ปักหมุดสถานที่ แบ่งเขตตามฝ่าย เปลี่ยนชื่อเมืองได้</span>
+                    </p>
                     <DialogFooter className="gap-2 sm:justify-between">
                         <Button variant="ghost" onClick={() => { setWelcome(false); fmg?.regeneratePrompt() }}>
                             <Dices className="h-4 w-4" /> สุ่มใหม่

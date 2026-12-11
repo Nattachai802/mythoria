@@ -1,0 +1,46 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { asc, eq } from "drizzle-orm"
+import { db } from "@/db/drizzle"
+import { factions, locations, realMaps } from "@/db/schema"
+import { getNovelForPlot } from "@/server/novel"
+import { REAL_REGIONS, sanitizeRealMap, type RegionKey } from "@/lib/real-map"
+import { presign, r2Enabled } from "@/lib/r2"
+import { ProjectBreadcrumb } from "@/components/project/project-breadcrumb"
+import { RealMapView } from "@/components/project/real-map/real-map-view"
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ focus?: string }> }
+
+const TILE_URL_SECONDS = 12 * 3600 // ponytail: เปิดหน้าค้างเกิน 12 ชม. แผนที่ฐานจะโหลดชิ้นใหม่ไม่ได้ — รีเฟรชหน้า
+
+// แผนที่โลกจริง (MapLibre + PMTiles บน R2) — แยกจากแผนที่โลกแต่ง (/map, FMG) ทั้งหน้าและตาราง
+export default async function RealMapPage({ params, searchParams }: Props) {
+    const { id } = await params
+    const { focus } = await searchParams
+    const novelResult = await getNovelForPlot(id) // ตรวจสิทธิ์เจ้าของโปรเจกต์ในตัว
+    if (!novelResult.success || !novelResult.novel) notFound()
+    const [[row], locs, facs] = await Promise.all([
+        db.select({ data: realMaps.data }).from(realMaps).where(eq(realMaps.novelId, id)).limit(1),
+        db.select({ id: locations.id, name: locations.name }).from(locations).where(eq(locations.novelId, id)).orderBy(asc(locations.name)),
+        db.select({ id: factions.id, name: factions.name, color: factions.color }).from(factions).where(eq(factions.novelId, id)).orderBy(asc(factions.orderIndex), asc(factions.name)),
+    ])
+    // ไฟล์แผนที่ฐานใช้ร่วมทุกโปรเจกต์ — เซ็น URL ชั่วคราวให้เบราว์เซอร์อ่านตรงจาก R2 (เซ็นในเครื่อง ไม่เรียกเครือข่าย)
+    const tileUrls = r2Enabled
+        ? Object.fromEntries(await Promise.all((Object.keys(REAL_REGIONS) as RegionKey[])
+            .map(async k => [k, await presign(REAL_REGIONS[k].file, "GET", TILE_URL_SECONDS)]))) as Record<RegionKey, string>
+        : null
+
+    return (
+        <div className="flex h-[calc(100vh-4rem)] flex-col">
+            <div className="border-b px-6 pt-4 pb-3">
+                <ProjectBreadcrumb novelId={id} novelTitle={novelResult.novel.title} items={[{ label: "แผนที่โลกจริง" }]} />
+                <div className="flex items-center gap-3">
+                    <h1 className="font-display text-lg font-semibold">แผนที่โลกจริง</h1>
+                    <Link href={`/dashboard/project/${id}/map?fantasy=1`} className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">แผนที่โลกแต่ง →</Link>
+                </div>
+            </div>
+            <RealMapView novelId={id} initial={sanitizeRealMap(row?.data)} tileUrls={tileUrls}
+                locations={locs} factions={facs} focus={focus ?? null} />
+        </div>
+    )
+}
