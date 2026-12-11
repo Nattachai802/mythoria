@@ -6,30 +6,46 @@ import type { CanvasTool, ToolContext } from "./types"
 
 const where = (ctx: ToolContext) => ctx.hoverName ? `"${ctx.hoverName}"` : ctx.adminLabel
 
-/** arg = id ฝ่ายที่ระบาย, null = ยางลบ */
+/** ชื่อของสิ่งที่ระบายอยู่ (ฝ่าย หรือหมวดของชั้นที่สร้างเอง) */
+const paintName = (ctx: ToolContext) => ctx.areaLayer
+    ? ctx.areaLayer.categories.find(c => c.id === ctx.arg)?.name
+    : ctx.factions.find(f => f.id === ctx.arg)?.name
+
+/** ระบายเขตตามมุมมองเขตที่เปิดอยู่ — arg = id ฝ่าย/หมวดที่ระบาย, null = ยางลบ */
 export const brushTool: CanvasTool = {
-    key: "brush", label: "ระบายเขตของฝ่าย", shortcut: "B", icon: Paintbrush,
-    hint: "คลิกจังหวัด/มณฑลเพื่อใส่หรือเอาออกจากฝ่าย",
+    key: "brush", label: "ระบายเขต", shortcut: "B", icon: Paintbrush,
+    hint: "คลิกจังหวัด/มณฑลเพื่อใส่หรือเอาออก",
     onActivate: ctx => {
-        ctx.setTab("factions")
-        if (!ctx.factions.length) { toast.info("ยังไม่มีฝ่ายในเรื่อง", { description: "สร้างฝ่ายได้ที่หน้าฝ่าย" }); return }
-        ctx.setTool("brush", ctx.activeKey === "brush" ? ctx.arg : ctx.factions[0].id)
+        ctx.setTab("areas")
+        // มุมมองการทูตเป็นผลจากเขตของฝ่าย ระบายตรงไม่ได้ → กลับไปมุมมองฝ่าย
+        const layer = ctx.areaView === "diplomacy" ? null : ctx.areaLayer
+        if (ctx.areaView === "diplomacy") ctx.setAreaView("factions")
+        const options = layer ? layer.categories : ctx.factions
+        if (!options.length) {
+            toast.info(layer ? `ชั้น "${layer.name}" ยังไม่มีหมวด` : "ยังไม่มีฝ่ายในเรื่อง", { description: layer ? "เพิ่มหมวดในแท็บเขตก่อน" : "สร้างฝ่ายได้ที่หน้าฝ่าย" })
+            return
+        }
+        const keep = ctx.activeKey === "brush" && (ctx.arg === null || options.some(o => o.id === ctx.arg))
+        ctx.setTool("brush", keep ? ctx.arg : options[0].id)
     },
     onMapMove: (ctx, e) => ctx.hoverArea(e),
     onMapClick: (ctx, e) => {
         const area = ctx.areaAt(e)
-        if (!area) return
-        const fid = ctx.arg
-        ctx.commit(d => {
-            const territories = { ...d.territories }
-            if (fid && territories[area.code] !== fid) territories[area.code] = fid
-            else delete territories[area.code]
-            return { ...d, territories }
-        })
+        if (!area || ctx.areaView === "diplomacy") return
+        const id = ctx.arg, layerId = ctx.areaLayer?.id
+        const toggle = (m: Record<string, string>) => {
+            const next = { ...m }
+            if (id && next[area.code] !== id) next[area.code] = id
+            else delete next[area.code]
+            return next
+        }
+        ctx.commit(d => layerId
+            ? { ...d, areaLayers: d.areaLayers.map(l => l.id === layerId ? { ...l, assign: toggle(l.assign) } : l) }
+            : { ...d, territories: toggle(d.territories) })
     },
     hintText: ctx => ctx.arg
-        ? `คลิก${where(ctx)}เพื่อใส่/เอาออกจาก "${ctx.factions.find(f => f.id === ctx.arg)?.name ?? ""}"`
-        : `คลิก${where(ctx)}เพื่อลบออกจากทุกฝ่าย`,
+        ? `คลิก${where(ctx)}เพื่อใส่/เอาออกจาก "${paintName(ctx) ?? ""}"`
+        : `คลิก${where(ctx)}เพื่อลบออก${ctx.areaLayer ? `จากชั้น "${ctx.areaLayer.name}"` : "จากทุกฝ่าย"}`,
 }
 
 export const renameAreaTool: CanvasTool = {

@@ -2,7 +2,7 @@
 import type { LucideIcon } from "lucide-react"
 import type { Map as MlMap, MapMouseEvent } from "maplibre-gl"
 import type { TerraDraw } from "terra-draw"
-import type { CanvasFeature, CanvasGeometry, RealMapData } from "@/lib/real-map"
+import type { AreaLayer, CanvasFeature, CanvasGeometry, RealMapData } from "@/lib/real-map"
 import type { Draft, Fac, Loc, PanelTab } from "../real-map-panel"
 
 export type TerraDrawModule = typeof import("terra-draw")
@@ -21,6 +21,10 @@ export interface ToolContext {
     places: Loc[]
     factions: Fac[]
     adminLabel: string // "จังหวัด" / "มณฑล"
+    /** มุมมองเขต: "factions" = ฝ่าย, "diplomacy" = การทูต (ระบายไม่ได้), อื่น ๆ = id ชั้นระบายที่สร้างเอง */
+    areaView: string
+    areaLayer: AreaLayer | null // ชั้นที่สร้างเองของมุมมองปัจจุบัน
+    setAreaView: (v: string) => void
     hoverName: string | null
     commit: (fn: (d: RealMapData) => RealMapData) => RealMapData | null
     sync: (d?: RealMapData | null) => void
