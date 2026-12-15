@@ -9,7 +9,8 @@
  *   (แล้วทำตาม prompt ที่ปรากฏ)
  */
 
-import { google } from "googleapis";
+import { OAuth2Client } from "google-auth-library";
+import { oauth2 as oauth2Api } from "@googleapis/oauth2";
 import { db } from "../db/drizzle";
 import { driveCredentials, user } from "../db/schema";
 import { eq } from "drizzle-orm";
@@ -18,7 +19,7 @@ import * as readline from "readline";
 const APP_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 const REDIRECT_URI = `${APP_URL}/api/google-drive/callback`;
 
-const oauth2Client = new google.auth.OAuth2(
+const oauth2Client = new OAuth2Client(
   process.env.GOOGLE_CLIENT_ID,
   process.env.GOOGLE_CLIENT_SECRET,
   REDIRECT_URI
@@ -129,7 +130,7 @@ async function main() {
 
     // 6. ดึง email ของ Google account
     oauth2Client.setCredentials(tokens);
-    const oauth2 = google.oauth2({ version: "v2", auth: oauth2Client });
+    const oauth2 = oauth2Api({ version: "v2", auth: oauth2Client });
     const { data: googleUser } = await oauth2.userinfo.get();
 
     console.log(`✅ ได้รับ token สำหรับ: ${googleUser.email}`);

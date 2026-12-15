@@ -64,3 +64,6 @@ backup/
 
 # HyperFrames video project (local only)
 /videos
+
+# สร้างตอน build (scripts/copy-maplibre-worker.mjs)
+/public/maplibre/

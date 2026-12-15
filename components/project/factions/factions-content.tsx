@@ -602,6 +602,12 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                                             {(form.name || "?").trim().charAt(0) || "?"}
                                         </span>
                                         <span className="font-display font-bold truncate">{form.name || "ฝ่ายไม่มีชื่อ"}</span>
+                                        {selectedId && (
+                                            <Link href={`/dashboard/project/${novelId}/map?focus=faction:${selectedId}`}
+                                                className="ml-auto mr-6 shrink-0 text-xs font-normal text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                                                ดูบนแผนที่
+                                            </Link>
+                                        )}
                                     </>
                                 )}
                             </DialogTitle>

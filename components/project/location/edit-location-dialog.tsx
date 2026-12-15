@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -218,8 +219,12 @@ export function EditLocationDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
+                <DialogHeader className="flex-row items-center gap-3 pr-8">
                     <DialogTitle>Edit Location</DialogTitle>
+                    <Link href={`/dashboard/project/${location.novelId}/map?focus=location:${location.id}`}
+                        className="ml-auto flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                        <MapPin className="size-3.5" /> ดูบนแผนที่
+                    </Link>
                 </DialogHeader>
 
                 <Form {...form}>

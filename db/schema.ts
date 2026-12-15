@@ -1138,17 +1138,38 @@ export const eras = pgTable("eras", {
   novelIdIdx: index("eras_novel_id_idx").on(table.novelId),
 }));
 
-// แผนที่โลก (Azgaar FMG ฝัง iframe ที่ /fmg) — 1 โปรเจกต์ 1 แผนที่, data = ไฟล์ .map แบบ gzip เข้ารหัส base64
+// แผนที่โลก (Azgaar FMG ฝัง iframe ที่ /fmg) — 1 โปรเจกต์ 1 แผนที่ ไฟล์ .map แบบ gzip
+// เก็บบน Cloudflare R2 (storageKey) เมื่อตั้ง env R2_* แล้ว ไม่งั้นเก็บ base64 ใน data แบบเดิม (เพดาน 4MB) — ดู lib/r2.ts
 export const worldMaps = pgTable("world_maps", {
   id: text("id").primaryKey().default(sql`gen_random_uuid()`),
   novelId: text("novel_id")
     .notNull()
     .references(() => novels.id, { onDelete: "cascade" }),
-  data: text("data").notNull(),
+  data: text("data"), // base64 — null เมื่อไฟล์อยู่บน R2
+  storageKey: text("storage_key"), // maps/{novelId}/{uuid}.map — รุ่นปัจจุบันบน R2
+  prevKey: text("prev_key"), // รุ่นก่อนหน้า 1 รุ่น (กันบันทึกพลาดทับ) — รุ่นที่เก่ากว่าถูกลบจาก R2
+  size: integer("size"), // ไบต์ของไฟล์ gzip
+  // ผูกสถานที่ ↔ เมือง และฝ่าย ↔ รัฐ บนแผนที่ — { locations: { [locationId]: { burg, name, x, y } }, factions: { [factionId]: { state, name, x, y } } }
+  // รูปร่าง/ตรรกะอยู่ที่ lib/map-links.ts · null = ยังไม่ผูกอะไร
+  links: jsonb("links"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
 }, (table) => ({
   novelIdUnique: uniqueIndex("world_maps_novel_id_unique").on(table.novelId),
+}));
+
+// แผนที่โลกจริง (MapLibre + PMTiles บน R2) — แยกจาก world_maps (FMG) ทั้งตาราง โปรเจกต์หนึ่งใช้ได้ทั้งสองแบบ
+// data = { region, pins, territories, areaNames, renames } — รูปร่าง/ตรรกะอยู่ที่ lib/real-map.ts
+export const realMaps = pgTable("real_maps", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
+  novelId: text("novel_id")
+    .notNull()
+    .references(() => novels.id, { onDelete: "cascade" }),
+  data: jsonb("data").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
+}, (table) => ({
+  novelIdUnique: uniqueIndex("real_maps_novel_id_unique").on(table.novelId),
 }));
 
 // Lore/History - ประวัติศาสตร์โลก

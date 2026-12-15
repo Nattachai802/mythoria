@@ -1,9 +1,11 @@
-import { google } from "googleapis";
+import { OAuth2Client } from "google-auth-library";
+import { drive as driveApi } from "@googleapis/drive";
+import { docs as docsApi } from "@googleapis/docs";
 import { htmlToGoogleDocsRequests } from "@/server/drive-converter";
 
 // เราจะให้เรียกใช้ function SetCredentials ก่อนใช้คำสั่งอื่นๆ เสมอ
 // เพื่อให้แน่ใจว่าได้ Token ที่อัปเดตใหม่ล่าสุดเสมอ
-export const oauth2Client = new google.auth.OAuth2(
+export const oauth2Client = new OAuth2Client(
   process.env.GOOGLE_CLIENT_ID,
   process.env.GOOGLE_CLIENT_SECRET
 );
@@ -19,7 +21,7 @@ export function setCredentials(accessToken: string, refreshToken?: string) {
 // DRIVE UTILS 
 // ==========================================
 
-const drive = google.drive({ version: "v3", auth: oauth2Client });
+const drive = driveApi({ version: "v3", auth: oauth2Client });
 
 export async function createDriveFolder(name: string, parentFolderId?: string) {
   const fileMetadata = {
@@ -40,7 +42,7 @@ export async function createDriveFolder(name: string, parentFolderId?: string) {
 // DOCS UTILS
 // ==========================================
 
-const docs = google.docs({ version: "v1", auth: oauth2Client });
+const docs = docsApi({ version: "v1", auth: oauth2Client });
 
 export async function createDoc(title: string, folderId: string) {
   // สร้าง Google Doc ในโฟลเดอร์ที่ระบุ

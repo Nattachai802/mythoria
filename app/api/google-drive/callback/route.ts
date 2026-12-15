@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { google } from "googleapis";
+import { OAuth2Client } from "google-auth-library";
+import { oauth2 as oauth2Api } from "@googleapis/oauth2";
 import { db } from "@/db/drizzle";
 import { driveCredentials } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -39,7 +40,7 @@ export async function GET(req: Request) {
       return NextResponse.redirect(`${settingsUrl}?drive_status=error&reason=invalid_state`);
     }
 
-    const oauth2Client = new google.auth.OAuth2(
+    const oauth2Client = new OAuth2Client(
       process.env.GOOGLE_CLIENT_ID,
       process.env.GOOGLE_CLIENT_SECRET,
       `${appUrl}/api/google-drive/callback`
@@ -54,7 +55,7 @@ export async function GET(req: Request) {
 
     // ดึง email ของ Google account ที่ user เลือก (เพื่อแสดงใน UI)
     oauth2Client.setCredentials(tokens);
-    const oauth2 = google.oauth2({ version: "v2", auth: oauth2Client });
+    const oauth2 = oauth2Api({ version: "v2", auth: oauth2Client });
     const { data: googleUser } = await oauth2.userinfo.get();
 
     // บันทึก/อัปเดต Token ใน DB — ผูกกับ userId ของแอป

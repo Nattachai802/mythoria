@@ -1,8 +1,9 @@
 "use server";
 
 import { db } from "@/db/drizzle";
-import { novels, chapters, notes } from "@/db/schema";
-import { eq, and, isNull, isNotNull, desc, lt } from "drizzle-orm";
+import { novels, chapters, notes, worldMaps } from "@/db/schema";
+import { eq, and, isNull, isNotNull, desc, lt, inArray } from "drizzle-orm";
+import { deleteKeys } from "@/lib/r2";
 import { revalidateTag } from "next/cache";
 import { CACHE_TAGS } from "@/lib/cache-config";
 import { requireNovelAccess, requireUser, authErrorMessage } from "@/lib/authz";
@@ -89,6 +90,9 @@ export const purgeFromTrash = async (kind: TrashEntry["kind"], id: string) => {
         await requireNovelAccess(novelId);
 
         const table = kind === "novel" ? novels : kind === "chapter" ? chapters : notes;
+        // แถวแผนที่หายตาม cascade แต่ไฟล์บน R2 ไม่ — ลบก่อน
+        if (kind === "novel") await purgeMapFiles(
+            await db.select({ id: novels.id }).from(novels).where(and(eq(novels.id, id), isNotNull(novels.deletedAt))));
         // ต้องอยู่ในถังขยะอยู่แล้วเท่านั้น — กัน bug ที่ไหนก็ตามเรียกฟังก์ชันนี้กับของที่ยังใช้งานอยู่
         await db.delete(table).where(and(eq(table.id, id), isNotNull(table.deletedAt)));
 
@@ -110,7 +114,16 @@ export const purgeFromTrash = async (kind: TrashEntry["kind"], id: string) => {
 export const purgeExpiredTrash = async () => {
     await requireUser(); // ไฟล์นี้เป็น "use server" — ทุก export คือ endpoint ที่ client เรียกได้
     const cutoff = new Date(Date.now() - TRASH_RETENTION_DAYS * 86400_000);
+    await purgeMapFiles(await db.select({ id: novels.id }).from(novels).where(and(isNotNull(novels.deletedAt), lt(novels.deletedAt, cutoff))));
     for (const table of [notes, chapters, novels]) {
         await db.delete(table).where(and(isNotNull(table.deletedAt), lt(table.deletedAt, cutoff)));
     }
 };
+
+// ไม่ export — ไฟล์ "use server" ทุก export เรียกจาก client ได้
+async function purgeMapFiles(rows: { id: string }[]) {
+    if (rows.length === 0) return;
+    const maps = await db.select({ storageKey: worldMaps.storageKey, prevKey: worldMaps.prevKey })
+        .from(worldMaps).where(inArray(worldMaps.novelId, rows.map(r => r.id)));
+    await deleteKeys(maps.flatMap(m => [m.storageKey, m.prevKey]));
+}

@@ -1,10 +1,10 @@
-import { google } from "googleapis";
+import { sheets as sheetsApi } from "@googleapis/sheets";
 import { db } from "./db/drizzle";
 import { novels, driveSettings, driveCredentials } from "./db/schema";
 import { eq } from "drizzle-orm";
 import { oauth2Client, setCredentials } from "./lib/google-drive";
 
-const sheets = google.sheets({ version: "v4", auth: oauth2Client });
+const sheets = sheetsApi({ version: "v4", auth: oauth2Client });
 
 async function main() {
   const novelId = "c54c3a84-ec7d-49cf-b087-374030a8c192";
