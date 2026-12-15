@@ -2,7 +2,7 @@
 
 import { db } from "@/db/drizzle";
 import { timelineEvents, sceneElementDetails, InsertTimelineEvent } from "@/db/schema"
-import { eq, and, asc, desc, lt, inArray, count } from "drizzle-orm"
+import { eq, and, asc, desc, lt, inArray, count, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { requireNovelAccess } from "@/lib/authz"
 import { PARTICIPANT_KEYS } from "@/lib/participant-types"
@@ -333,20 +333,38 @@ export async function getNovelBoardChapters(novelId: string) {
     }
 }
 
-export async function updateTimelineCanvas(id: string, canvasData: any) {
+/**
+ * baseCanvas = canvasData ที่ client เห็นล่าสุด (ตอนโหลด หรือที่เพิ่งเซฟสำเร็จ)
+ * ถ้าใน DB ไม่ตรงกับค่านี้ = มีแท็บ/เครื่องอื่นเซฟไปก่อน → ไม่เขียนทับ คืน conflict
+ * เทียบที่ canvas_data ตรง ๆ (ไม่ใช้ updatedAt เพราะ updateTimelineEvent ก็ bump ค่านั้นโดยไม่แตะ canvas)
+ * ไม่ส่ง baseCanvas = ข้ามการตรวจ (ใช้ตอนผู้ใช้เลือก "บันทึกทับ")
+ */
+export async function updateTimelineCanvas(id: string, canvasData: any, baseCanvas?: any[]) {
     try {
         const [owner] = await db.select({ novelId: timelineEvents.novelId }).from(timelineEvents).where(eq(timelineEvents.id, id)).limit(1);
         if (!owner) return { success: false, error: "Event not found" };
         await requireNovelAccess(owner.novelId);
 
-        await db
+        const guard = baseCanvas === undefined
+            ? eq(timelineEvents.id, id)
+            : and(
+                eq(timelineEvents.id, id),
+                // coalesce: ฉากใหม่ canvas_data เป็น NULL ซึ่ง client เห็นเป็น []
+                sql`coalesce(${timelineEvents.canvasData}, '[]'::jsonb) = ${JSON.stringify(baseCanvas)}::jsonb`,
+            );
+
+        const updated = await db
             .update(timelineEvents)
             .set({
                 canvasData,
                 updatedAt: new Date()
             })
-            .where(eq(timelineEvents.id, id));
+            .where(guard)
+            .returning({ id: timelineEvents.id });
 
+        if (updated.length === 0) {
+            return { success: false, conflict: true, error: "ฉากนี้ถูกแก้จากที่อื่นไปแล้ว" };
+        }
         return { success: true };
     } catch (error) {
         console.error("Error updating canvas:", error);

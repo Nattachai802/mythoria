@@ -32,7 +32,7 @@ import { SceneElementDetails } from "@/db/schema";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MoreHorizontal, ChevronDown, ArrowUp, ArrowDown, Eye, Lock, LockOpen, Plus, Link2, X, Check, Download, List, Navigation, StickyNote, GitBranchPlus, Lightbulb, Loader2, Sprout, LayoutGrid, Rows3, Repeat, Target, FileText, Sparkles, Activity } from "lucide-react";
+import { MoreHorizontal, ChevronDown, ArrowUp, ArrowDown, Eye, Lock, LockOpen, Plus, Link2, X, Check, Download, List, Navigation, StickyNote, GitBranchPlus, Lightbulb, Loader2, Sprout, LayoutGrid, Rows3, Repeat, Target, FileText, Sparkles, Activity, Undo2, Redo2 } from "lucide-react";
 import { CreateIdeaDialog } from "@/components/project/idea/create-idea-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -665,7 +665,7 @@ function LaneLabel({ lane, laneIndex, laneCount, color, stats, collapsed, locked
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onSelect={() => onToggleSolo(lane.id)}>
                             <Eye className="w-3.5 h-3.5 mr-2" />
-                            {isSolo ? "เลิกเน้นเลนนี้" : "เน้นเลนนี้เลน"}
+                            {isSolo ? "เลิกเน้นเลนนี้" : "เน้นเฉพาะเลนนี้"}
                         </DropdownMenuItem>
                         <DropdownMenuItem disabled={laneIndex === 0} onSelect={() => onMove(lane.id, -1)}>
                             <ArrowUp className="w-3.5 h-3.5 mr-2" />ย้ายขึ้น
@@ -690,8 +690,8 @@ function LaneLabel({ lane, laneIndex, laneCount, color, stats, collapsed, locked
                     <button
                         onClick={() => onToggleSolo(lane.id)}
                         aria-pressed={isSolo}
-                        title={isSolo ? "เลิกเน้นเลนนี้" : "เน้นเลนนี้เลน (Solo)"}
-                        aria-label="เน้นเลนนี้เลน"
+                        title={isSolo ? "เลิกเน้นเลนนี้" : "เน้นเฉพาะเลนนี้ (เลนอื่นจางลง)"}
+                        aria-label="เน้นเฉพาะเลนนี้"
                         className={cn("h-5 w-5 rounded text-[11px] font-medium transition-colors", isSolo ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground hover:bg-muted")}
                     >S</button>
                     <button
@@ -1438,6 +1438,11 @@ export function PlaygroundBoard({
         setItems(newItems);
         setKeptNodes(newKept);
         isFirstMount.current = true;
+        syncedBase.current = Array.isArray(initialItems) ? initialItems : [];
+        saveSeq.current++; // ยกเลิกรอบเซฟ/retry ของฉากก่อนหน้า
+        setSaveFailed(false);
+        setSaveConflict(false);
+        forceOverwrite.current = false;
     }, [eventId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Fetch element details on mount
@@ -1616,27 +1621,125 @@ export function PlaygroundBoard({
     }, []);
 
     // Auto-save (items + lanes)
+    // syncedBase = canvas ที่ DB ถืออยู่ตามที่เรารู้ (ตอนโหลด / ที่เพิ่งเซฟสำเร็จ) — server ใช้เทียบกันเซฟทับข้ามแท็บ
+    const syncedBase = useRef<any[]>(Array.isArray(initialItems) ? initialItems : []);
+    const saveSeq = useRef(0);
+    const [saveFailed, setSaveFailed] = useState(false);   // ลองครบแล้วยังไม่ผ่าน — โชว์ค้างจนกว่าจะเซฟได้
+    const [saveConflict, setSaveConflict] = useState(false); // DB ถูกแก้จากที่อื่น — หยุดเซฟจนกว่าผู้ใช้เลือก
+    const [retryTick, setRetryTick] = useState(0);
+    const forceOverwrite = useRef(false);
     useEffect(() => {
         if (isFirstMount.current) {
             isFirstMount.current = false;
             return;
         }
         savePending.current = true;
+        if (saveConflict) return;
+        const seq = ++saveSeq.current;
+        const RETRY_DELAYS = [2000, 5000, 15000]; // ponytail: ลองซ้ำ 3 ครั้ง แล้วค้างสถานะ "ยังไม่ได้บันทึก" ให้กดลองใหม่เอง
         const timeoutId = setTimeout(async () => {
-            setIsSaving(true);
             const laneNodes = lanes_.map(l => ({ id: l.id, type: 'lane', name: l.name, orderIndex: l.orderIndex, color: l.color, kind: l.kind, characterId: l.characterId ?? null }));
             const chapterNodes = chapters.map(c => ({ id: c.id, type: 'chapter', name: c.name, startBeat: c.startBeat, endBeat: c.endBeat }));
-            const result = await updateTimelineCanvas(eventId, [...items, ...laneNodes, ...chapterNodes, ...keptNodes]);
-            if (result.success) {
-                setLastSaved(new Date());
-                savePending.current = false; // ยิงพลาดยังถือว่าค้าง — ให้เตือนตอนปิดแท็บต่อไป
-            } else {
-                toast.error("บันทึกอัตโนมัติไม่สำเร็จ — ลองแก้อะไรสักอย่างเพื่อบันทึกใหม่");
+            const payload = [...items, ...laneNodes, ...chapterNodes, ...keptNodes];
+            setIsSaving(true);
+            for (let attempt = 0; attempt <= RETRY_DELAYS.length; attempt++) {
+                const result = await updateTimelineCanvas(eventId, payload, forceOverwrite.current ? undefined : syncedBase.current);
+                if (seq !== saveSeq.current) return; // มีการแก้ใหม่แล้ว effect รอบใหม่จะเซฟของใหม่เอง
+                if (result.success) {
+                    syncedBase.current = payload;
+                    forceOverwrite.current = false;
+                    setLastSaved(new Date());
+                    setSaveFailed(false);
+                    savePending.current = false;
+                    setIsSaving(false);
+                    return;
+                }
+                if ((result as any).conflict) {
+                    setSaveConflict(true);
+                    setIsSaving(false);
+                    return;
+                }
+                if (attempt < RETRY_DELAYS.length) {
+                    await new Promise(r => setTimeout(r, RETRY_DELAYS[attempt]));
+                    if (seq !== saveSeq.current) return;
+                }
             }
+            // ยิงพลาดยังถือว่าค้าง — savePending คงไว้ให้เตือนตอนปิดแท็บ
+            setSaveFailed(true);
             setIsSaving(false);
         }, 2000);
         return () => clearTimeout(timeoutId);
-    }, [items, lanes_, chapters, keptNodes, eventId]);
+    }, [items, lanes_, chapters, keptNodes, eventId, retryTick, saveConflict]);
+
+    // Undo/Redo ทั้งกระดาน (การ์ด เลน ตอน) — เก็บ snapshot เมื่อการแก้ "นิ่ง" 600ms (ลากหนึ่งครั้ง = หนึ่งก้าว)
+    // snapshot ถือ reference ของ state (ไม่คัดลอก) — state ของกระดานเป็น immutable อยู่แล้ว · ไม่ข้ามฉาก ไม่ย้อนข้อมูลนอก canvas
+    type BoardSnap = { items: any[]; lanes: Lane[]; chapters: Chapter[]; keptNodes: any[] };
+    const history = useRef<{ undo: BoardSnap[]; redo: BoardSnap[]; committed: BoardSnap | null }>({ undo: [], redo: [], committed: null });
+    const [historyTick, setHistoryTick] = useState(0); // บังคับ re-render ให้ปุ่มเปิด/ปิดตามจริง
+    useEffect(() => {
+        const cur: BoardSnap = { items, lanes: lanes_, chapters, keptNodes };
+        const h = history.current;
+        if (!h.committed) { h.committed = cur; return; }
+        const same = (a: BoardSnap, b: BoardSnap) => a.items === b.items && a.lanes === b.lanes && a.chapters === b.chapters && a.keptNodes === b.keptNodes;
+        if (same(h.committed, cur)) return;
+        const t = setTimeout(() => {
+            const base = history.current.committed;
+            if (!base || same(base, cur)) return;
+            history.current.undo.push(base);
+            if (history.current.undo.length > 50) history.current.undo.shift(); // ponytail: 50 ก้าวพอ ไม่ต้องเก็บไม่จำกัด
+            history.current.redo = [];
+            history.current.committed = cur;
+            setHistoryTick(n => n + 1);
+        }, 600);
+        return () => clearTimeout(t);
+    }, [items, lanes_, chapters, keptNodes]);
+    const historyEventId = useRef(eventId);
+    useEffect(() => {
+        if (historyEventId.current === eventId) return; // ตอน mount ครั้งแรกไม่รีเซ็ต ไม่งั้นการแก้ครั้งแรกจะไม่มีจุดย้อนกลับ
+        historyEventId.current = eventId;
+        history.current = { undo: [], redo: [], committed: null };
+        setHistoryTick(n => n + 1);
+    }, [eventId]);
+
+    const applySnap = useCallback((target: BoardSnap, from: BoardSnap) => {
+        history.current.committed = target;
+        setItems(target.items); setLanes(target.lanes); setChapters(target.chapters); setKeptNodes(target.keptNodes);
+        // การ์ดไอเดียที่หายไป/กลับมา ต้องสลับสถานะ "ใช้แล้ว" ของไอเดียใน DB ให้ตรงกับกระดาน (handleRemoveItem ตั้ง isUsed=false ตอนลบ)
+        const refs = (list: any[]) => new Set(list.filter(i => i.type === 'idea' && i.referenceId).map(i => i.referenceId as string));
+        const before = refs(from.items), after = refs(target.items);
+        after.forEach(r => { if (!before.has(r)) updateIdea(r, { isUsed: true }); });
+        before.forEach(r => { if (!after.has(r)) updateIdea(r, { isUsed: false }); });
+        setHistoryTick(n => n + 1);
+    }, []);
+    const canUndo = history.current.undo.length > 0 && historyTick >= 0;
+    const canRedo = history.current.redo.length > 0 && historyTick >= 0;
+    const handleUndo = useCallback(() => {
+        const h = history.current;
+        const prev = h.undo.pop();
+        if (!prev || !h.committed) return;
+        h.redo.push(h.committed);
+        applySnap(prev, h.committed);
+    }, [applySnap]);
+    const handleRedo = useCallback(() => {
+        const h = history.current;
+        const next = h.redo.pop();
+        if (!next || !h.committed) return;
+        h.undo.push(h.committed);
+        applySnap(next, h.committed);
+    }, [applySnap]);
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (!(e.ctrlKey || e.metaKey)) return;
+            const el = e.target as HTMLElement | null;
+            // ช่องพิมพ์/ตัวแก้ข้อความมี undo ของตัวเอง — ไม่แย่ง
+            if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+            const k = e.key.toLowerCase();
+            if (k === 'z' && !e.shiftKey) { e.preventDefault(); handleUndo(); }
+            else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); handleRedo(); }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [handleUndo, handleRedo]);
 
     // Linking Handlers
     const linkingStartCount = useRef(0);
@@ -1745,6 +1848,14 @@ export function PlaygroundBoard({
         setLinkingSourceId(null);
         toast.info("ยกเลิกการเชื่อม");
     };
+
+    // Esc = ออกจากโหมดเชื่อมเส้น (เส้นที่ลากไปแล้วคงอยู่ จึงใช้พฤติกรรมเดียวกับ "เสร็จ")
+    useEffect(() => {
+        if (!linkingSourceId) return;
+        const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') handleFinishLinking(); };
+        window.addEventListener('keydown', onEsc);
+        return () => window.removeEventListener('keydown', onEsc);
+    }); // ponytail: ไม่ใส่ deps — handler ปิดทับ items ล่าสุดเสมอ ผูกเฉพาะตอนอยู่ในโหมดนี้
 
     // ลบเส้น = ลบเส้น + ถอนผู้เข้าร่วมที่เส้นนี้ส่งต่อไปให้ปลายทาง (เฉพาะที่มี copiedVia ของเก่าก่อนมี marker ไม่แตะ)
     const handleUnlink = (sourceId: string, targetId: string) => {
@@ -1924,7 +2035,7 @@ export function PlaygroundBoard({
             [next[i], next[j]] = [next[j], next[i]];
             return next.map((l, idx) => ({ ...l, orderIndex: idx }));
         });
-        toast.info('เลขการ์ด #LBBN เปลี่ยนตามลำดับเลน');
+        toast.info('เลขที่การ์ดเปลี่ยนตามลำดับเลนใหม่');
     };
     const toggleLaneCollapse = (laneId: string) => setCollapsedLanes(prev => {
         const next = new Set(prev);
@@ -2096,7 +2207,7 @@ export function PlaygroundBoard({
             links: [],
         };
         setItems(prev => [...prev, newNote]);
-        toast.success("เพิ่ม Sticky Note แล้ว");
+        toast.success("เพิ่มโน้ตแปะแล้ว");
     }, [lanes_, beatCount]);
 
     const handleExport = () => {
@@ -2155,7 +2266,7 @@ export function PlaygroundBoard({
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        toast.success('Export Playground สำเร็จ!');
+        toast.success('ส่งออกไฟล์สำรองของฉากแล้ว');
     };
 
     // Export Markdown — ใช้ lib/story-format.ts (ย้าย logic ออกไปแล้ว)
@@ -2187,7 +2298,7 @@ export function PlaygroundBoard({
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        toast.success("Export Markdown สำเร็จ!");
+        toast.success("ส่งออกเป็น Markdown แล้ว");
     };
 
     // anchor เส้นที่ขอบการ์ด (ฝั่งที่หันเข้าหากัน) — เส้นวิ่งใน gutter ระหว่างช่อง ไม่พาดหน้าการ์ด
@@ -2708,6 +2819,18 @@ export function PlaygroundBoard({
             <div className="flex h-full">
                 {/* Storyboard grid area */}
                 <div className="flex-1 min-w-0 relative bg-muted/30 min-h-[400px] flex flex-col">
+                    {saveConflict && (
+                        <div role="alert" className="absolute top-2 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-lg border border-destructive/40 bg-background px-4 py-2 text-sm shadow-lg">
+                            <span>ฉากนี้ถูกแก้จากแท็บหรือเครื่องอื่นไปแล้ว — ยังไม่ได้บันทึกอะไรทับ</span>
+                            <Button size="sm" variant="outline" className="h-7" onClick={() => window.location.reload()}>โหลดของใหม่</Button>
+                            <Button size="sm" variant="ghost" className="h-7 text-destructive" onClick={() => { forceOverwrite.current = true; setSaveConflict(false); }}>บันทึกทับด้วยของฉัน</Button>
+                        </div>
+                    )}
+                    {!linkingSourceId && !items.some(i => i.type !== 'sticky-note') && (
+                        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none rounded-lg border bg-background/95 px-4 py-2 text-xs text-muted-foreground shadow-md">
+                            กระดานยังว่าง — กด <span className="font-medium text-foreground">+ ไอเดียใหม่</span> ด้านบน หรือกดช่องในเลนเพื่อวางการ์ดแรก · คลิกหัวจังหวะเพื่อดูสรุปทั้งจังหวะ · Ctrl+Z ย้อนกลับได้
+                        </div>
+                    )}
                     {/* Linking Mode Banner */}
                     {linkingSourceId && (
                         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
@@ -2716,7 +2839,7 @@ export function PlaygroundBoard({
                                 <div className="flex flex-col">
                                     <span className="text-sm font-medium">โหมดเชื่อมเส้น</span>
                                     <span className="text-xs opacity-90">
-                                        คลิกการ์ดที่จะเชื่อม ({items.find(i => i.id === linkingSourceId)?.links?.length || 0} เส้นแล้ว)
+                                        คลิกการ์ดที่จะเชื่อม ({items.find(i => i.id === linkingSourceId)?.links?.length || 0} เส้นแล้ว) · กด Esc เพื่อออก
                                     </span>
                                 </div>
                                 <div className="flex gap-1 ml-2">
@@ -2756,14 +2879,14 @@ export function PlaygroundBoard({
                                             return (
                                                 <div key={type} className="mb-2 last:mb-0">
                                                     <div className="px-2 py-1 text-[10px] font-bold uppercase text-muted-foreground bg-muted/20 rounded-sm mb-0.5">
-                                                        {type === 'sticky-note' ? 'Notes' : type + 's'}
+                                                        {({ idea: 'ไอเดีย', character: 'ตัวละคร', faction: 'ฝ่าย', location: 'สถานที่', 'sticky-note': 'โน้ตแปะ' } as Record<string, string>)[type] ?? type}
                                                     </div>
                                                     {typeItems.map(item => (
                                                         <button key={item.id} onClick={() => handleCenterOnItem(item.id)}
                                                             className="w-full text-left px-2 py-1.5 hover:bg-muted rounded text-xs flex items-center gap-2 transition-colors group">
                                                             <div className={`w-2 h-2 rounded-full shrink-0 ${type === 'character' ? 'bg-blue-400' : type === 'location' ? 'bg-green-400' : type === 'idea' ? 'bg-yellow-400' : 'bg-purple-400'}`} />
                                                             <span className="truncate group-hover:text-primary transition-colors">
-                                                                {item.title || (type === 'sticky-note' ? (item.content?.slice(0, 15) || 'Empty Note') : 'Untitled')}
+                                                                {item.title || (type === 'sticky-note' ? (item.content?.slice(0, 15) || 'โน้ตเปล่า') : 'ไม่มีชื่อ')}
                                                             </span>
                                                         </button>
                                                     ))}
@@ -2858,9 +2981,25 @@ export function PlaygroundBoard({
                             </div>
                         )}
 
+                        <div className="flex items-center">
+                            <Button size="icon" variant="ghost" className="h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11" disabled={!canUndo} onClick={handleUndo} aria-label="ย้อนกลับ" title="ย้อนกลับ (Ctrl+Z)">
+                                <Undo2 className="w-4 h-4" />
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11" disabled={!canRedo} onClick={handleRedo} aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl+Shift+Z)">
+                                <Redo2 className="w-4 h-4" />
+                            </Button>
+                        </div>
+
                         {/* สถานะบันทึก — autosave debounce 2 วิ ทำงานอยู่แล้ว ไม่มีปุ่ม Save */}
                         <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-                            {isSaving ? "กำลังบันทึก…" : lastSaved ? "บันทึกแล้ว" : ""}
+                            {saveConflict ? null : saveFailed ? (
+                                <span className="inline-flex items-center gap-1.5 text-destructive">
+                                    ยังไม่ได้บันทึก
+                                    <button type="button" className="underline underline-offset-2 hover:no-underline" onClick={() => { setSaveFailed(false); setRetryTick(t => t + 1); }}>
+                                        ลองใหม่
+                                    </button>
+                                </span>
+                            ) : isSaving ? "กำลังบันทึก…" : lastSaved ? "บันทึกแล้ว" : ""}
                         </span>
 
                         <CreateIdeaDialog
@@ -2929,8 +3068,8 @@ export function PlaygroundBoard({
 
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button size="icon" variant="ghost" className="h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11" aria-label="เครื่องมืออื่น" title="เครื่องมืออื่น">
-                                    <MoreHorizontal className="w-4 h-4" />
+                                <Button size="sm" variant="ghost" className="h-8 gap-1.5 text-xs pointer-coarse:h-11" aria-label="เครื่องมืออื่น" title="สารบัญการ์ด · โน้ตแปะ · เรียงจังหวะ · ส่งออก">
+                                    <MoreHorizontal className="w-4 h-4" />เพิ่มเติม
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="min-w-52">
@@ -2946,10 +3085,10 @@ export function PlaygroundBoard({
                                 <DropdownMenuSeparator />
                                 <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">ส่งออก</DropdownMenuLabel>
                                 <DropdownMenuItem onClick={handleExport}>
-                                    <Download className="w-4 h-4" />JSON (backup / re-import)
+                                    <Download className="w-4 h-4" />ไฟล์สำรอง (JSON · นำกลับเข้ามาได้)
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={handleExportMarkdown}>
-                                    <FileText className="w-4 h-4" />Markdown (อ่านง่าย / ส่งให้ AI)
+                                    <FileText className="w-4 h-4" />Markdown (อ่านง่าย · ส่งให้ AI)
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -3076,7 +3215,7 @@ export function PlaygroundBoard({
                                         role={beatIndex !== beatCount ? "button" : undefined}
                                         tabIndex={beatIndex !== beatCount ? 0 : undefined}
                                         aria-pressed={beatIndex !== beatCount ? playBeat === beatIndex : undefined}
-                                        title={beatIndex !== beatCount ? "คลิกเพื่อวางหัวอ่านที่จังหวะนี้" : undefined}
+                                        title={beatIndex !== beatCount ? "คลิกเพื่อดูว่าจังหวะนี้มีการ์ดอะไรบ้าง (หัวอ่าน)" : undefined}
                                         className={cn(
                                             "sticky top-0 z-20 bg-background border-r border-b border-border/60 flex items-center justify-center gap-1.5",
                                             beatIndex !== beatCount && "cursor-pointer hover:bg-muted/40 transition-colors",
