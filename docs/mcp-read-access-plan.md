@@ -27,7 +27,11 @@
 - [ ] **D2** เก็บ `mcp_usage_log` กี่วัน และลบด้วยวิธีไหน (เสนอ: 90 วัน) — ถ้าจะใช้คิดเงิน อาจต้องเก็บยอดรวมรายเดือนแยกไว้นานกว่านั้น
 - [ ] **D3** วันหมดอายุ key ให้เลือก 30 / 90 / ไม่หมดอายุ (เสนอ: ค่าเริ่มต้น 90)
 - [ ] **D4** ไลบรารี MCP: `mcp-handler` (ห่อ SDK ให้ Next.js) vs `@modelcontextprotocol/sdk` ตรง — ต้อง `npm install` (เสนอ: `mcp-handler`)
-- [ ] **D5** ตรวจเอกสาร claude.ai ล่าสุดว่า Custom Connector รองรับ auth แบบไหน (ยังไม่ได้ตรวจ)
+- [x] **D5** ตรวจแล้ว 2026-12-17: Custom Connector รองรับ OAuth / header คงที่ (ใส่ `Authorization: Bearer myth_...` ได้) / ไม่มี auth — ใช้ได้ทุกแผน (Free จำกัด 1 ตัว) → Phase 1–3 ใช้ API key อย่างเดียวได้ ไม่ต้องรอ OAuth
+  - ข้อจำกัด: เปิด OAuth แล้วตั้ง header `Authorization` เองไม่ได้ / endpoint ต้อง**ไม่โฆษณา OAuth metadata** ระหว่างใช้ key (Claude Code จะเมินกับ header แล้วไปใช้ OAuth แทน)
+  - Claude Code: `--header` บางเวอร์ชันไม่ส่ง header → ใช้ `claude mcp add-json` หรือ `.mcp.json` แทน
+  - ยังไม่ยืนยัน: claude.ai เว็บ/มือถือเรียก endpoint ของเราได้จริงไหม — ทดสอบตอน T3.1
+  - Phase 4 (ถ้าทำ): better-auth ที่ติดตั้งแล้วมี plugin `mcp` / `oidc-provider` — ยังไม่ได้อ่านซอร์สว่าผูก scope/novel ได้ไหม
 - [ ] **D6** ข้อความยินยอม — ร่างไว้ในหัวข้อ "3 Popup" ด้านล่าง ผู้ใช้แก้/อนุมัติเอง
 - [ ] **D7** Cooldown: key ใหม่ใช้ได้หลัง 10–30 นาที (เสนอ: ไม่ใส่ — 3 popup ยุ่งยากพอแล้ว)
 - [ ] **D8** โควตาเริ่มต้นและ `costUnits` ต่อ tool (เสนอ: ช่วงแรกไม่จำกัด แค่นับไว้ก่อน)

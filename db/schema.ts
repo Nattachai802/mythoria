@@ -108,6 +108,8 @@ export const novels = pgTable("novels", {
   dailyTargetWordCount: integer("daily_target_word_count").default(1000), // เป้าหมายคำ/วัน (โหมด static)
   lastSyncedAt: timestamp("last_synced_at"),                // ซิงค์ฐานข้อมูล AI ล่าสุด (cross-device)
   deletedAt: timestamp("deleted_at"),                       // ถังขยะ: null = ปกติ, มีค่า = ลบแล้ว รอกู้คืนได้ 7 วัน
+  // MCP: อนุญาตให้ AI ภายนอกอ่านข้อมูลพล็อตของ novel นี้ — ปิดเป็นค่าเริ่มต้น (opt-in ราย novel)
+  externalReadEnabled: boolean("external_read_enabled").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
@@ -2371,6 +2373,40 @@ export const aiUsageLog = pgTable("ai_usage_log", {
 }, (table) => ({
   userDayIdx: index("ai_usage_user_day_idx").on(table.userId, table.createdAt),
   featureIdx: index("ai_usage_feature_idx").on(table.feature, table.createdAt),
+}));
+
+/** API key ของ MCP (lib/api-key.ts) — เก็บแค่ id + hash ตัวจริงแสดงครั้งเดียวตอนสร้าง
+ *  id = 8 ตัวแรกในรูป myth_<id>_<secret> ใช้หาแถวก่อนเทียบ hash */
+export const apiKeys = pgTable("api_keys", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  keyHash: text("key_hash").notNull(),
+  novelIds: jsonb("novel_ids").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  scopes: jsonb("scopes").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  expiresAt: timestamp("expires_at"), // null = ไม่หมดอายุ
+  revokedAt: timestamp("revoked_at"), // มีค่า = ถอนแล้ว ใช้ไม่ได้ทันที
+  lastUsedAt: timestamp("last_used_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  userIdx: index("api_keys_user_idx").on(table.userId),
+}));
+
+/** ประวัติการเข้าถึงผ่าน MCP + มิเตอร์ — จงใจไม่เก็บเนื้อหาที่ส่งออก (เก็บแค่ว่าอ่านอะไร ไม่ใช่อ่านได้อะไร) */
+export const mcpUsageLog = pgTable("mcp_usage_log", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
+  keyId: text("key_id").references(() => apiKeys.id, { onDelete: "set null" }),
+  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+  tool: text("tool").notNull(), // key ใน McpTool.key
+  novelId: text("novel_id").references(() => novels.id, { onDelete: "set null" }),
+  costUnits: integer("cost_units").notNull().default(0),
+  ok: boolean("ok").notNull(),
+  blockReason: text("block_reason"), // scope | disabled | bad_args | novel | tool_error — null = ผ่าน
+  latencyMs: integer("latency_ms"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  userDayIdx: index("mcp_usage_user_day_idx").on(table.userId, table.createdAt),
+  keyIdx: index("mcp_usage_key_idx").on(table.keyId, table.createdAt),
 }));
 
 /** heartbeat ต่อ (ผู้ใช้, ฟีเจอร์) — "กำลังทำงานอยู่ไหม" ไม่ใช่ log ประวัติ (นั่นคือ ai_usage_log)
