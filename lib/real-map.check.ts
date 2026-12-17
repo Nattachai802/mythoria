@@ -1,6 +1,6 @@
 // node --experimental-strip-types lib/real-map.check.ts
 import assert from "node:assert/strict"
-import { NO_OWNER, effectiveTerritories, emptyRealMap, inEra, paintTerritory, inRegion, labelExpression, relationsOf, sanitizeRealMap, simplify, territoriesByFaction, type LngLat } from "./real-map.ts"
+import { NO_OWNER, eraRank, happensIn, startedBy, effectiveTerritories, emptyRealMap, inEra, paintTerritory, inRegion, labelExpression, relationsOf, sanitizeRealMap, simplify, territoriesByFaction, type LngLat } from "./real-map.ts"
 
 assert.equal(sanitizeRealMap(null), null)
 assert.equal(sanitizeRealMap({ region: "mars" }), null)
@@ -113,4 +113,18 @@ console.log("real-map: ok")
     assert.deepEqual(paintTerritory(base, null, "A", "f1").territories, {})
     const clean = sanitizeRealMap(JSON.parse(JSON.stringify(e1)))
     assert.deepEqual(clean?.eraTerritories, { era1: { A: "f2" } })
+}
+
+// ยุคของสถานที่/ฉาก/ตำนาน
+{
+    const rank = eraRank([{ id: "e0" }, { id: "e1" }, { id: "e2" }])
+    assert.equal(startedBy("e1", null, rank), true)      // ไม่เลือกยุค = เห็นทุกอย่าง
+    assert.equal(startedBy(null, "e0", rank), true)      // ไม่ระบุยุคเริ่ม = มีมาตั้งแต่ต้น
+    assert.equal(startedBy("e1", "e0", rank), false)     // ยังไม่เกิดในยุคก่อตั้ง
+    assert.equal(startedBy("e1", "e1", rank), true)
+    assert.equal(startedBy("e1", "e2", rank), true)      // เกิดแล้วอยู่ต่อ
+    assert.equal(startedBy("gone", "e0", rank), true)    // ยุคถูกลบ = ไม่ซ่อน
+    assert.equal(happensIn("e1", "e1"), true)
+    assert.equal(happensIn("e1", "e2"), false)
+    assert.equal(happensIn(null, "e2"), true)
 }

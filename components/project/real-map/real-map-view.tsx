@@ -9,7 +9,7 @@ import { Download, Globe2, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
-    BASEMAPS, REAL_REGIONS, RELATION_META, effectiveTerritories, emptyRealMap, inEra, labelExpression, relationsOf, sanitizeRealMap,
+    BASEMAPS, REAL_REGIONS, eraRank, happensIn, startedBy, RELATION_META, effectiveTerritories, emptyRealMap, inEra, labelExpression, relationsOf, sanitizeRealMap,
     type Basemap, type CanvasFeature, type FeatureKind, type LngLat, type RealMapData, type RegionKey,
 } from "@/lib/real-map"
 import { saveRealMap } from "@/server/real-maps"
@@ -18,6 +18,8 @@ import { CanvasToolbar } from "./canvas-toolbar"
 import { createDraw, geometryOf, toDraw } from "./draw"
 import { TOOLS, toolByKey, type ToolContext } from "./tools"
 import { AreasTab } from "./areas-tab"
+import { PlaceEditor } from "./place-editor"
+import { PlaceTree } from "./place-tree"
 import { RealMapPanel, type Draft, type Fac, type Loc, type PanelTab, type StoryRefs } from "./real-map-panel"
 
 type Props = {
@@ -44,7 +46,8 @@ const LABEL_LAYER = "canvas-label-point" // ชั้นป้ายชื่อ
 
 // แผนที่โลกจริงแบบกระดานวาด — แผนที่ฐาน OSM (PMTiles บน R2) อ่านอย่างเดียว + ชั้นของนักเขียน
 // ข้อมูลของนักเขียนบันทึกอัตโนมัติลง real_maps (server/real-maps.ts) หลังแก้ 0.8 วิ
-export function RealMapView({ novelId, initial, tileUrls, locations, factions, focus, relations, story }: Props) {
+export function RealMapView({ novelId, initial, tileUrls, locations, factions, focus, relations, story: storyInit }: Props) {
+    const [story, setStory] = useState(storyInit)
     const [data, setData] = useState<RealMapData | null>(initial)
     const [places, setPlaces] = useState(locations)
     const [active, setActive] = useState<Active>({ key: "select" })
@@ -53,7 +56,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
     const [ready, setReady] = useState(false)
     const [selectedId, setSelectedId] = useState<string | null>(null)
     const [hidden, setHidden] = useState<Set<FeatureKind>>(new Set())
-    const [tab, setTab] = useState<PanelTab>("places")
+    const [tab, setTab] = useState<PanelTab>("areas")
     const [hoverName, setHoverName] = useState<string | null>(null)
     const [adminNames, setAdminNames] = useState<Map<string, string>>(new Map())
     const [areaViewRaw, setAreaViewRaw] = useState("factions") // "factions" | "diplomacy" | id ชั้นระบาย
@@ -69,6 +72,11 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
     const [era, setEra] = useState<string | null>(null) // ยุคที่ดูอยู่ (เฉพาะหน้าจอ) — null = ทุกยุค
     const eraRef = useRef(era)
     eraRef.current = era
+    const rank = eraRank(story.eras)
+    // ณ ยุคที่ดูอยู่ หมุดสถานที่ที่ยังไม่เกิดต้องไม่โชว์ (ชิ้นอื่นกรองด้วย eraId ของมันเอง)
+    const live = useRef<(f: CanvasFeature) => boolean>(() => true)
+    live.current = (f: CanvasFeature) => inEra(f, era) && (f.kind !== "place" || startedBy(places.find(x => x.id === f.locationId)?.fromEraId, era, rank))
+    const [showStory, setShowStory] = useState(false) // ชั้นเรื่อง: จำนวนฉาก/ตำนานของสถานที่ ณ ยุคที่ดูอยู่
     const [showLinks, setShowLinks] = useState(true) // เส้นเชื่อมสถานที่จาก location_connections
     const past = useRef<RealMapData[]>([])
     const future = useRef<RealMapData[]>([])
@@ -134,7 +142,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         const td = draw.current
         if (!td || !d) return
         td.clear()
-        td.addFeatures(d.features.filter(f => !hiddenRef.current.has(f.kind) && inEra(f, eraRef.current)).map(f => toDraw(withColor(f))))
+        td.addFeatures(d.features.filter(f => !hiddenRef.current.has(f.kind) && live.current(f)).map(f => toDraw(withColor(f))))
     }
 
     function select(f: CanvasFeature) {
@@ -175,7 +183,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         if (!ready) return
         setSelectedId(null)
         sync()
-    }, [era, ready]) // eslint-disable-line react-hooks/exhaustive-deps
+    }, [era, ready, places]) // eslint-disable-line react-hooks/exhaustive-deps
 
     function exportPng() {
         const m = map.current
@@ -324,8 +332,14 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         const m = map.current
         if (!ready || !m || !data) return
         const capital = new Set(story.capitals.map(c => c.locationId))
-        const placeName = new Map(places.map(p => [p.id, capital.has(p.id) ? `★ ${p.name}` : p.name])) // ★ = เมืองหลวงของฝ่ายใดฝ่ายหนึ่ง
-        ;(m.getSource("canvas") as GeoJSONSource).setData(fc(data.features.filter(f => !hidden.has(f.kind) && inEra(f, era)).flatMap(f => {
+        const tally = (id: string) => {
+            if (!showStory) return ""
+            const sc = story.scenes.filter(x => x.locationId === id && happensIn(x.eraId, era)).length
+            const lo = story.lore.filter(x => x.locationId === id && startedBy(x.eraId, era, rank)).length
+            return [sc && `ฉาก ${sc}`, lo && `ตำนาน ${lo}`].filter(Boolean).map(t => `\n${t}`).join("")
+        }
+        const placeName = new Map(places.map(p => [p.id, (capital.has(p.id) ? `★ ${p.name}` : p.name) + tally(p.id)])) // ★ = เมืองหลวงของฝ่ายใดฝ่ายหนึ่ง
+        ;(m.getSource("canvas") as GeoJSONSource).setData(fc(data.features.filter(f => !hidden.has(f.kind) && live.current(f)).flatMap(f => {
             const name = f.kind === "place" ? placeName.get(f.locationId!) : f.name
             return name ? [{ type: "Feature", properties: { kind: f.kind, name }, geometry: f.geometry } as GeoJSON.Feature] : []
         })))
@@ -348,7 +362,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             m.setFilter(l.id, (own ? (orig ? ["all", orig, own] : own) : orig ?? null) as never)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- areaFills อ่านจาก areaView/areaLayer/focusFaction/relations ที่อยู่ในรายการแล้ว
-    }, [ready, data, places, factions, hidden, areaView, areaLayer, focusFaction, relations, era, showLinks, story])
+    }, [ready, data, places, factions, hidden, areaView, areaLayer, focusFaction, relations, era, showLinks, showStory, story])
 
     /** สีของแต่ละเขตตามมุมมองเขต: [รหัสเขต, สี][] */
     function areaFills(d: RealMapData): [string, string][] {
@@ -563,6 +577,10 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
 
     return (
         <div className="flex min-h-0 flex-1">
+            <PlaceTree data={data} places={places} era={era} rank={rank} capitals={new Set(story.capitals.map(c => c.locationId))}
+                selectedLocationId={selected?.locationId ?? null} onSelect={select}
+                onPin={id => { setDraft(null); setActive({ key: "pin", arg: id }) }}
+                onNewPlace={name => { setDraft(null); setActive({ key: "new-place", arg: name }) }} />
             <div className="relative min-w-0 flex-1">
                 {/* MapLibre ใส่ .maplibregl-map { position: relative } ทับ absolute/inset ของ element ที่มันจับ — จึงให้ชั้นนอกยืดเต็ม ชั้นในเต็มชั้นนอก */}
                 <div className="absolute inset-0"><div ref={container} className="h-full w-full" /></div>
@@ -604,6 +622,10 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             <RealMapPanel novelId={novelId} data={data} status={status} places={places}
                 adminNames={adminNames} selected={selected} freshId={freshId} hidden={hidden} draft={draft} tab={tab} onTab={setTab}
                 story={story} factionColor={factionColor}
+                placeEditor={id => <PlaceEditor novelId={novelId} loc={places.find(x => x.id === id)} places={places} factions={factions} story={story} era={era} rank={rank}
+                    onPatch={(lid, patch) => setPlaces(ps => ps.map(x => x.id === lid ? { ...x, ...patch } : x))}
+                    onCapitals={(lid, next) => setStory(st => ({ ...st, capitals: [...st.capitals.filter(c => c.locationId !== lid), ...next] }))}
+                    onLinks={links => setStory(st => ({ ...st, links }))} />}
                 layersExtra={<div className="space-y-2 border-t pt-3">
                     <label className="flex items-center gap-2 text-sm">
                         <span className="flex-1">ธีมแผนที่</span>
@@ -612,6 +634,10 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                             <option value="">ตามธีมของแอป</option>
                             {(Object.keys(BASEMAPS) as Basemap[]).map(k => <option key={k} value={k}>{BASEMAPS[k]}</option>)}
                         </select>
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={showStory} onChange={e => setShowStory(e.target.checked)} className="size-4" />
+                        <span className="flex-1">แสดงจำนวนฉาก/ตำนานที่หมุด (ตามยุคที่เลือก)</span>
                     </label>
                     <label className="flex items-center gap-2 text-sm">
                         <input type="checkbox" checked={showLinks} onChange={e => setShowLinks(e.target.checked)} className="size-4" />
@@ -626,8 +652,6 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                     // กดสิ่งที่ระบายอยู่ซ้ำ = เลิกระบาย
                     onPaint={id => setActive(a => a.key === "brush" && a.arg === id ? { key: "select" } : { key: "brush", arg: id })} />}
                 onRegion={k => { if (k !== data.region) commit(d => ({ ...d, region: k })) }}
-                onPin={id => { setDraft(null); setActive({ key: "pin", arg: id }) }}
-                onNewPlace={name => { setDraft(null); setActive({ key: "new-place", arg: name }) }}
                 onSelect={select} onFly={fly} onUpdate={update} onRemove={remove}
                 onToggleLayer={k => {
                     const next = new Set(hidden)

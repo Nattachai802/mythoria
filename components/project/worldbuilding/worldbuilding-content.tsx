@@ -71,6 +71,7 @@ export function WorldBuildingContent({
     const locations = (novel as any).locations || [];
 
     const [activeTab, setActiveTab] = useState("locations");
+    const [legacyLocations, setLegacyLocations] = useState(false); // มุมมองเดิม (กราฟ/ต้นไม้) เก็บไว้ให้เปิดเอง — ข้อมูลไม่ถูกแตะ
     const [googleConnected, setGoogleConnected] = useState(false);
     const [googleEmail, setGoogleEmail] = useState<string | undefined>(undefined);
     const [isSyncing, setIsSyncing] = useState(false);
@@ -326,11 +327,22 @@ export function WorldBuildingContent({
                         </div>
                     ) : (
                         <MapPresenceProvider ids={mappedLocationIds}>
-                            <LocationsView
-                                locations={locations}
-                                connections={connections}
-                                novelId={novelId}
-                            />
+                            <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 p-4">
+                                <MapPin className="h-5 w-5 text-muted-foreground" aria-hidden />
+                                <div className="min-w-0 flex-1">
+                                    <p className="font-medium">สถานที่ย้ายไปจัดการบนแผนที่แล้ว</p>
+                                    <p className="text-sm text-muted-foreground">รายการซ้อนชั้น แก้ข้อมูล เมืองหลวง ยุค และเส้นทางเชื่อมอยู่ในหน้าเดียวกับแผนที่</p>
+                                </div>
+                                <Button asChild><a href={`/dashboard/project/${novelId}/map`}>เปิดแผนที่</a></Button>
+                                <Button variant="outline" onClick={() => setLegacyLocations(v => !v)}>{legacyLocations ? "ซ่อนมุมมองเดิม" : "ใช้มุมมองเดิม"}</Button>
+                            </div>
+                            {legacyLocations && (
+                                <LocationsView
+                                    locations={locations}
+                                    connections={connections}
+                                    novelId={novelId}
+                                />
+                            )}
                         </MapPresenceProvider>
                     )}
                 </TabsContent>
