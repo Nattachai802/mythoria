@@ -77,7 +77,7 @@ export function RealMapPanel(p: Props) {
     const placeName = new Map(p.places.map(x => [x.id, x.name]))
 
     return (
-        <aside aria-label="แผงแผนที่โลกจริง" className="flex w-80 shrink-0 flex-col border-l bg-background">
+        <aside aria-label="แผงแผนที่โลกจริง" className="flex w-72 shrink-0 flex-col border-l bg-background 2xl:w-80">
             <div className="flex items-center gap-2 border-b px-3 py-2">
                 <Select value={data.region} onValueChange={v => p.onRegion(v as RegionKey)}>
                     <SelectTrigger size="sm" aria-label="ภูมิภาค" className="w-36"><SelectValue /></SelectTrigger>

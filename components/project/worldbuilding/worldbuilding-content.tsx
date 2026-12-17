@@ -2,15 +2,20 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Package, ScrollText, Bug, MapPin, Network } from "lucide-react";
+import { Search } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ItemsView } from "./items-view";
 import { LoreTimeline } from "./lore-timeline";
 import { EntitiesView } from "./entities-view";
 import { SystemsView } from "./systems-view";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { ItemDialog } from "./item-dialog";
+import { EntityDialog } from "./entity-dialog";
+import { LoreDialog } from "./lore-dialog";
+import { WorldIndex, type FullView, type Picked } from "./world-index";
+import { WorldDetail } from "./world-detail";
+import { WorldCommand } from "./world-command";
 import { LocationsView } from "@/components/project/location/locations-view";
 import type { loadRealMapProps } from "@/server/real-map-data";
 
@@ -83,13 +88,29 @@ export function WorldBuildingContent({
     const characters = (novel as any).characters || [];
     const locations = (novel as any).locations || [];
 
-    const [activeTab, setActiveTab] = useState("locations");
+    // หน้าเดียว: ดัชนีโลก (ซ้าย) + แผนที่ (กลาง) + รายละเอียด (ขวา) — ไม่มีแท็บ
+    const [picked, setPicked] = useState<Picked>(null);
+    const [jump, setJump] = useState<{ id: string; n: number } | null>(null);
+    const [newPlace, setNewPlace] = useState<{ name: string; n: number } | null>(null);
+    const [cmdOpen, setCmdOpen] = useState(false);
+    const [full, setFull] = useState<FullView | null>(null); // มุมมองเต็มเดิม (ตาราง/ไทม์ไลน์/ระบบ) เปิดเป็นหน้าต่างซ้อน
+    const [editItem, setEditItem] = useState<any>(null);
+    const [editEntity, setEditEntity] = useState<any>(null);
+    const [editLore, setEditLore] = useState<any>(null);
     const [legacyLocations, setLegacyLocations] = useState(false); // มุมมองเดิม (กราฟ/ต้นไม้) เก็บไว้ให้เปิดเอง — ข้อมูลไม่ถูกแตะ
     const [googleConnected, setGoogleConnected] = useState(false);
     const [googleEmail, setGoogleEmail] = useState<string | undefined>(undefined);
     const [isSyncing, setIsSyncing] = useState(false);
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [pendingStrategy, setPendingStrategy] = useState<"db-to-sheets" | "sheets-to-db" | null>(null);
+
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setCmdOpen(o => !o); }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, []);
 
     useEffect(() => {
         const checkConnection = async () => {
@@ -151,15 +172,10 @@ export function WorldBuildingContent({
     };
 
     return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold">🌍 World Building</h1>
-                    <p className="text-muted-foreground mt-1">
-                        จัดการสถานที่ ไอเทม ประวัติศาสตร์ และสิ่งมีชีวิตในโลกของคุณ
-                    </p>
-                </div>
+        <div className="space-y-4">
+            {/* Header: บรรทัดเดียว — ชื่อหน้ากับเครื่องมือ ไม่แย่งพื้นที่จากแผนที่ */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="font-display text-xl font-semibold">สร้างโลก</h1>
                 <div className="flex items-center gap-2 self-start sm:self-auto">
                     {googleConnected && (
                         <div className="flex items-center">
@@ -226,164 +242,98 @@ export function WorldBuildingContent({
                 </div>
             </div>
 
-            {/* Stats Cards */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                <Card
-                    className={`cursor-pointer transition-colors ${activeTab === "locations" ? "border-primary" : "hover:bg-muted/50"}`}
-                    onClick={() => setActiveTab("locations")}
-                >
-                    <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">Locations</CardTitle>
-                        <MapPin className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{locations.length}</div>
-                        <p className="text-xs text-muted-foreground">สถานที่และแผนที่</p>
-                    </CardContent>
-                </Card>
-
-                <Card
-                    className={`cursor-pointer transition-colors ${activeTab === "items" ? "border-primary" : "hover:bg-muted/50"}`}
-                    onClick={() => setActiveTab("items")}
-                >
-                    <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">Items</CardTitle>
-                        <Package className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{items.length}</div>
-                        <p className="text-xs text-muted-foreground">ของวิเศษและอาวุธ</p>
-                    </CardContent>
-                </Card>
-
-                <Card
-                    className={`cursor-pointer transition-colors ${activeTab === "lore" ? "border-primary" : "hover:bg-muted/50"}`}
-                    onClick={() => setActiveTab("lore")}
-                >
-                    <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">Lore</CardTitle>
-                        <ScrollText className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{loreEntries.length}</div>
-                        <p className="text-xs text-muted-foreground">เหตุการณ์และตำนาน</p>
-                    </CardContent>
-                </Card>
-
-                <Card
-                    className={`cursor-pointer transition-colors ${activeTab === "entities" ? "border-primary" : "hover:bg-muted/50"}`}
-                    onClick={() => setActiveTab("entities")}
-                >
-                    <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">Entities</CardTitle>
-                        <Bug className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{entities.length}</div>
-                        <p className="text-xs text-muted-foreground">สิ่งมีชีวิตและมอนสเตอร์</p>
-                    </CardContent>
-                </Card>
-
-                <Card
-                    className={`cursor-pointer transition-colors ${activeTab === "systems" ? "border-primary" : "hover:bg-muted/50"}`}
-                    onClick={() => setActiveTab("systems")}
-                >
-                    <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">Systems</CardTitle>
-                        <Network className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{worldSystems.length}</div>
-                        <p className="text-xs text-muted-foreground">ยศ ลำดับชั้น taxonomy</p>
-                    </CardContent>
-                </Card>
+            {/* พื้นที่ทำงานเดียว: ต้นไม้สถานที่ + ดัชนีของโลก | แผนที่ | แผงรายละเอียด (สถานที่ หรือของ/lore/สิ่งมีชีวิต/วัฒนธรรมที่เลือก) */}
+            <div className="flex h-[calc(100dvh-8.5rem)] min-h-[560px] flex-col overflow-hidden rounded-lg border bg-background">
+                <RealMapView
+                    novelId={novelId}
+                    {...mapProps}
+                    focus={focus}
+                    world={{
+                        spotlight: picked && picked.kind !== "lore" ? `${picked.kind}:${picked.id}` : "",
+                        onPlacePick: () => setPicked(null),
+                        jump,
+                        newPlace,
+                        index: (
+                            <WorldIndex
+                                items={items.map(x => ({ id: x.id, name: x.name, tag: x.location?.name }))}
+                                lore={loreEntries.map(x => ({ id: x.id, name: x.title, tag: x.era?.name }))}
+                                entities={entities.map(x => ({ id: x.id, name: x.name, tag: x.type ?? undefined }))}
+                                cultures={mapProps.story.cultures.map(x => ({ id: x.id, name: x.name, tag: ({ language: "ภาษา", culture: "วัฒนธรรม", religion: "ศาสนา" } as Record<string, string>)[x.kind] }))}
+                                systemCount={worldSystems.length}
+                                picked={picked}
+                                onPick={setPicked}
+                                onOpenFull={setFull}
+                            />
+                        ),
+                        detail: picked ? (
+                            <WorldDetail
+                                picked={picked}
+                                items={items}
+                                lore={loreEntries}
+                                entities={entities}
+                                cultures={mapProps.story.cultures}
+                                locCultures={mapProps.story.locCultures}
+                                placeName={id => locations.find((l: any) => l.id === id)?.name ?? mapProps.locations.find(l => l.id === id)?.name}
+                                onJump={id => { setPicked(null); setJump({ id, n: Date.now() }); }}
+                                onClose={() => setPicked(null)}
+                                onRefresh={handleRefresh}
+                                onEditItem={setEditItem}
+                                onEditEntity={setEditEntity}
+                                onEditLore={setEditLore}
+                                onOpenFull={setFull}
+                            />
+                        ) : null,
+                    }}
+                />
             </div>
+            <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                <button type="button" className="inline-flex min-h-8 items-center gap-1.5 hover:text-foreground" onClick={() => setCmdOpen(true)}>
+                    <Search className="size-3.5" aria-hidden /> ค้นหา / สร้างทุกอย่าง <kbd className="rounded border px-1 text-xs">Ctrl K</kbd>
+                </button>
+                <Link href={`/dashboard/project/${novelId}/map?fantasy=1`} className="underline-offset-2 hover:text-foreground hover:underline">แผนที่โลกแต่ง (FMG) →</Link>
+                <CreateLocationDialog novelId={novelId} />
+                <button type="button" className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => setLegacyLocations(v => !v)}>
+                    {legacyLocations ? "ซ่อนมุมมองสถานที่เดิม" : "มุมมองสถานที่เดิม (กราฟ/ต้นไม้)"}
+                </button>
+            </div>
+            {legacyLocations && (
+                <div className="mt-4">
+                    <MapPresenceProvider ids={mappedLocationIds}>
+                        <LocationsView locations={locations} connections={connections} novelId={novelId} />
+                    </MapPresenceProvider>
+                </div>
+            )}
 
-            {/* Tabs */}
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid w-full max-w-xl grid-cols-5">
-                    <TabsTrigger value="locations" className="gap-2">
-                        <MapPin className="h-4 w-4" />
-                        Locations
-                    </TabsTrigger>
-                    <TabsTrigger value="items" className="gap-2">
-                        <Package className="h-4 w-4" />
-                        Items
-                    </TabsTrigger>
-                    <TabsTrigger value="lore" className="gap-2">
-                        <ScrollText className="h-4 w-4" />
-                        Lore
-                    </TabsTrigger>
-                    <TabsTrigger value="entities" className="gap-2">
-                        <Bug className="h-4 w-4" />
-                        Entities
-                    </TabsTrigger>
-                    <TabsTrigger value="systems" className="gap-2">
-                        <Network className="h-4 w-4" />
-                        Systems
-                    </TabsTrigger>
-                </TabsList>
+            <WorldCommand
+                novelId={novelId}
+                open={cmdOpen}
+                onOpenChange={setCmdOpen}
+                places={mapProps.locations.map(l => ({ id: l.id, name: l.name }))}
+                items={items.map(x => ({ id: x.id, name: x.name }))}
+                lore={loreEntries.map(x => ({ id: x.id, name: x.title }))}
+                entities={entities.map(x => ({ id: x.id, name: x.name }))}
+                cultures={mapProps.story.cultures.map(x => ({ id: x.id, name: x.name }))}
+                onJump={id => { setPicked(null); setJump({ id, n: Date.now() }); }}
+                onPick={setPicked}
+                onNewPlace={name => { setPicked(null); setNewPlace({ name, n: Date.now() }); }}
+                onCreated={handleRefresh}
+            />
 
-                <TabsContent value="locations" className="mt-6">
-                    {/* พื้นที่ทำงานเดียว: ต้นไม้สถานที่ + แผนที่ + แผงแก้ (สิ่งมีชีวิต ของ lore วัฒนธรรม) — แทนกราฟสถานที่เดิม */}
-                    <div className="flex h-[80vh] min-h-[600px] flex-col overflow-hidden rounded-lg border">
-                        <RealMapView novelId={novelId} {...mapProps} focus={focus} />
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                        <Link href={`/dashboard/project/${novelId}/map?fantasy=1`} className="underline-offset-2 hover:text-foreground hover:underline">แผนที่โลกแต่ง (FMG) →</Link>
-                        <CreateLocationDialog novelId={novelId} />
-                        <button type="button" className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => setLegacyLocations(v => !v)}>
-                            {legacyLocations ? "ซ่อนมุมมองสถานที่เดิม" : "มุมมองสถานที่เดิม (กราฟ/ต้นไม้)"}
-                        </button>
-                    </div>
-                    {legacyLocations && (
-                        <div className="mt-4">
-                            <MapPresenceProvider ids={mappedLocationIds}>
-                                <LocationsView locations={locations} connections={connections} novelId={novelId} />
-                            </MapPresenceProvider>
-                        </div>
-                    )}
-                </TabsContent>
+            {/* มุมมองเต็มเดิม — เก็บไว้ครบ (ตาราง ไทม์ไลน์ ลบ จัดกลุ่ม ระบบ) เปิดจากปุ่มขยายในดัชนี */}
+            <Dialog open={full !== null} onOpenChange={o => { if (!o) { setFull(null); handleRefresh(); } }}>
+                <DialogContent className="h-[90dvh] w-[min(96vw,1200px)] max-w-none overflow-y-auto sm:max-w-none">
+                    <DialogTitle className="sr-only">มุมมองเต็ม</DialogTitle>
+                    <DialogDescription className="sr-only">จัดการรายการทั้งหมดของหมวดนี้</DialogDescription>
+                    {full === "items" && <ItemsView items={items} novelId={novelId} characters={characters} locations={locations} onRefresh={handleRefresh} />}
+                    {full === "lore" && <LoreTimeline entries={loreEntries} groups={loreGroups} eras={eras} novelId={novelId} onRefresh={handleRefresh} characters={characters} locations={locations} items={items} />}
+                    {full === "entities" && <EntitiesView entities={entities} novelId={novelId} onRefresh={handleRefresh} />}
+                    {full === "systems" && <SystemsView systems={worldSystems} novelId={novelId} onRefresh={handleRefresh} />}
+                </DialogContent>
+            </Dialog>
 
-                <TabsContent value="items" className="mt-6">
-                    <ItemsView
-                        items={items}
-                        novelId={novelId}
-                        characters={characters}
-                        locations={locations}
-                        onRefresh={handleRefresh}
-                    />
-                </TabsContent>
-
-                <TabsContent value="lore" className="mt-6">
-                    <LoreTimeline
-                        entries={loreEntries}
-                        groups={loreGroups}
-                        eras={eras}
-                        novelId={novelId}
-                        onRefresh={handleRefresh}
-                        characters={characters}
-                        locations={locations}
-                        items={items}
-                    />
-                </TabsContent>
-
-                <TabsContent value="entities" className="mt-6">
-                    <EntitiesView
-                        entities={entities}
-                        novelId={novelId}
-                        onRefresh={handleRefresh}
-                    />
-                </TabsContent>
-
-                <TabsContent value="systems" className="mt-6">
-                    <SystemsView
-                        systems={worldSystems}
-                        novelId={novelId}
-                        onRefresh={handleRefresh}
-                    />
-                </TabsContent>
-            </Tabs>
+            {editItem && <ItemDialog key={editItem.id} open onOpenChange={o => { if (!o) setEditItem(null); }} novelId={novelId} characters={characters} locations={locations} editItem={editItem} onSuccess={handleRefresh} />}
+            {editEntity && <EntityDialog key={editEntity.id} open onOpenChange={o => { if (!o) setEditEntity(null); }} novelId={novelId} editEntity={editEntity} onSuccess={handleRefresh} />}
+            {editLore && <LoreDialog key={editLore.id} open onOpenChange={o => { if (!o) setEditLore(null); }} novelId={novelId} editEntry={editLore} onSuccess={handleRefresh} />}
 
             {/* Warning Dialog สำหรับกรณีเขียนทับ (Overwrite) */}
             <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

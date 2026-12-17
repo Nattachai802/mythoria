@@ -31,6 +31,15 @@ type Props = {
     focus: string | null // "location:<id>"
     relations: { source: string; target: string; type: string; ended: boolean }[] // faction_relationships ของเรื่อง
     story: StoryRefs // ตัวละคร ยุค ตำนาน เส้นทางระหว่างสถานที่ — อ่านอย่างเดียว
+    /** หน้าสร้างโลกหน้าเดียว: ดัชนีของโลกใต้ต้นไม้ + แผงขวาของสิ่งที่ไม่ใช่สถานที่ + คำสั่งจากภายนอก (Ctrl K) */
+    world?: {
+        index: React.ReactNode
+        detail: React.ReactNode // ไม่ null = แสดงแทนแผงแผนที่
+        spotlight: string // "entity:<id>" | "item:<id>" | "culture:<id>" | ""
+        onPlacePick: () => void // ผู้ใช้เลือกหมุดบนแผนที่ → เลิกเลือกของ/lore
+        jump: { id: string; n: number } | null // ไปที่สถานที่นี้ (n เปลี่ยน = สั่งใหม่)
+        newPlace: { name: string; n: number } | null // เริ่มวางสถานที่ใหม่
+    }
 }
 
 /** เครื่องมือที่ใช้อยู่ + ค่าที่ส่งมาด้วย (id สถานที่ที่จะปักหมุด, id ฝ่ายที่ระบาย, ชื่อสถานที่ใหม่) */
@@ -46,7 +55,7 @@ const LABEL_LAYER = "canvas-label-point" // ชั้นป้ายชื่อ
 
 // แผนที่โลกจริงแบบกระดานวาด — แผนที่ฐาน OSM (PMTiles บน R2) อ่านอย่างเดียว + ชั้นของนักเขียน
 // ข้อมูลของนักเขียนบันทึกอัตโนมัติลง real_maps (server/real-maps.ts) หลังแก้ 0.8 วิ
-export function RealMapView({ novelId, initial, tileUrls, locations, factions, focus, relations, story: storyInit }: Props) {
+export function RealMapView({ novelId, initial, tileUrls, locations, factions, focus, relations, story: storyInit, world }: Props) {
     const [story, setStory] = useState(storyInit)
     const [data, setData] = useState<RealMapData | null>(initial)
     const [places, setPlaces] = useState(locations)
@@ -414,6 +423,25 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         // eslint-disable-next-line react-hooks/exhaustive-deps -- ครั้งเดียวตอนแผนที่พร้อม
     }, [ready])
 
+    // คำสั่งจากหน้าสร้างโลก: ส่องหา / ไปที่สถานที่ / เริ่มวางสถานที่ใหม่ / เลือกหมุดเอง
+    useEffect(() => { if (world) setOnly(world.spotlight) }, [world?.spotlight]) // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => { if (selectedId) world?.onPlacePick() }, [selectedId]) // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => { if (world?.spotlight || world?.detail) setSelectedId(null) }, [!!world?.detail]) // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => {
+        const j = world?.jump
+        if (!ready || !j) return
+        const pin = dataRef.current?.features.find(f => f.kind === "place" && f.locationId === j.id)
+        if (pin) select(pin)
+        else if (places.some(p => p.id === j.id)) { toast.info("สถานที่นี้ยังไม่ได้ปักหมุด", { description: "คลิกบนแผนที่เพื่อวางหมุด" }); setActive({ key: "pin", arg: j.id }) }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- สั่งใหม่เมื่อ n เปลี่ยนเท่านั้น
+    }, [world?.jump?.n, ready])
+    useEffect(() => {
+        const n = world?.newPlace
+        if (!ready || !n) return
+        setDraft(null); setActive({ key: "new-place", arg: n.name })
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [world?.newPlace?.n, ready])
+
     // ปุ่มลัด: ผูกครั้งเดียว เรียกผ่าน ref
     useEffect(() => {
         const handler = (e: KeyboardEvent) => on.current.key(e)
@@ -600,7 +628,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             <PlaceTree data={data} places={places} era={era} rank={rank} capitals={new Set(story.capitals.map(c => c.locationId))}
                 selectedLocationId={selected?.locationId ?? null} onSelect={select}
                 onPin={id => { setDraft(null); setActive({ key: "pin", arg: id }) }}
-                onNewPlace={name => { setDraft(null); setActive({ key: "new-place", arg: name }) }} onNewChild={createChild} />
+                onNewPlace={name => { setDraft(null); setActive({ key: "new-place", arg: name }) }} onNewChild={createChild} extra={world?.index} />
             <div className="relative min-w-0 flex-1">
                 {/* MapLibre ใส่ .maplibregl-map { position: relative } ทับ absolute/inset ของ element ที่มันจับ — จึงให้ชั้นนอกยืดเต็ม ชั้นในเต็มชั้นนอก */}
                 <div className="absolute inset-0"><div ref={container} className="h-full w-full" /></div>
@@ -639,7 +667,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                 )}
             </div>
 
-            <RealMapPanel novelId={novelId} data={data} status={status} places={places}
+            {world?.detail ?? <RealMapPanel novelId={novelId} data={data} status={status} places={places}
                 adminNames={adminNames} selected={selected} freshId={freshId} hidden={hidden} draft={draft} tab={tab} onTab={setTab}
                 story={story} factionColor={factionColor}
                 placeEditor={id => <PlaceEditor novelId={novelId} loc={places.find(x => x.id === id)} places={places} factions={factions} story={story} era={era} rank={rank}
@@ -697,7 +725,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                 onCommitDraft={commitDraft} onCancelDraft={() => setDraft(null)}
                 onRemoveRename={from => commit(d => ({ ...d, renames: d.renames.filter(y => y.from !== from) }))}
                 onRemoveAreaName={code => commit(d => { const areaNames = { ...d.areaNames }; delete areaNames[code]; return { ...d, areaNames } })}
-                onFlyTo={(at, zoom) => map.current?.flyTo({ center: at, zoom })} />
+                onFlyTo={(at, zoom) => map.current?.flyTo({ center: at, zoom })} />}
         </div>
     )
 }

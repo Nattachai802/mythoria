@@ -1,0 +1,92 @@
+"use client"
+
+import { useState } from "react"
+import { Bug, ChevronRight, Languages, Maximize2, Network, Package, ScrollText } from "lucide-react"
+import { cn } from "@/lib/utils"
+
+export type PickKind = "item" | "lore" | "entity" | "culture"
+export type Picked = { kind: PickKind; id: string } | null
+export type FullView = "items" | "lore" | "entities" | "systems"
+
+type Row = { id: string; name: string; tag?: string }
+
+type Props = {
+    items: Row[]
+    lore: Row[]
+    entities: Row[]
+    cultures: Row[]
+    systemCount: number
+    picked: Picked
+    onPick: (p: NonNullable<Picked>) => void
+    onOpenFull: (v: FullView) => void
+}
+
+// ดัชนีของโลกที่ไม่ใช่สถานที่ — อยู่ใต้ต้นไม้สถานที่ในแถบซ้ายของแผนที่ (หน้าเดียว ไม่มีแท็บ)
+// กดแถว = เลือกแล้วแผงขวาโชว์รายละเอียด ปุ่มขยาย = เปิดมุมมองเต็มเดิม (ตาราง/ไทม์ไลน์) ไม่มีความสามารถเดิมหายไป
+export function WorldIndex({ items, lore, entities, cultures, systemCount, picked, onPick, onOpenFull }: Props) {
+    const [open, setOpen] = useState<Set<string>>(new Set())
+    const groups: { key: string; kind?: PickKind; full?: FullView; title: string; icon: typeof Bug; rows: Row[] }[] = [
+        { key: "item", kind: "item", full: "items", title: "ของ", icon: Package, rows: items },
+        { key: "lore", kind: "lore", full: "lore", title: "Lore", icon: ScrollText, rows: lore },
+        { key: "entity", kind: "entity", full: "entities", title: "สิ่งมีชีวิต", icon: Bug, rows: entities },
+        { key: "culture", kind: "culture", title: "ภาษา · วัฒนธรรม · ศาสนา", icon: Languages, rows: cultures },
+    ]
+    // เลือกจากที่อื่น (Ctrl K) แล้วกลุ่มต้องเปิดให้เห็นแถวที่เลือก
+    const isOpen = (g: (typeof groups)[number]) => open.has(g.key) || picked?.kind === g.kind
+    const toggle = (k: string) => setOpen(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
+
+    return (
+        <div className="border-t">
+            {groups.map(g => {
+                const Icon = g.icon
+                const expanded = isOpen(g)
+                return (
+                    <section key={g.key} className="border-b last:border-b-0">
+                        <div className="flex items-center pr-1">
+                            <button type="button" aria-expanded={expanded} onClick={() => toggle(g.key)}
+                                className="flex min-h-10 min-w-0 flex-1 items-center gap-2 px-2 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                <ChevronRight className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-90")} aria-hidden />
+                                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                                <span className="min-w-0 flex-1 truncate">{g.title}</span>
+                                <span className="text-xs tabular-nums text-muted-foreground">{g.rows.length}</span>
+                            </button>
+                            {g.full && (
+                                <button type="button" aria-label={`เปิด${g.title}แบบเต็ม`} title="เปิดมุมมองเต็ม (ตาราง/ไทม์ไลน์/ลบ/จัดกลุ่ม)" onClick={() => onOpenFull(g.full!)}
+                                    className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                                    <Maximize2 className="size-3.5" />
+                                </button>
+                            )}
+                        </div>
+                        {expanded && (
+                            <ul className="pb-1.5">
+                                {g.rows.length === 0 && <li className="px-4 py-1 text-xs text-muted-foreground">ยังไม่มี</li>}
+                                {g.rows.map(r => {
+                                    const sel = !!picked && picked.kind === g.kind && picked.id === r.id
+                                    return (
+                                        <li key={r.id}>
+                                            <button type="button" aria-pressed={sel} onClick={() => onPick({ kind: g.kind!, id: r.id })}
+                                                className={cn("flex min-h-8 w-full items-center gap-2 rounded-md px-4 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring", sel ? "bg-accent" : "hover:bg-accent/60")}>
+                                                <span className="min-w-0 flex-1 truncate">{r.name}</span>
+                                                {r.tag && <span className="max-w-20 shrink-0 truncate text-xs text-muted-foreground">{r.tag}</span>}
+                                            </button>
+                                        </li>
+                                    )
+                                })}
+                            </ul>
+                        )}
+                    </section>
+                )
+            })}
+            <section>
+                <button type="button" onClick={() => onOpenFull("systems")}
+                    className="flex min-h-10 w-full items-center gap-2 px-2 text-left text-sm font-medium outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="size-3.5 shrink-0" aria-hidden />
+                    <Network className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">ระบบ</span>
+                    <span className="text-xs tabular-nums text-muted-foreground">{systemCount}</span>
+                    <Maximize2 className="size-3.5 text-muted-foreground" aria-hidden />
+                </button>
+            </section>
+        </div>
+    )
+}

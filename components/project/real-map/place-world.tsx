@@ -38,7 +38,7 @@ export function PlaceWorld({ loc, story, era, rank, onStory }: Props) {
     const fail = (r: { success: boolean; error?: string }) => { if (!r.success) toast.error("ไม่สำเร็จ", { description: r.error }); return !r.success }
 
     return (
-        <div className="space-y-3">
+        <div className="space-y-3 pt-1">
             <Section title="ภาษา / วัฒนธรรม / ศาสนา" rows={mine.map(c => ({ id: c.id, text: `${kindLabel(c.kind)}: ${c.name}`, color: c.color, title: c.description ?? undefined }))}
                 onRemove={async id => {
                     const r = await removeCultureFromLocation(loc.id, id)
@@ -79,9 +79,9 @@ type Row = { id: string; text: string; color?: string; title?: string }
 function Section({ title, rows, onRemove, children }: { title: string; rows: Row[]; onRemove?: (id: string) => void; children: React.ReactNode }) {
     const [open, setOpen] = useState(false)
     return (
-        <div>
+        <div className="border-t pt-3">
             <div className="flex items-center gap-1">
-                <p className="flex-1 text-xs text-muted-foreground">{title}{rows.length > 0 && ` (${rows.length})`}</p>
+                <p className="flex-1 text-sm font-medium">{title}{rows.length > 0 && <span className="ml-1.5 text-xs font-normal tabular-nums text-muted-foreground">{rows.length}</span>}</p>
                 <Button size="icon" variant="ghost" className="size-7" aria-expanded={open} aria-label={`เพิ่ม ${title}`} title="เพิ่ม" onClick={() => setOpen(v => !v)}>
                     {open ? <X className="size-3.5" /> : <Plus className="size-3.5" />}
                 </Button>
