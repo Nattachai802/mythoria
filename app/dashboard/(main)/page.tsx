@@ -5,12 +5,8 @@ import { getNovelsByUserId } from "@/server/novel"
 import { PageWrapper } from "@/components/page-warpper"
 import { BookOpen, Globe2, PenLine, Plus } from "lucide-react"
 import { CreateProjectButton } from "@/components/dashboard/create-project-button"
-import {
-  Bookshelf,
-  NOVEL_STATUS,
-  novelBindingColor,
-  type ShelfNovel,
-} from "@/components/dashboard/bookshelf"
+import { Bookshelf, type ShelfNovel } from "@/components/dashboard/bookshelf"
+import { NOVEL_STATUS, novelBindingColor } from "@/lib/novel-theme"
 import { Button } from "@/components/ui/button"
 
 function formatRelativeTime(iso: string): string {
