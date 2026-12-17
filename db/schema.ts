@@ -1310,6 +1310,34 @@ export const locationEntities = pgTable("location_entities", {
 // World Systems - "ระบบ/สารบบ" ทั่วไปของโลก (ยศ, ลำดับชั้น, taxonomy, องค์กร, กฎ)
 // primitive กลาง: รายการ entry ที่เรียง/จัดกลุ่มได้ + attribute อิสระต่อ entry (jsonb)
 // ครอบทุกโครงสร้างที่ไม่ใช่ instance เดี่ยว โดยไม่ต้องมีตารางต่อชนิด
+// ภาษา / วัฒนธรรม / ศาสนา ของโลก — ผูกกับสถานที่ผ่าน location_cultures (สถานที่หนึ่งมีได้หลายอย่าง)
+export const cultures = pgTable("cultures", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
+  novelId: text("novel_id")
+    .notNull()
+    .references(() => novels.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull().default("culture"), // language | culture | religion
+  name: text("name").notNull(),
+  description: text("description"),
+  color: text("color").default("#64748b"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  novelIdIdx: index("cultures_novel_id_idx").on(table.novelId),
+}));
+
+export const locationCultures = pgTable("location_cultures", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
+  locationId: text("location_id")
+    .notNull()
+    .references(() => locations.id, { onDelete: "cascade" }),
+  cultureId: text("culture_id")
+    .notNull()
+    .references(() => cultures.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  uniq: uniqueIndex("location_cultures_uniq").on(table.locationId, table.cultureId),
+}));
+
 export const worldSystems = pgTable("world_systems", {
   id: text("id").primaryKey().default(sql`gen_random_uuid()`),
   novelId: text("novel_id")

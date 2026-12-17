@@ -129,7 +129,8 @@ export function ItemCard({ item, onEdit, onDeleted }: ItemCardProps) {
                     {item.location && (
                         <div className="flex items-center gap-1">
                             <MapPin className="h-3 w-3" />
-                            <span>{item.location.name}</span>
+                            <a href={`map?focus=location:${item.location.id}`} onClick={e => e.stopPropagation()}
+                                className="underline-offset-2 hover:underline" title="ดูบนแผนที่">{item.location.name}</a>
                         </div>
                     )}
                 </div>

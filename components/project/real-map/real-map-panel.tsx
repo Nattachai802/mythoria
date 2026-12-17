@@ -26,9 +26,14 @@ export type StoryRefs = {
     eras: Loc[]
     lore: { id: string; title: string; locationId: string; eraId: string | null }[] // ตำนานของสถานที่ (lore_entries scope=location)
     links: ConnLink[] // location_connections
-    creatures: { id: string; name: string; type: string | null; locationId: string; population: string | null }[] // location_entities
+    creatures: { linkId: string; id: string; name: string; type: string | null; locationId: string; population: string | null }[] // location_entities
     things: { id: string; name: string; type: string | null; locationId: string; owner: string | null }[] // items ที่ระบุสถานที่
     scenes: { id: string; title: string; locationId: string; eraId: string | null }[] // ฉาก (timeline_events) ที่เกิดที่สถานที่นี้ เรียงตามลำดับเรื่อง
+    worldLore: { id: string; title: string; eraId: string | null }[] // lore ของโลก (scope=world) — ใช้กับทุกสถานที่
+    entityOptions: { id: string; name: string; type: string | null }[] // สิ่งมีชีวิตทั้งหมดในโลก (ไว้เลือกผูกกับสถานที่)
+    itemOptions: { id: string; name: string; locationId: string | null }[] // ของทั้งหมดในโลก (ไว้เลือกย้ายมาไว้ที่สถานที่)
+    cultures: { id: string; kind: string; name: string; description: string | null; color: string }[] // ภาษา/วัฒนธรรม/ศาสนา
+    locCultures: { locationId: string; cultureId: string }[]
     capitals: { locationId: string; factionId: string; factionName: string }[] // เมืองหลวงของแต่ละฝ่าย (factions.capitalLocationId)
 }
 

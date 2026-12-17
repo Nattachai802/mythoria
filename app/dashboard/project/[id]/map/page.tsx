@@ -29,8 +29,8 @@ export default async function WorldMapPage({ params, searchParams }: Props) {
     const realMap = sanitizeRealMap(real?.data)
     if (realMap && !fantasy) {
         const locationId = focus?.startsWith("location:") ? focus.slice("location:".length) : null
-        if (locationId && realMap.features.some(f => f.locationId === locationId) && !links.locations[locationId]) redirect(`/dashboard/project/${id}/real-map?focus=${focus}`)
-        if (!row && !focus) redirect(`/dashboard/project/${id}/real-map`)
+        if (locationId && realMap.features.some(f => f.locationId === locationId) && !links.locations[locationId]) redirect(`/dashboard/project/${id}/worldbuilding?focus=${encodeURIComponent(focus!)}`)
+        if (!focus) redirect(`/dashboard/project/${id}/worldbuilding`)
     }
 
     return (
@@ -39,7 +39,7 @@ export default async function WorldMapPage({ params, searchParams }: Props) {
                 <ProjectBreadcrumb novelId={id} novelTitle={novelResult.novel.title} items={[{ label: "แผนที่" }]} />
                 <div className="flex items-center gap-3">
                     <h1 className="font-display text-lg font-semibold">แผนที่โลกแต่ง</h1>
-                    <Link href={`/dashboard/project/${id}/real-map`} className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">แผนที่โลกจริง →</Link>
+                    <Link href={`/dashboard/project/${id}/worldbuilding`} className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">แผนที่โลกจริง →</Link>
                 </div>
             </div>
             <WorldMapFrame novelId={id} hasMap={!!row} initialLinks={links}

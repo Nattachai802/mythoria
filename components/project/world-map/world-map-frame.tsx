@@ -376,7 +376,7 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
                     </DialogHeader>
                     <p className="text-sm text-muted-foreground">
                         เรื่องเกิดในโลกจริง?{" "}
-                        <Link href={`/dashboard/project/${novelId}/real-map`} className="font-medium text-foreground underline">ใช้แผนที่โลกจริงแทน</Link>
+                        <Link href={`/dashboard/project/${novelId}/worldbuilding`} className="font-medium text-foreground underline">ใช้แผนที่โลกจริงแทน</Link>
                     </p>
                     <DialogFooter className="gap-2 sm:justify-between">
                         <Button variant="ghost" onClick={() => { setWelcome(false); fmg?.regeneratePrompt() }}>
