@@ -99,6 +99,7 @@ export async function updateLocation(
         description: string;
         image: string;
         parentLocationId: string | null;
+        fromEraId: string | null;
         // Immersive fields
         highlights: string[];
         atmosphere: string;
@@ -119,11 +120,13 @@ export async function updateLocation(
         await requireNovelAccess(owner.novelId);
 
         // Sanitize data - convert empty strings to null for foreign keys
+        // parentLocationId: แก้เฉพาะเมื่อส่งมา — แก้แค่ชื่อต้องไม่ทำให้สถานที่หลุดจากพ่อแม่
         const sanitizedData = {
             ...data,
-            parentLocationId: data.parentLocationId && data.parentLocationId.trim() !== ''
-                ? data.parentLocationId
-                : null,
+            ...("parentLocationId" in data
+                ? { parentLocationId: data.parentLocationId && data.parentLocationId.trim() !== '' ? data.parentLocationId : null }
+                : {}),
+            ...("fromEraId" in data ? { fromEraId: data.fromEraId || null } : {}),
             updatedAt: new Date(),
         };
 

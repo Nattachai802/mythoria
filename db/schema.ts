@@ -302,6 +302,7 @@ export const locations = pgTable("locations", {
   secrets: text("secrets"), // ความลับ "มีทางลับสู่โลกใต้ดิน"
   history: text("history"), // ประวัติสถานที่
   mapPosition: jsonb("map_position"), // { x: number, y: number } for map view
+  fromEraId: text("from_era_id").references((): any => eras.id, { onDelete: "set null" }), // สถานที่เกิดตั้งแต่ยุคไหน — null = มีมาตั้งแต่ต้น (แผนที่/ต้นไม้กรองตามยุคที่เลือก)
   settlementSize: text("settlement_size"), // ขนาดชุมชน: village | town | city | metropolis — null = ไม่ระบุ (ขึ้นบนการ์ดแผนที่)
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")

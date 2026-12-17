@@ -21,15 +21,15 @@ export default async function RealMapPage({ params, searchParams }: Props) {
     if (!novelResult.success || !novelResult.novel) notFound()
     const [[row], locs, facs, rels, chars, eraRows, lore, links, creatures, things, events] = await Promise.all([
         db.select({ data: realMaps.data }).from(realMaps).where(eq(realMaps.novelId, id)).limit(1),
-        db.select({ id: locations.id, name: locations.name, type: locations.type, description: locations.description, settlementSize: locations.settlementSize }).from(locations).where(eq(locations.novelId, id)).orderBy(asc(locations.name)),
+        db.select({ id: locations.id, name: locations.name, type: locations.type, description: locations.description, settlementSize: locations.settlementSize, parentId: locations.parentLocationId, fromEraId: locations.fromEraId }).from(locations).where(eq(locations.novelId, id)).orderBy(asc(locations.name)),
         db.select({ id: factions.id, name: factions.name, color: factions.color, capitalLocationId: factions.capitalLocationId }).from(factions).where(eq(factions.novelId, id)).orderBy(asc(factions.orderIndex), asc(factions.name)),
         db.select({ source: factionRelationships.sourceFactionId, target: factionRelationships.targetFactionId, type: factionRelationships.type, end: factionRelationships.endChapterId })
             .from(factionRelationships).where(eq(factionRelationships.novelId, id)).orderBy(asc(factionRelationships.createdAt)),
         db.select({ id: characters.id, name: characters.name }).from(characters).where(eq(characters.novelId, id)).orderBy(asc(characters.name)),
         db.select({ id: eras.id, name: eras.name }).from(eras).where(eq(eras.novelId, id)).orderBy(asc(eras.orderIndex)),
-        db.select({ id: loreEntries.id, title: loreEntries.title, locationId: loreEntries.locationId }).from(loreEntries)
+        db.select({ id: loreEntries.id, title: loreEntries.title, locationId: loreEntries.locationId, eraId: loreEntries.eraId }).from(loreEntries)
             .where(and(eq(loreEntries.novelId, id), isNotNull(loreEntries.locationId))),
-        db.select({ source: locationConnections.sourceLocationId, target: locationConnections.targetLocationId, label: locationConnections.customLabel })
+        db.select({ id: locationConnections.id, source: locationConnections.sourceLocationId, target: locationConnections.targetLocationId, label: locationConnections.customLabel, travelTime: locationConnections.travelTime, travelTimeUnit: locationConnections.travelTimeUnit, travelMethod: locationConnections.travelMethod })
             .from(locationConnections).where(eq(locationConnections.novelId, id)),
         // สิ่งมีชีวิตที่ผูกกับสถานที่ (location_entities) — ที่ไม่ผูกไม่ขึ้นบนแผนที่
         db.select({ id: entities.id, name: entities.name, type: entities.type, locationId: locationEntities.locationId, population: locationEntities.population })
@@ -37,7 +37,7 @@ export default async function RealMapPage({ params, searchParams }: Props) {
         // สิ่งของที่ระบุสถานที่ — ถ้ามีเจ้าของด้วยจะขึ้นว่าอยู่กับใคร
         db.select({ id: items.id, name: items.name, type: items.type, locationId: items.locationId, owner: characters.name })
             .from(items).leftJoin(characters, eq(characters.id, items.currentOwnerId)).where(and(eq(items.novelId, id), isNotNull(items.locationId))).orderBy(asc(items.name)),
-        db.select({ id: timelineEvents.id, title: timelineEvents.title, locationIds: timelineEvents.relatedLocationIds })
+        db.select({ id: timelineEvents.id, title: timelineEvents.title, eraId: timelineEvents.eraId, locationIds: timelineEvents.relatedLocationIds })
             .from(timelineEvents).where(eq(timelineEvents.novelId, id)).orderBy(asc(timelineEvents.orderIndex)),
     ])
     // ไฟล์แผนที่ฐานใช้ร่วมทุกโปรเจกต์ — เซ็น URL ชั่วคราวให้เบราว์เซอร์อ่านตรงจาก R2 (เซ็นในเครื่อง ไม่เรียกเครือข่าย)
@@ -62,8 +62,8 @@ export default async function RealMapPage({ params, searchParams }: Props) {
                     creatures,
                     things: things.map(t => ({ ...t, locationId: t.locationId! })),
                     // relatedLocationIds เป็น jsonb — ตรวจรูปร่างก่อนใช้ แล้วแตก 1 ฉาก/สถานที่
-                    scenes: events.flatMap(e => (Array.isArray(e.locationIds) ? e.locationIds : []).flatMap(l => typeof l === "string" ? [{ id: `${e.id}:${l}`, title: e.title, locationId: l }] : [])),
-                    capitals: facs.flatMap(f => f.capitalLocationId ? [{ locationId: f.capitalLocationId, factionName: f.name }] : []) }} />
+                    scenes: events.flatMap(e => (Array.isArray(e.locationIds) ? e.locationIds : []).flatMap(l => typeof l === "string" ? [{ id: `${e.id}:${l}`, title: e.title, eraId: e.eraId, locationId: l }] : [])),
+                    capitals: facs.flatMap(f => f.capitalLocationId ? [{ locationId: f.capitalLocationId, factionId: f.id, factionName: f.name }] : []) }} />
         </div>
     )
 }

@@ -315,3 +315,21 @@ export function relationsOf(focus: string, rels: { source: string; target: strin
 
 /** สิ่งที่วาดแสดงในยุคที่เลือกไหม — null = ทุกยุค, ชิ้นที่ไม่ผูกยุคแสดงทุกยุค */
 export const inEra = (f: CanvasFeature, era: string | null) => !era || !f.eraId || f.eraId === era
+
+// ---- เวลาในโลก: ยุคจาก /timeline เป็นเจ้าของ — แผนที่แค่ถามว่า "ณ ยุคที่ดูอยู่ สิ่งนี้มีหรือยัง" ----
+
+/** ยุคตามลำดับเรื่อง (ที่เรียงมาจาก eras.orderIndex แล้ว) → id → ลำดับ */
+export const eraRank = (eras: { id: string }[]) => new Map(eras.map((e, i) => [e.id, i]))
+
+/**
+ * เริ่มมีตั้งแต่ยุคนั้นหรือยัง: ไม่เลือกยุค/ไม่ระบุยุคเริ่ม = มี · ยุคที่ไม่รู้จัก (ถูกลบ) = มี (ไม่ซ่อนของเพราะข้อมูลยุคหาย)
+ * ใช้กับสถานที่ (fromEraId) และตำนาน (eraId) — ตำนานของยุคก่อนหน้ายังเป็นประวัติของยุคนี้
+ */
+export function startedBy(fromEraId: string | null | undefined, era: string | null, rank: Map<string, number>): boolean {
+    if (!era || !fromEraId) return true
+    const a = rank.get(fromEraId), b = rank.get(era)
+    return a === undefined || b === undefined || a <= b
+}
+
+/** เกิดในยุคที่ดูอยู่พอดีหรือไม่: ฉากเกิดครั้งเดียวในยุคของมัน (ไม่ระบุยุค = ทุกยุค) */
+export const happensIn = (eraId: string | null | undefined, era: string | null) => !era || !eraId || eraId === era
