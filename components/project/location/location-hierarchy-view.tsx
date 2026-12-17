@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EditLocationDialog } from "./edit-location-dialog";
 import { CreateLocationDialog } from "./create-location-dialog";
+import { MapButton } from "./map-presence";
 import { Location } from "@/db/schema";
 import { Input } from "@/components/ui/input";
 import {
@@ -350,6 +351,8 @@ function TreeNode({
                                 />
                             )}
                             
+                            <MapButton novelId={novelId} locationId={location.id} />
+
                             <Link href={`/dashboard/project/${novelId}/locations/${location.id}`}>
                                 <Button
                                     variant="ghost"

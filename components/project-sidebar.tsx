@@ -151,6 +151,8 @@ export function ProjectSidebar({ projectId, projectTitle, chapters = [], hasCont
                                             item.href === `/dashboard/project/${projectId}`
                                                 ? pathname === item.href
                                                 : pathname?.startsWith(item.href)
+                                                    // แผนที่โลกจริง (/real-map) เป็นหน้าลูกของเมนู "แผนที่" เดียวกัน
+                                                    || (item.href.endsWith("/map") && !!pathname?.startsWith(item.href.replace(/\/map$/, "/real-map")))
                                         }
                                     >
                                         <Link href={item.href}>

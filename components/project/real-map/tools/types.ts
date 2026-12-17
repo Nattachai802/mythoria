@@ -15,6 +15,7 @@ export type Area = { code: string; name: string }
 export interface ToolContext {
     activeKey: string
     arg: string | null | undefined // ค่าที่ส่งมากับเครื่องมือ เช่น id สถานที่ที่จะปักหมุด, id ฝ่ายที่ระบาย
+    era: string | null // ยุคที่ดูอยู่ — เครื่องมือระบายเขตแก้เฉพาะยุคนี้เมื่อเลือกยุค
     data: RealMapData
     map: MlMap
     draw: TerraDraw

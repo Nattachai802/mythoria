@@ -1,7 +1,9 @@
 'use server';
 
 import { db } from "@/db/drizzle";
-import { locations } from "@/db/schema";
+import { factions, locations, realMaps, worldMaps } from "@/db/schema";
+import { sanitizeRealMap } from "@/lib/real-map";
+import { sanitizeLinks } from "@/lib/map-links";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireNovelAccess } from "@/lib/authz";
@@ -262,5 +264,44 @@ export async function saveMapLayout(
     } catch (error) {
         console.error("Error saving map layout:", error);
         return { success: false, error: "Failed to save map layout" };
+    }
+}
+
+// สถานที่ที่อยู่บนแผนที่แล้ว (หมุดบนแผนที่โลกจริง หรือผูกกับเมืองในแผนที่โลกแต่ง) — ให้หน้าสถานที่ขึ้นปุ่ม "ดูบนแผนที่"
+export async function getMappedLocationIds(novelId: string): Promise<string[]> {
+    try {
+        await requireNovelAccess(novelId);
+        const [[real], [fantasy]] = await Promise.all([
+            db.select({ data: realMaps.data }).from(realMaps).where(eq(realMaps.novelId, novelId)).limit(1),
+            db.select({ links: worldMaps.links }).from(worldMaps).where(eq(worldMaps.novelId, novelId)).limit(1),
+        ]);
+        const ids = new Set<string>(Object.keys(sanitizeLinks(fantasy?.links).locations));
+        for (const f of sanitizeRealMap(real?.data)?.features ?? []) if (f.kind === "place" && f.locationId) ids.add(f.locationId);
+        return [...ids];
+    } catch {
+        return []; // ponytail: อ่านสถานะแผนที่ไม่ได้ก็แค่ไม่ขึ้นป้าย — ไม่ให้หน้าสร้างโลกพัง
+    }
+}
+
+const SIZES = ["village", "town", "city", "metropolis"];
+
+// ขนาดชุมชน + เมืองหลวงของฝ่าย — แสดงบนการ์ดและป้ายแผนที่ (เมืองหลวงหนึ่งแห่งเป็นของได้หลายฝ่าย / ฝ่ายหนึ่งมีเมืองหลวงเดียว)
+export async function updateSettlement(locationId: string, data: { size: string | null; capitalOf: string[] }) {
+    try {
+        const [loc] = await db.select({ novelId: locations.novelId }).from(locations).where(eq(locations.id, locationId)).limit(1);
+        if (!loc) return { success: false, error: "ไม่พบสถานที่" };
+        await requireNovelAccess(loc.novelId);
+        if (data.size !== null && !SIZES.includes(data.size)) return { success: false, error: "ขนาดไม่ถูกต้อง" };
+        await db.update(locations).set({ settlementSize: data.size }).where(eq(locations.id, locationId));
+        // ถอดเมืองหลวงของฝ่ายอื่นที่เคยชี้มาที่นี่ แล้วตั้งให้ฝ่ายที่เลือก (เฉพาะฝ่ายในเรื่องเดียวกัน)
+        await db.update(factions).set({ capitalLocationId: null }).where(and(eq(factions.novelId, loc.novelId), eq(factions.capitalLocationId, locationId)));
+        for (const fid of data.capitalOf.slice(0, 50)) {
+            await db.update(factions).set({ capitalLocationId: locationId }).where(and(eq(factions.id, fid), eq(factions.novelId, loc.novelId)));
+        }
+        revalidatePath(`/dashboard/project/${loc.novelId}`, "layout");
+        return { success: true };
+    } catch (error) {
+        console.error("updateSettlement failed:", error);
+        return { success: false, error: "บันทึกไม่สำเร็จ" };
     }
 }

@@ -10,6 +10,7 @@ import { LoreTimeline } from "./lore-timeline";
 import { EntitiesView } from "./entities-view";
 import { SystemsView } from "./systems-view";
 import { LocationsView } from "@/components/project/location/locations-view";
+import { MapPresenceProvider } from "@/components/project/location/map-presence";
 import { CreateLocationDialog } from "@/components/project/location/create-location-dialog";
 import { LoreMonitor } from "./lore-monitor";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,7 @@ interface WorldBuildingContentProps {
     entities: any[];
     connections: any[];
     worldSystems: any[];
+    mappedLocationIds?: string[];
 }
 
 export function WorldBuildingContent({
@@ -62,6 +64,7 @@ export function WorldBuildingContent({
     entities,
     connections,
     worldSystems,
+    mappedLocationIds = [],
 }: WorldBuildingContentProps) {
     const router = useRouter();
     const characters = (novel as any).characters || [];
@@ -322,11 +325,13 @@ export function WorldBuildingContent({
                             <CreateLocationDialog novelId={novelId} />
                         </div>
                     ) : (
-                        <LocationsView
-                            locations={locations}
-                            connections={connections}
-                            novelId={novelId}
-                        />
+                        <MapPresenceProvider ids={mappedLocationIds}>
+                            <LocationsView
+                                locations={locations}
+                                connections={connections}
+                                novelId={novelId}
+                            />
+                        </MapPresenceProvider>
                     )}
                 </TabsContent>
 

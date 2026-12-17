@@ -64,7 +64,8 @@ export type RealMapData = {
     region: RegionKey
     features: CanvasFeature[]
     areaLayers: AreaLayer[]
-    territories: Record<string, string> // รหัสเขต (adm1_code) → factionId
+    territories: Record<string, string> // รหัสเขต (adm1_code) → factionId — ค่าตั้งต้นของทุกยุค
+    eraTerritories?: Record<string, Record<string, string>> // ยุค (eras.id) → รหัสเขต → factionId ที่ทับค่าตั้งต้นเฉพาะยุคนั้น (NO_OWNER = ไม่มีใครครองในยุคนั้น)
     areaNames: Record<string, string> // รหัสเขต → ชื่อในเรื่อง (แทนชื่อจังหวัด/มณฑลจริง)
     renames: Rename[]
     basemap?: Basemap // ไม่มี = ตามธีมของแอป
@@ -224,6 +225,7 @@ export function sanitizeRealMap(raw: unknown): RealMapData | null {
         areaLayers: (Array.isArray(r.areaLayers) ? r.areaLayers : []).flatMap(x => cleanLayer(x) ?? [])
             .filter((l, i, all) => all.findIndex(y => y.id === l.id) === i).slice(0, MAX_LAYERS),
         territories: record(r.territories, v => typeof v === "string" && v ? v : undefined),
+        ...cleanEraTerritories(r.eraTerritories),
         areaNames: record(r.areaNames, v => cleanName(v) || undefined),
         renames: (Array.isArray(r.renames) ? r.renames : []).slice(0, MAX_ITEMS).flatMap(x => {
             const o = x as Record<string, unknown>
@@ -242,6 +244,43 @@ export function inRegion(region: RegionKey, [lng, lat]: LngLat) {
 /** ชื่อป้ายตามลำดับภาษาของภูมิภาค — ใช้แทน text-field ของชั้นป้ายชื่อใน style ของ Protomaps */
 export const labelExpression = (region: RegionKey) =>
     ["coalesce", ...REAL_REGIONS[region].labels.map(k => ["get", k])]
+
+/** ค่าใน eraTerritories ที่แปลว่า "ยุคนี้ไม่มีใครครองเขตนี้" (ทั้งที่ค่าตั้งต้นมีเจ้าของ) */
+export const NO_OWNER = "-"
+
+function cleanEraTerritories(raw: unknown): { eraTerritories?: Record<string, Record<string, string>> } {
+    const out: Record<string, Record<string, string>> = {}
+    for (const [era, v] of Object.entries(record(raw, x => x && typeof x === "object" && !Array.isArray(x) ? x : undefined)).slice(0, MAX_LAYERS)) {
+        const m = record(v, y => typeof y === "string" && y && y.length <= 100 ? y : undefined)
+        if (Object.keys(m).length) out[era] = m
+    }
+    return Object.keys(out).length ? { eraTerritories: out } : {}
+}
+
+/** เขตที่มีเจ้าของในยุคที่ดูอยู่: ค่าตั้งต้นถูกทับด้วยของยุคนั้น (ไม่เลือกยุค = ค่าตั้งต้น) */
+export function effectiveTerritories(d: Pick<RealMapData, "territories" | "eraTerritories">, era: string | null): Record<string, string> {
+    const over = era ? d.eraTerritories?.[era] : undefined
+    if (!over) return d.territories
+    const out = { ...d.territories, ...over }
+    for (const [code, v] of Object.entries(out)) if (v === NO_OWNER) delete out[code]
+    return out
+}
+
+/** ระบายเขต: ไม่เลือกยุค = แก้ค่าตั้งต้น · เลือกยุค = แก้เฉพาะยุคนั้น (ค่าตั้งต้นของยุคอื่นไม่เปลี่ยน) · factionId ว่าง/ซ้ำของเดิม = เอาออก */
+export function paintTerritory(d: RealMapData, era: string | null, code: string, factionId: string | null): RealMapData {
+    const now = effectiveTerritories(d, era)[code]
+    const set = factionId && now !== factionId ? factionId : null
+    if (!era) {
+        const territories = { ...d.territories }
+        if (set) territories[code] = set; else delete territories[code]
+        return { ...d, territories }
+    }
+    const mine = { ...d.eraTerritories?.[era] }
+    if (set) mine[code] = set
+    else if (d.territories[code]) mine[code] = NO_OWNER // ค่าตั้งต้นมีเจ้าของ → ยุคนี้ระบุว่าไม่มี
+    else delete mine[code]
+    return { ...d, eraTerritories: { ...d.eraTerritories, [era]: mine } }
+}
 
 /** เขตของฝ่าย: factionId → รายการรหัสเขต (สำหรับแสดงในแผง) */
 export function territoriesByFaction(t: Record<string, string>) {
