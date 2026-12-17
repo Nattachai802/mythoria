@@ -14,12 +14,27 @@ import {
 } from "@/components/ui/table";
 import type { AiOverviewData } from "@/server/ai-control";
 
-const STATUS_STYLE: Record<string, string> = {
-    success: "text-emerald-600 dark:text-emerald-400",
-    error: "text-destructive",
-    blocked: "text-amber-600 dark:text-amber-400",
-    // provider ตอบมาแล้วแต่ฝั่งเราอ่านไม่ออก — คนละเรื่องกับ error (ยิงสำเร็จ เสีย token ไปแล้ว)
-    parse_error: "text-orange-600 dark:text-orange-400",
+const STATUS_META: Record<string, { label: string; dot: string; text: string }> = {
+    success: {
+        label: "สำเร็จ",
+        dot: "bg-[oklch(0.72_0.12_160)]",
+        text: "text-muted-foreground",
+    },
+    error: {
+        label: "ผิดพลาด",
+        dot: "bg-[oklch(0.62_0.19_25)]",
+        text: "text-[oklch(0.78_0.12_25)]",
+    },
+    blocked: {
+        label: "ถูกบล็อก",
+        dot: "bg-[var(--forge-gold)]",
+        text: "text-[var(--forge-gold)]",
+    },
+    parse_error: {
+        label: "อ่านผลไม่ได้",
+        dot: "bg-orange-500",
+        text: "text-orange-500",
+    },
 };
 
 const VISIBLE_DEFAULT = 10;
@@ -46,11 +61,11 @@ export function RecentRunsSection({ runs }: { runs: AiOverviewData["recentRuns"]
                         <TableHeader>
                             <TableRow>
                                 <TableHead className="w-36">ฟีเจอร์</TableHead>
-                                <TableHead>Model</TableHead>
-                                <TableHead className="w-20">สถานะ</TableHead>
-                                <TableHead className="w-24 text-right">Tokens</TableHead>
-                                <TableHead className="w-20 text-right">Latency</TableHead>
-                                <TableHead className="w-32 text-right">เวลา</TableHead>
+                                <TableHead>โมเดล</TableHead>
+                                <TableHead className="w-28">สถานะ</TableHead>
+                                <TableHead className="w-24 text-right">โทเค็น</TableHead>
+                                <TableHead className="w-20 text-right">เวลาตอบ</TableHead>
+                                <TableHead className="w-24 text-right">เวลา</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -81,8 +96,20 @@ export function RecentRunsSection({ runs }: { runs: AiOverviewData["recentRuns"]
                                             </span>
                                         )}
                                     </TableCell>
-                                    <TableCell className={`text-xs ${STATUS_STYLE[r.status] ?? ""}`}>
-                                        {r.status}
+                                    <TableCell className="text-xs">
+                                        {(() => {
+                                            const meta = STATUS_META[r.status] ?? {
+                                                label: r.status,
+                                                dot: "bg-muted-foreground",
+                                                text: "text-muted-foreground",
+                                            };
+                                            return (
+                                                <span className={`inline-flex items-center gap-1.5 ${meta.text}`}>
+                                                    <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                                                    {meta.label}
+                                                </span>
+                                            );
+                                        })()}
                                     </TableCell>
                                     <TableCell className="text-right text-xs tabular-nums">
                                         {(r.promptTokens + r.completionTokens).toLocaleString()}

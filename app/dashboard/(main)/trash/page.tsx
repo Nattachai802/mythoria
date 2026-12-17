@@ -13,11 +13,13 @@ export default async function TrashPage() {
     const result = await listTrash();
 
     return (
-        <PageWrapper breadcrumbs={[{ label: "หน้าหลัก", href: "/dashboard" }, { label: "ถังขยะ", href: "/dashboard/trash" }]}>
-            <div className="flex flex-col gap-6 max-w-4xl mx-auto w-full pt-4">
-                <div className="space-y-2">
-                    <h1 className="text-3xl font-bold tracking-tight">ถังขยะ</h1>
-                    <p className="text-muted-foreground">
+        <PageWrapper breadcrumbs={[{ label: "ชั้นหนังสือ", href: "/dashboard" }, { label: "ถังขยะ", href: "/dashboard/trash" }]}>
+            <div className="max-w-4xl mx-auto w-full px-4 md:px-6 py-4 md:py-6 space-y-6">
+                <div>
+                    <h1 className="font-display font-medium text-[28px] leading-[1.2] tracking-[-0.01em] text-foreground">
+                        ถังขยะ
+                    </h1>
+                    <p className="mt-1.5 text-sm text-muted-foreground">
                         ของที่ลบจะอยู่ที่นี่ {TRASH_RETENTION_DAYS} วัน กู้คืนได้ตลอดช่วงนั้น หลังจากนั้นระบบจะล้างถาวร
                     </p>
                 </div>

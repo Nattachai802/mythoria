@@ -18,7 +18,17 @@ import {
 import { createNovel } from "@/server/novel"
 import { toast } from "sonner"
 
-export function CreateProjectButton({ userId }: { userId: string }) {
+export function CreateProjectButton({
+    userId,
+    variant = "default",
+    label = "เริ่มเล่มใหม่",
+    trigger,
+}: {
+    userId: string
+    variant?: "default" | "outline" | "secondary" | "ghost"
+    label?: string
+    trigger?: React.ReactNode
+}) {
     const [open, setOpen] = useState(false)
     const [loading, setLoading] = useState(false)
     const [importBible, setImportBible] = useState(false)
@@ -63,10 +73,12 @@ export function CreateProjectButton({ userId }: { userId: string }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm transition-all hover:shadow-md">
-                    <Plus className="mr-2 h-4 w-4" />
-                    New Project
-                </Button>
+                {trigger ?? (
+                    <Button variant={variant}>
+                        <Plus className="mr-1.5 h-4 w-4" />
+                        {label}
+                    </Button>
+                )}
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px] gap-6">
                 <DialogHeader>

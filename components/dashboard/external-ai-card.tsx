@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
-import { Ban, Check, ChevronDown, Copy, KeyRound, Loader2, Plus } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import { Ban, Check, ChevronDown, Copy, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -46,6 +45,13 @@ export function ExternalAiCard({ initialNovels, initialKeys, initialLog }: Props
     const [days, setDays] = useState("90");
     const [revealed, setRevealed] = useState<string | null>(null); // key ตัวจริง อยู่ใน state หน้าจอเท่านั้น หายเมื่อปิด dialog
     const [copied, setCopied] = useState<string | null>(null);
+    const [armedRevokeId, setArmedRevokeId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!armedRevokeId) return;
+        const t = setTimeout(() => setArmedRevokeId(null), 3000);
+        return () => clearTimeout(t);
+    }, [armedRevokeId]);
 
     const reload = async () => {
         const res = await getExternalAiOverview();
@@ -93,27 +99,21 @@ export function ExternalAiCard({ initialNovels, initialKeys, initialLog }: Props
     const titleOf = (id: string) => novels.find((n) => n.id === id)?.title ?? "(เรื่องที่ถูกลบ)";
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg"><KeyRound className="h-5 w-5" />การเชื่อมต่อ AI ภายนอก (MCP)</CardTitle>
-                <CardDescription>
-                    ให้ AI ภายนอกอย่าง Claude ปรึกษาเรื่องพล็อตของคุณ — อ่านอย่างเดียว ไม่เห็นเนื้อบท ต้องเปิดสวิตช์ทีละเรื่อง (ที่ตั้งค่าของนิยายแต่ละเรื่อง) แล้วสร้าง key ที่นี่
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+        <div className="space-y-6">
+            <div className="space-y-6">
                 {/* นิยายที่เปิดอยู่ */}
                 <section className="space-y-2">
                     <h3 className="text-sm font-medium">นิยายที่เปิดให้ AI อ่าน</h3>
                     {novels.length === 0 ? (
                         <p className="text-sm text-muted-foreground">ยังไม่มีนิยาย — สร้างนิยายก่อน แล้วค่อยเปิดสวิตช์ในตั้งค่าของเรื่องนั้น</p>
                     ) : (
-                        <ul className="divide-y rounded-md border">
+                        <ul className="divide-y rounded-xl border border-border bg-card">
                             {novels.map((n) => (
-                                <li key={n.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                                <li key={n.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                                     <span className="truncate">{n.title}</span>
                                     <div className="flex shrink-0 items-center gap-3">
                                         {n.enabled ? <Badge variant="secondary">เปิด · {MODE_LABEL[n.mode]}</Badge> : <span className="text-xs text-muted-foreground">ปิด</span>}
-                                        <Link href={`/dashboard/project/${n.id}/settings`} className="text-xs text-primary hover:underline">ตั้งค่า</Link>
+                                        <Link href={`/dashboard/project/${n.id}/settings`} className="text-xs text-muted-foreground hover:text-foreground">ตั้งค่า</Link>
                                     </div>
                                 </li>
                             ))}
@@ -130,28 +130,45 @@ export function ExternalAiCard({ initialNovels, initialKeys, initialLog }: Props
                     {keys.length === 0 ? (
                         <p className="text-sm text-muted-foreground">ยังไม่มี key — key คือกุญแจที่ AI ใช้ต่อเข้ามา สร้างแล้วจะเห็นตัวจริงแค่ครั้งเดียว</p>
                     ) : (
-                        <ul className="divide-y rounded-md border">
-                            {keys.map((k) => (
-                                <li key={k.id} className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
-                                    <div className="min-w-0 space-y-0.5">
-                                        <div className="flex items-center gap-2">
-                                            <span className="truncate font-medium">{k.name}</span>
-                                            <Badge variant={k.status === "active" ? "secondary" : "outline"}>{STATUS_LABEL[k.status]}</Badge>
+                        <ul className="divide-y rounded-xl border border-border bg-card">
+                            {keys.map((k) => {
+                                const isArmed = armedRevokeId === k.id;
+                                return (
+                                    <li key={k.id} className="flex items-start justify-between gap-3 px-4 py-2.5 text-sm">
+                                        <div className="min-w-0 space-y-0.5">
+                                            <div className="flex items-center gap-2">
+                                                <span className="truncate font-medium">{k.name}</span>
+                                                <Badge variant={k.status === "active" ? "secondary" : "outline"}>{STATUS_LABEL[k.status]}</Badge>
+                                            </div>
+                                            <p className="truncate text-xs text-muted-foreground">
+                                                {k.novelIds.map(titleOf).join(", ")}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                สร้าง <When iso={k.createdAt} /> · ใช้ล่าสุด <When iso={k.lastUsedAt} /> · หมดอายุ {k.expiresAt ? <When iso={k.expiresAt} /> : "ไม่หมดอายุ"}
+                                            </p>
                                         </div>
-                                        <p className="truncate text-xs text-muted-foreground">
-                                            {k.novelIds.map(titleOf).join(", ")}
-                                        </p>
-                                        <p className="text-xs text-muted-foreground">
-                                            สร้าง <When iso={k.createdAt} /> · ใช้ล่าสุด <When iso={k.lastUsedAt} /> · หมดอายุ {k.expiresAt ? <When iso={k.expiresAt} /> : "ไม่หมดอายุ"}
-                                        </p>
-                                    </div>
-                                    {k.status === "active" && (
-                                        <Button size="sm" variant="outline" disabled={pending} onClick={() => revoke(k.id)} className="shrink-0">
-                                            <Ban className="mr-1 h-3.5 w-3.5" />ถอน
-                                        </Button>
-                                    )}
-                                </li>
-                            ))}
+                                        {k.status === "active" && (
+                                            <Button
+                                                size="sm"
+                                                variant={isArmed ? "destructive" : "outline"}
+                                                disabled={pending}
+                                                onClick={() => {
+                                                    if (isArmed) {
+                                                        setArmedRevokeId(null);
+                                                        revoke(k.id);
+                                                    } else {
+                                                        setArmedRevokeId(k.id);
+                                                    }
+                                                }}
+                                                className="shrink-0"
+                                            >
+                                                <Ban className="mr-1 h-3.5 w-3.5" />
+                                                {isArmed ? "กดอีกครั้งเพื่อยืนยัน" : "ถอน"}
+                                            </Button>
+                                        )}
+                                    </li>
+                                );
+                            })}
                         </ul>
                     )}
                     {activeKeys > 0 && <p className="text-xs text-muted-foreground">ถอน key แล้วใช้ไม่ได้ทันที · ทำ key หายกู้คืนไม่ได้ ต้องถอนแล้วสร้างใหม่</p>}
@@ -166,7 +183,7 @@ export function ExternalAiCard({ initialNovels, initialKeys, initialLog }: Props
                         {log.length === 0 ? (
                             <p className="text-sm text-muted-foreground">ยังไม่มีการเข้าถึง</p>
                         ) : (
-                            <ul className="divide-y rounded-md border text-xs">
+                            <ul className="divide-y rounded-xl border border-border bg-card text-xs">
                                 {log.map((l) => (
                                     <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5">
                                         <span className="text-muted-foreground"><When iso={l.at} /></span>
@@ -181,7 +198,7 @@ export function ExternalAiCard({ initialNovels, initialKeys, initialLog }: Props
                         <p className="pt-2 text-xs text-muted-foreground">บันทึกแค่ว่า AI เรียกอะไรเมื่อไหร่ ไม่เก็บเนื้อหาที่ส่งออกไป</p>
                     </CollapsibleContent>
                 </Collapsible>
-            </CardContent>
+            </div>
 
             {/* dialog สร้าง key: ฟอร์ม → แสดง key ครั้งเดียว */}
             <Dialog open={open} onOpenChange={(o) => { if (!o && revealed) return; setOpen(o); }}>
@@ -272,6 +289,6 @@ export function ExternalAiCard({ initialNovels, initialKeys, initialLog }: Props
                     )}
                 </DialogContent>
             </Dialog>
-        </Card>
+        </div>
     );
 }

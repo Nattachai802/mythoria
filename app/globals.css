@@ -789,3 +789,117 @@
 .motion-stagger > :nth-child(6) { animation-delay: 200ms; }
 .motion-stagger > :nth-child(7) { animation-delay: 240ms; }
 .motion-stagger > :nth-child(n + 8) { animation-delay: 280ms; }
+
+/* ============================================================
+   REDESIGN MOTION TOKENS & COLLAPSE PANEL (Phase 0)
+   ============================================================ */
+:root {
+  --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+}
+
+.collapse-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--dur-base) var(--ease-out-quart),
+    visibility 0s linear var(--dur-base);
+}
+
+.collapse-panel[data-state="open"],
+.collapse-panel.open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--dur-base) var(--ease-out-quart),
+    visibility 0s linear 0s;
+}
+
+.collapse-panel > * {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.collapse-panel > * > * {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 180ms var(--ease-out-quart),
+    transform 220ms var(--ease-out-quart);
+}
+
+.collapse-panel[data-state="open"] > * > *,
+.collapse-panel.open > * > * {
+  opacity: 1;
+  transform: none;
+  transition-delay: 50ms;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes fillx {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes ping {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.animate-rise {
+  animation: rise 320ms var(--ease-out-quart) both;
+}
+
+.animate-fade {
+  animation: fade 220ms var(--ease-out-quart) both;
+}
+
+.animate-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow 550ms var(--ease-out-quart) both;
+}
+
+.animate-fillx {
+  transform-origin: left;
+  animation: fillx 600ms var(--ease-out-quart) both 100ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapse-panel,
+  .collapse-panel > * > *,
+  .animate-rise,
+  .animate-fade,
+  .animate-grow,
+  .animate-fillx {
+    transition: none !important;
+    animation: none !important;
+  }
+}

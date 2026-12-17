@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
     Collapsible,
-    CollapsibleContent,
+    CollapsibleChevron,
+    CollapsiblePanel,
     CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import {
@@ -18,28 +17,33 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { PROVIDER_STYLE } from "./feature-card";
+import { usePersistedOpen } from "@/lib/use-persisted-open";
 import type { AiFeatureView } from "@/server/ai-control";
 
-// อ้างอิงเฉย ๆ ไม่ใช่ของที่เช็คทุกครั้งที่เปิดหน้า — พับไว้ก่อนเป็นค่าเริ่มต้น
-// (ตามที่ critique ชี้: ซ้ำกับป้าย provider/model ที่อยู่ในการ์ดสถานะฟีเจอร์ด้านบนอยู่แล้ว)
 export function ModelMapSection({ features }: { features: AiFeatureView[] }) {
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = usePersistedOpen("ai:model-map", false);
     const providerCount = new Set(features.flatMap((f) => f.steps.map((s) => s.provider))).size;
 
     return (
         <Collapsible open={open} onOpenChange={setOpen}>
             <section>
                 <CollapsibleTrigger asChild>
-                    <button className="flex w-full items-center justify-between gap-2 text-left">
-                        <h2 className="text-sm font-medium">แผนผังโมเดล — ฟังก์ชันไหนใช้ AI ตัวไหน</h2>
-                        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <button
+                        type="button"
+                        data-state={open ? "open" : "closed"}
+                        className="flex w-full items-center gap-2.5 h-11 px-4 rounded-xl border border-border bg-card/60 hover:bg-card text-left transition-colors"
+                    >
+                        <CollapsibleChevron open={open} />
+                        <h2 className="text-sm font-medium text-foreground">
+                            แผนผังโมเดล — ฟังก์ชันไหนใช้ AI ตัวไหน
+                        </h2>
+                        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
                             {features.length} ฟีเจอร์ · {providerCount} providers
-                            {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                         </span>
                     </button>
                 </CollapsibleTrigger>
 
-                <CollapsibleContent className="mt-3">
+                <CollapsiblePanel className="mt-3">
                     <Card>
                         <CardContent className="p-0">
                             <Table>
@@ -87,7 +91,7 @@ export function ModelMapSection({ features }: { features: AiFeatureView[] }) {
                         &quot;สำรอง&quot; = fallback เมื่อตัวหลักล้ม (เดินอัตโนมัติที่ gateway) ·
                         &quot;ภายใน Python&quot; = pythonservice เรียกเองข้างใน (gate ผ่าน gateway, execution ฝั่ง Python)
                     </p>
-                </CollapsibleContent>
+                </CollapsiblePanel>
             </section>
         </Collapsible>
     );
