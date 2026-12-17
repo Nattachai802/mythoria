@@ -3,6 +3,8 @@ import { getNovelByIdSimple } from "@/server/novel";
 import { ProjectBreadcrumb } from "@/components/project/project-breadcrumb";
 import { GoogleDriveSettingsCard } from "@/components/project/google-drive-settings-card";
 import { WritingGoalsSettingsCard } from "@/components/project/writing-goals-settings-card";
+import { ExternalReadCard } from "@/components/project/external-read-card";
+import { getNovelExternalAccess } from "@/server/api-keys";
 
 export default async function ProjectSettingsPage({ 
   params 
@@ -18,7 +20,8 @@ export default async function ProjectSettingsPage({
   }
 
   const novel = result.novel;
-  
+  const external = await getNovelExternalAccess(id);
+
   return (
     <div className="flex flex-col gap-6 max-w-4xl mx-auto w-full">
       <ProjectBreadcrumb
@@ -43,6 +46,17 @@ export default async function ProjectSettingsPage({
           initialDailyTargetMode={(novel as any).dailyTargetMode ?? "dynamic"}
           initialDailyTargetWordCount={(novel as any).dailyTargetWordCount ?? 1000}
         />
+
+        {/* AI ภายนอก (MCP) — สวิตช์ + ขอบเขต "ดูถึงตอนไหน" */}
+        {external.success && (
+          <ExternalReadCard
+            novelId={id}
+            initialEnabled={external.enabled}
+            initialMode={external.mode}
+            initialChapterId={external.chapterId}
+            chapters={external.chapters}
+          />
+        )}
 
         {/* Drive Sync Settings Section */}
         <GoogleDriveSettingsCard />
