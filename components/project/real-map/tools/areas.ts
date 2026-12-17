@@ -1,5 +1,6 @@
 import { Paintbrush } from "lucide-react"
 import { toast } from "sonner"
+import { paintTerritory } from "@/lib/real-map"
 import type { CanvasTool, ToolContext } from "./types"
 
 // เครื่องมือที่คลิกเขตการปกครอง (จังหวัด/มณฑล) — terra-draw อยู่โหมด static หน้าแผนที่ส่งคลิกมาให้
@@ -41,10 +42,10 @@ export const brushTool: CanvasTool = {
         }
         ctx.commit(d => layerId
             ? { ...d, areaLayers: d.areaLayers.map(l => l.id === layerId ? { ...l, assign: toggle(l.assign) } : l) }
-            : { ...d, territories: toggle(d.territories) })
+            : paintTerritory(d, ctx.era, area.code, id ?? null))
     },
     hintText: ctx => ctx.arg
-        ? `คลิก${where(ctx)}เพื่อใส่/เอาออกจาก "${paintName(ctx) ?? ""}"`
+        ? `คลิก${where(ctx)}เพื่อใส่/เอาออกจาก "${paintName(ctx) ?? ""}"${ctx.era && !ctx.areaLayer ? " (เฉพาะยุคที่เลือก)" : ""}`
         : `คลิก${where(ctx)}เพื่อลบออก${ctx.areaLayer ? `จากชั้น "${ctx.areaLayer.name}"` : "จากทุกฝ่าย"}`,
 }
 

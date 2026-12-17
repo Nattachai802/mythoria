@@ -9,7 +9,7 @@ import { Download, Globe2, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
-    BASEMAPS, REAL_REGIONS, RELATION_META, emptyRealMap, inEra, labelExpression, relationsOf, sanitizeRealMap,
+    BASEMAPS, REAL_REGIONS, RELATION_META, effectiveTerritories, emptyRealMap, inEra, labelExpression, relationsOf, sanitizeRealMap,
     type Basemap, type CanvasFeature, type FeatureKind, type LngLat, type RealMapData, type RegionKey,
 } from "@/lib/real-map"
 import { saveRealMap } from "@/server/real-maps"
@@ -89,7 +89,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         setAreaViewRaw(v)
         setActive(a => a.key === "brush" ? { key: "select" } : a) // id ที่ระบายอยู่เป็นของมุมมองเดิม
     }
-    const focusFaction = diplomacyFocus ?? factions.find(f => data && Object.values(data.territories).includes(f.id))?.id ?? null
+    const focusFaction = diplomacyFocus ?? factions.find(f => data && Object.values(effectiveTerritories(data, era)).includes(f.id))?.id ?? null
 
     const factionColor = (f: Fac, i: number) => f.color && /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : FALLBACK_COLORS[i % FALLBACK_COLORS.length]
     const region = data?.region
@@ -153,7 +153,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         if (f.geometry.type === "Point") { m.flyTo({ center: f.geometry.coordinates, zoom: Math.max(m.getZoom(), 11) }); return }
         const pts = f.geometry.type === "LineString" ? f.geometry.coordinates : f.geometry.coordinates[0]
         const xs = pts.map(p => p[0]), ys = pts.map(p => p[1])
-        m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: 80, maxZoom: 13 })
+        m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: 80, maxZoom: MAX_ZOOM })
     }
 
     function remove(id: string) {
@@ -232,7 +232,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             protocol.add(new PMTiles(url))
             const flavor = basemap ?? (document.documentElement.classList.contains("dark") ? "dark" : "light")
             const dark = flavor === "dark" || flavor === "black"
-            const base = layers("protomaps", namedFlavor(flavor), { lang: "en" }).map(l => withLabels(l, region))
+            const base = layers("protomaps", namedFlavor(flavor), { lang: "en" }).filter(l => !NOISE.test(l.id)).map(l => withLabels(l, region))
             const r = REAL_REGIONS[region]
             const ink = dark ? "#f8fafc" : "#0f172a", halo = dark ? "#0f172a" : "#ffffff"
             const label = (id: string, filter: unknown, layout: Record<string, unknown>) => ({
@@ -244,6 +244,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                 container: container.current,
                 bounds: r.bounds,
                 maxBounds: pad(r.bounds),
+                maxZoom: MAX_ZOOM,
                 attributionControl: { compact: true },
                 doubleClickZoom: false, // ดับเบิลคลิกใช้จบเส้นทาง
                 canvasContextAttributes: { preserveDrawingBuffer: true }, // ให้ส่งออกภาพ PNG จาก canvas ได้
@@ -322,7 +323,8 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
     useEffect(() => {
         const m = map.current
         if (!ready || !m || !data) return
-        const placeName = new Map(places.map(p => [p.id, p.name]))
+        const capital = new Set(story.capitals.map(c => c.locationId))
+        const placeName = new Map(places.map(p => [p.id, capital.has(p.id) ? `★ ${p.name}` : p.name])) // ★ = เมืองหลวงของฝ่ายใดฝ่ายหนึ่ง
         ;(m.getSource("canvas") as GeoJSONSource).setData(fc(data.features.filter(f => !hidden.has(f.kind) && inEra(f, era)).flatMap(f => {
             const name = f.kind === "place" ? placeName.get(f.locationId!) : f.name
             return name ? [{ type: "Feature", properties: { kind: f.kind, name }, geometry: f.geometry } as GeoJSON.Feature] : []
@@ -357,10 +359,10 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         }
         if (areaView === "diplomacy") {
             const rel = focusFaction ? relationsOf(focusFaction, relations) : {}
-            return Object.entries(d.territories).flatMap(([code, fid]): [string, string][] => !colorOf.has(fid) ? []
+            return Object.entries(effectiveTerritories(d, era)).flatMap(([code, fid]): [string, string][] => !colorOf.has(fid) ? []
                 : [[code, fid === focusFaction ? colorOf.get(fid)! : RELATION_META[rel[fid]]?.color ?? "#cbd5e1"]])
         }
-        return Object.entries(d.territories).flatMap(([code, fid]) => colorOf.has(fid) ? [[code, colorOf.get(fid)!] as [string, string]] : [])
+        return Object.entries(effectiveTerritories(d, era)).flatMap(([code, fid]) => colorOf.has(fid) ? [[code, colorOf.get(fid)!] as [string, string]] : [])
     }
 
     // --- เครื่องมือ → โหมดของ terra-draw + เคอร์เซอร์ ---
@@ -427,7 +429,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
     }
 
     const ctx: ToolContext | null = ready && map.current && draw.current && data ? {
-        activeKey: active.key, arg: active.arg, data, map: map.current, draw: draw.current,
+        activeKey: active.key, arg: active.arg, era, data, map: map.current, draw: draw.current,
         places, factions, adminLabel: REAL_REGIONS[data.region].adminLabel, hoverName, areaView, areaLayer, setAreaView,
         commit, sync, areaAt, hoverArea, createPlace, setTab, setDraft,
         setTool: (key, arg) => setActive({ key, arg }),
@@ -507,7 +509,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             const n = count(areaLayer.assign)
             return areaLayer.categories.filter(c => n[c.id]).map(c => ({ key: c.id, label: c.name, color: c.color, n: n[c.id] }))
         }
-        const n = count(data.territories)
+        const n = count(effectiveTerritories(data, era))
         if (areaView === "diplomacy") {
             const focusF = factions.find(f => f.id === focusFaction)
             if (!focusF || !Object.keys(n).length) return []
@@ -599,7 +601,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                 )}
             </div>
 
-            <RealMapPanel data={data} status={status} places={places}
+            <RealMapPanel novelId={novelId} data={data} status={status} places={places}
                 adminNames={adminNames} selected={selected} freshId={freshId} hidden={hidden} draft={draft} tab={tab} onTab={setTab}
                 story={story} factionColor={factionColor}
                 layersExtra={<div className="space-y-2 border-t pt-3">
@@ -618,7 +620,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                     </label>
                     <Button size="sm" variant="outline" className="w-full" disabled={!ready} onClick={exportPng}><Download className="size-3.5" /> ส่งออกภาพ PNG</Button>
                 </div>}
-                areasTab={<AreasTab data={data} adminLabel={r.adminLabel} factions={factions} factionColor={factionColor}
+                areasTab={<AreasTab data={{ ...data, territories: effectiveTerritories(data, era) }} adminLabel={r.adminLabel} factions={factions} factionColor={factionColor}
                     areaView={areaView} onAreaView={setAreaView} diplomacyFocus={focusFaction} onDiplomacyFocus={setDiplomacyFocus}
                     paintArg={active.key === "brush" ? active.arg : undefined} commit={commit}
                     // กดสิ่งที่ระบายอยู่ซ้ำ = เลิกระบาย
@@ -664,6 +666,11 @@ function toExpression(f: unknown): unknown {
     return f
 }
 
+// ชั้นของโลกจริงที่นิยายไม่ต้องใช้: อาคาร จุดสนใจ ป้ายตำบล ถนนเล็ก/อุโมงค์/สะพาน ที่ดินเฉพาะทาง ลำธาร ราง
+// ponytail: ซ่อนด้วยชื่อชั้นของ Protomaps (v5) — อัปเดตแพ็กเกจแล้วชื่ออาจเปลี่ยน ชั้นใหม่จะโผล่กลับมาเอง ไม่พัง
+const NOISE = /^(buildings|address_label|pois|places_subplace|roads_(oneway|shields|labels_minor|minor|other|link|pier|runway|taxiway|rail|tunnels_|bridges_(other|minor|link))|water_stream|water_waterway_label|landuse_(hospital|industrial|school|zoo|aerodrome|runway|pedestrian|pier|urban_green))/
+// ซูมลึกกว่านี้เห็นระดับตรอกซอย ไม่มีประโยชน์ต่อการเล่าเรื่อง (ไทยมีไทล์ถึง z14 แต่ไม่ใช้)
+const MAX_ZOOM = 11
 const pad = ([w, s, e, n]: readonly number[]): [number, number, number, number] => [w - 8, s - 6, e + 8, n + 6]
 const emptyFc = () => fc([])
 const fc = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features })

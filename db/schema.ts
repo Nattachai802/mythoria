@@ -302,6 +302,7 @@ export const locations = pgTable("locations", {
   secrets: text("secrets"), // ความลับ "มีทางลับสู่โลกใต้ดิน"
   history: text("history"), // ประวัติสถานที่
   mapPosition: jsonb("map_position"), // { x: number, y: number } for map view
+  settlementSize: text("settlement_size"), // ขนาดชุมชน: village | town | city | metropolis — null = ไม่ระบุ (ขึ้นบนการ์ดแผนที่)
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
@@ -476,6 +477,7 @@ export const factions = pgTable("factions", {
   goal: text("goal"), // เป้าหมาย/จุดยืนของฝ่าย
   element: text("element"), // ธาตุ-มิติ (โลกเฉพาะเรื่อง)
   leaderId: text("leader_id").references((): any => characters.id, { onDelete: "set null" }),
+  capitalLocationId: text("capital_location_id").references((): any => locations.id, { onDelete: "set null" }), // เมืองหลวงของฝ่าย — ขึ้นดาวบนแผนที่
   icon: text("icon"),
   linkedIdeaIds: jsonb("linked_idea_ids"), // การ์ดไอเดียที่แปะไว้กับฝ่ายนี้ — ["ideaId1", ...]
   linkedSystemIds: jsonb("linked_system_ids"), // ระบบโลก (world systems) ที่ผูกกับฝ่ายนี้ — ["systemId1", ...]

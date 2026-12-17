@@ -3,6 +3,7 @@ import { getLoreEntriesByNovelId } from "@/server/lore";
 import { getLoreGroupsByNovelId } from "@/server/lore-groups";
 import { getErasByNovelId } from "@/server/eras";
 import { getEntitiesByNovelId } from "@/server/entities";
+import { getMappedLocationIds } from "@/server/locations";
 import { getLocationConnections } from "@/server/location-connections";
 import { getWorldSystemsByNovelId } from "@/server/world-systems";
 import { getNovelForWorldbuilding } from "@/server/novel";
@@ -21,7 +22,7 @@ export default async function WorldBuildingPage({
         notFound();
     }
 
-    const [itemsResult, loreResult, loreGroupsResult, erasResult, entitiesResult, connectionsResult, systemsResult] = await Promise.all([
+    const [itemsResult, loreResult, loreGroupsResult, erasResult, entitiesResult, connectionsResult, systemsResult, mappedLocationIds] = await Promise.all([
         getItemsByNovelId(id),
         getLoreEntriesByNovelId(id),
         getLoreGroupsByNovelId(id),
@@ -29,6 +30,7 @@ export default async function WorldBuildingPage({
         getEntitiesByNovelId(id),
         getLocationConnections(id),
         getWorldSystemsByNovelId(id),
+        getMappedLocationIds(id),
     ]);
 
     return (
@@ -42,6 +44,7 @@ export default async function WorldBuildingPage({
             entities={entitiesResult.data || []}
             connections={connectionsResult.success ? connectionsResult.data || [] : []}
             worldSystems={systemsResult.data || []}
+            mappedLocationIds={mappedLocationIds}
         />
     );
 }

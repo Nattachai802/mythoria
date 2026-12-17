@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MapButton } from "./map-presence";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
@@ -115,10 +116,13 @@ export function LocationDetailContent({
                                         </div>
                                         <h1 className="text-4xl md:text-5xl font-bold tracking-tight">{location.name}</h1>
                                     </div>
-                                    <Button onClick={() => setEditDialogOpen(true)} size="lg">
-                                        <Pencil className="h-4 w-4 mr-2" />
-                                        Edit
-                                    </Button>
+                                    <div className="flex items-center gap-2">
+                                        <MapButton novelId={novelId} locationId={location.id} size="sm" />
+                                        <Button onClick={() => setEditDialogOpen(true)} size="lg">
+                                            <Pencil className="h-4 w-4 mr-2" />
+                                            Edit
+                                        </Button>
+                                    </div>
                                 </div>
 
                                 {location.description && (

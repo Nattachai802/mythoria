@@ -1,6 +1,6 @@
 // node --experimental-strip-types lib/real-map.check.ts
 import assert from "node:assert/strict"
-import { emptyRealMap, inEra, inRegion, labelExpression, relationsOf, sanitizeRealMap, simplify, territoriesByFaction, type LngLat } from "./real-map.ts"
+import { NO_OWNER, effectiveTerritories, emptyRealMap, inEra, paintTerritory, inRegion, labelExpression, relationsOf, sanitizeRealMap, simplify, territoriesByFaction, type LngLat } from "./real-map.ts"
 
 assert.equal(sanitizeRealMap(null), null)
 assert.equal(sanitizeRealMap({ region: "mars" }), null)
@@ -99,3 +99,18 @@ assert.deepEqual(labelExpression("thailand"), ["coalesce", ["get", "name:th"], [
 assert.deepEqual(territoriesByFaction({ a: "f1", b: "f2", c: "f1" }), { f1: ["a", "c"], f2: ["b"] })
 
 console.log("real-map: ok")
+
+// เขตตามยุค: ระบายในยุคทับเฉพาะยุคนั้น ค่าตั้งต้นไม่เปลี่ยน
+{
+    const base = { ...emptyRealMap("thailand"), territories: { A: "f1" } }
+    const e1 = paintTerritory(base, "era1", "A", "f2")
+    assert.deepEqual(effectiveTerritories(e1, "era1"), { A: "f2" })
+    assert.deepEqual(effectiveTerritories(e1, "era2"), { A: "f1" })
+    assert.deepEqual(effectiveTerritories(e1, null), { A: "f1" })
+    const gone = paintTerritory(base, "era1", "A", "f1") // ซ้ำของเดิม = เอาออกในยุคนี้
+    assert.equal(gone.eraTerritories?.era1?.A, NO_OWNER)
+    assert.deepEqual(effectiveTerritories(gone, "era1"), {})
+    assert.deepEqual(paintTerritory(base, null, "A", "f1").territories, {})
+    const clean = sanitizeRealMap(JSON.parse(JSON.stringify(e1)))
+    assert.deepEqual(clean?.eraTerritories, { era1: { A: "f2" } })
+}

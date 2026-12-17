@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { Crosshair, Eye, EyeOff, MapPin, Plus, Trash2, Type } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,7 +12,7 @@ import { cn } from "@/lib/utils"
 import { REAL_REGIONS, inRegion, type CanvasFeature, type FeatureKind, type LngLat, type RealMapData, type RegionKey } from "@/lib/real-map"
 import { KIND_ORDER, KINDS } from "./kinds"
 
-export type Loc = { id: string; name: string }
+export type Loc = { id: string; name: string; type?: string | null; description?: string | null; settlementSize?: string | null }
 export type Fac = { id: string; name: string; color: string | null }
 export type Draft = { kind: "area"; code: string; original: string } | { kind: "label"; from: string; at: LngLat }
 export type PanelTab = "places" | "areas" | "names" | "layers"
@@ -22,12 +23,19 @@ export type StoryRefs = {
     eras: Loc[]
     lore: { id: string; title: string; locationId: string }[] // ตำนานของสถานที่ (lore_entries scope=location)
     links: { source: string; target: string; label: string | null }[] // location_connections
+    creatures: { id: string; name: string; type: string | null; locationId: string; population: string | null }[] // location_entities
+    things: { id: string; name: string; type: string | null; locationId: string; owner: string | null }[] // items ที่ระบุสถานที่
+    scenes: { id: string; title: string; locationId: string }[] // ฉาก (timeline_events) ที่เกิดที่สถานที่นี้ เรียงตามลำดับเรื่อง
+    capitals: { locationId: string; factionName: string }[] // เมืองหลวงของแต่ละฝ่าย (factions.capitalLocationId)
 }
+
+const SIZE_LABEL: Record<string, string> = { village: "หมู่บ้าน", town: "เมืองเล็ก", city: "เมือง", metropolis: "มหานคร" }
 
 const SWATCHES = ["#dc2626", "#ea580c", "#f59e0b", "#16a34a", "#0891b2", "#2563eb", "#7c3aed", "#db2777", "#334155"]
 const FILTER_FROM = 8 // สถานที่เกินนี้แสดงช่องกรอง
 
 type Props = {
+    novelId: string
     data: RealMapData
     status: "saved" | "saving" | "error"
     places: Loc[]
@@ -127,7 +135,8 @@ function LinkSelect({ label, none, value, options, onChange }: { label: string; 
     )
 }
 
-function FeatureCard({ f, placeName, freshId, story, onUpdate, onRemove, onFly }: Props & { f: CanvasFeature; placeName: Map<string, string> }) {
+function FeatureCard(p: Props & { f: CanvasFeature; placeName: Map<string, string> }) {
+    const { f, freshId, story, onUpdate, onRemove, onFly } = p
     const meta = KINDS[f.kind]
     const commit = (key: "name" | "note") => (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const v = e.currentTarget.value.trim()
@@ -145,7 +154,7 @@ function FeatureCard({ f, placeName, freshId, story, onUpdate, onRemove, onFly }
                 </div>
             </div>
             {f.kind === "place"
-                ? <p className="text-sm font-medium">{placeName.get(f.locationId!) ?? "สถานที่ที่ถูกลบไปแล้ว"}</p>
+                ? <PlaceSummary novelId={p.novelId} loc={p.places.find(x => x.id === f.locationId)} story={story} />
                 : <Input aria-label="ชื่อ" defaultValue={f.name ?? ""} placeholder={f.kind === "text" ? "ข้อความบนแผนที่" : "ชื่อ (ไม่ใส่ก็ได้)"} className="h-8"
                     autoFocus={f.id === freshId} onFocus={e => e.currentTarget.select()} onBlur={commit("name")}
                     onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur() }} />}
@@ -170,6 +179,41 @@ function FeatureCard({ f, placeName, freshId, story, onUpdate, onRemove, onFly }
                 ))}
             </div>
         </section>
+    )
+}
+
+// การ์ดสถานที่ของหมุด: ชื่อ ประเภท คำอธิบายย่อ และทางเข้าหน้ารายละเอียด (หน้าสร้างโลก)
+function PlaceSummary({ novelId, loc, story }: { novelId: string; loc?: Loc; story: StoryRefs }) {
+    if (!loc) return <p className="text-sm font-medium">สถานที่ที่ถูกลบไปแล้ว</p>
+    return (
+        <div className="space-y-1">
+            <div className="flex items-baseline gap-2">
+                <p className="text-sm font-medium">{loc.name}</p>
+                {loc.type && <span className="text-xs text-muted-foreground">{loc.type}</span>}
+                {loc.settlementSize && SIZE_LABEL[loc.settlementSize] && <span className="text-xs text-muted-foreground">· {SIZE_LABEL[loc.settlementSize]}</span>}
+            </div>
+            {story.capitals.filter(c => c.locationId === loc.id).map(c => <p key={c.factionName} className="text-xs text-amber-600 dark:text-amber-400">★ เมืองหลวงของ {c.factionName}</p>)}
+            {loc.description && <p className="line-clamp-3 text-xs text-muted-foreground">{loc.description}</p>}
+            <Mentions label="ฉากที่เกิดที่นี่" rows={story.scenes.filter(x => x.locationId === loc.id).map(x => ({ id: x.id, text: x.title }))} />
+            <Mentions label="พบที่นี่" rows={story.creatures.filter(c => c.locationId === loc.id).map(c => ({ id: c.id, text: c.name }))} />
+            <Mentions label="สิ่งของที่นี่" rows={story.things.filter(t => t.locationId === loc.id).map(t => ({ id: t.id, text: t.owner ? `${t.name} (อยู่กับ ${t.owner})` : t.name }))} />
+            <Link href={`/dashboard/project/${novelId}/locations/${loc.id}`} className="inline-block text-xs underline-offset-2 hover:underline">เปิดรายละเอียดสถานที่ →</Link>
+        </div>
+    )
+}
+
+const MENTIONS_SHOWN = 6 // ponytail: สถานที่หนึ่งมีของ/สัตว์เป็นสิบ โชว์หกก่อน — ที่เหลือดูในหน้ารายละเอียด
+
+function Mentions({ label, rows }: { label: string; rows: { id: string; text: string }[] }) {
+    if (!rows.length) return null
+    return (
+        <div>
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <ul className="list-disc pl-5 text-sm">
+                {rows.slice(0, MENTIONS_SHOWN).map(r => <li key={r.id}>{r.text}</li>)}
+                {rows.length > MENTIONS_SHOWN && <li className="list-none text-xs text-muted-foreground">และอีก {rows.length - MENTIONS_SHOWN} รายการ</li>}
+            </ul>
+        </div>
     )
 }
 
