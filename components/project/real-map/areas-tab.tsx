@@ -24,11 +24,29 @@ export type AreasTabProps = {
     paintArg: string | null | undefined // undefined = ไม่ได้ระบายอยู่
     onPaint: (id: string | null) => void
     commit: (fn: (d: RealMapData) => RealMapData) => RealMapData | null
+    cultures?: { id: string; kind: string; name: string; color: string }[] // ภาษา/วัฒนธรรม/ศาสนาของโลก — ใช้เป็นหมวดของชั้นระบาย
 }
+
+const CULTURE_KINDS: [string, string][] = [["language", "ภาษา"], ["culture", "วัฒนธรรม"], ["religion", "ศาสนา"]]
 
 // แท็บเขต: เลือกมุมมองเขต (ฝ่าย / ชั้นที่สร้างเอง / การทูต) แล้วระบายหรือจัดการหมวด
 export function AreasTab(p: AreasTabProps) {
     const layer = p.data.areaLayers.find(l => l.id === p.areaView) ?? null
+
+    // ชั้นระบายจากรายการของโลก: id ชั้นคงที่ต่อชนิด หมวด = id ของรายการ — กดซ้ำเพื่อดึงรายการใหม่ (ไม่ทับที่ระบายไว้)
+    function syncCultureLayer(kind: string, label: string) {
+        const list = (p.cultures ?? []).filter(c => c.kind === kind)
+        if (!list.length) return
+        const id = `cult-${kind}`
+        p.commit(d => {
+            const cur = d.areaLayers.find(l => l.id === id)
+            const have = new Set(cur?.categories.map(c => c.id))
+            const fresh = list.filter(c => !have.has(c.id)).map(c => ({ id: c.id, name: c.name, color: c.color }))
+            if (cur) return { ...d, areaLayers: d.areaLayers.map(l => l.id === id ? { ...l, categories: [...l.categories, ...fresh] } : l) }
+            return { ...d, areaLayers: [...d.areaLayers, { id, name: label, categories: fresh, assign: {} }] }
+        })
+        p.onAreaView(id)
+    }
 
     function addLayer(name: string) {
         const n = name.trim()
@@ -64,6 +82,15 @@ export function AreasTab(p: AreasTabProps) {
                             <Button key={n} size="sm" variant="outline" className="h-7 text-xs" onClick={() => addLayer(n)}>{n}</Button>
                         ))}
                     </div>
+                    {(p.cultures?.length ?? 0) > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1">
+                            {CULTURE_KINDS.filter(([k]) => p.cultures!.some(c => c.kind === k)).map(([k, label]) => (
+                                <Button key={k} size="sm" variant="outline" className="h-7 text-xs" onClick={() => syncCultureLayer(k, label)}>
+                                    {p.data.areaLayers.some(l => l.id === `cult-${k}`) ? `อัปเดตชั้น${label}` : `ชั้น${label}จากรายการโลก`}
+                                </Button>
+                            ))}
+                        </div>
+                    )}
                     <form className="mt-2 flex gap-2" onSubmit={e => { e.preventDefault(); addLayer(String(new FormData(e.currentTarget).get("name") ?? "")); e.currentTarget.reset() }}>
                         <Input name="name" aria-label="ชื่อชั้นระบายใหม่" placeholder="ชื่อชั้นเอง เช่น เขตอิทธิพลเวท" className="h-8" />
                         <Button size="sm" type="submit" variant="secondary" aria-label="เพิ่มชั้น"><Plus className="size-3.5" /></Button>

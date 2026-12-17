@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Crosshair, MapPin, Plus } from "lucide-react"
+import { Crosshair, FolderPlus, MapPin, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -18,13 +18,15 @@ type Props = {
     onSelect: (f: CanvasFeature) => void
     onPin: (locationId: string) => void
     onNewPlace: (name: string) => void
+    onNewChild: (parentId: string, name: string) => Promise<boolean>
 }
 
 const FILTER_FROM = 8 // สถานที่เกินนี้แสดงช่องค้นหา
 
 // ต้นไม้สถานที่ซ้ายแผนที่ — ชุดเดียวกับหน้าสร้างโลก (locations.parentLocationId) กดแล้วไปที่หมุด หรือปักหมุดถ้ายังไม่ปัก
-export function PlaceTree({ data, places, era, rank, capitals, selectedLocationId, onSelect, onPin, onNewPlace }: Props) {
+export function PlaceTree({ data, places, era, rank, capitals, selectedLocationId, onSelect, onPin, onNewPlace, onNewChild }: Props) {
     const [q, setQ] = useState("")
+    const [adding, setAdding] = useState<string | null>(null) // สถานที่ที่กำลังเพิ่มลูกใต้มัน
     const pinOf = new Map(data.features.filter(f => f.kind === "place").map(f => [f.locationId!, f]))
     const ids = new Set(places.map(x => x.id))
     const kids = (id: string | null) => places.filter(x => (x.parentId && ids.has(x.parentId) ? x.parentId : null) === id)
@@ -50,12 +52,25 @@ export function PlaceTree({ data, places, era, rank, capitals, selectedLocationI
                     {!alive && <span className="shrink-0 text-xs text-muted-foreground">ยังไม่เกิด</span>}
                     {away && <span className="shrink-0 text-xs text-muted-foreground">นอกแผนที่นี้</span>}
                     {!pin && alive && <span className="shrink-0 text-xs text-muted-foreground">ยังไม่ปัก</span>}
+                    <Button size="icon" variant="ghost" className="size-6 shrink-0 opacity-0 focus-visible:opacity-100 group-hover:opacity-100" aria-label={`เพิ่มสถานที่ย่อยใน ${x.name}`} title="เพิ่มสถานที่ย่อย" onClick={() => setAdding(adding === x.id ? null : x.id)}>
+                        <FolderPlus className="size-3" />
+                    </Button>
                     {pin && !away && (
                         <Button size="icon" variant="ghost" className="size-6 shrink-0 opacity-0 focus-visible:opacity-100 group-hover:opacity-100" aria-label={`ย้ายหมุด ${x.name}`} title="ย้ายหมุด" onClick={() => onPin(x.id)}>
                             <Crosshair className="size-3" />
                         </Button>
                     )}
                 </div>
+                {adding === x.id && (
+                    <form className="py-1 pr-1" style={{ paddingLeft: 18 + depth * 14 }} onSubmit={async e => {
+                        e.preventDefault()
+                        const name = String(new FormData(e.currentTarget).get("name") ?? "").trim()
+                        if (name && await onNewChild(x.id, name)) setAdding(null)
+                    }}>
+                        <Input name="name" autoFocus aria-label={`ชื่อสถานที่ย่อยของ ${x.name}`} placeholder={`ย่อยใน ${x.name}… (Enter)`} className="h-7 text-sm"
+                            onKeyDown={e => { if (e.key === "Escape") setAdding(null) }} />
+                    </form>
+                )}
                 {children.length > 0 && <ul>{children.map(c => <Node key={c.id} x={c} depth={depth + 1} />)}</ul>}
             </li>
         )

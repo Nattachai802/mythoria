@@ -13,7 +13,7 @@ import {
     type Basemap, type CanvasFeature, type FeatureKind, type LngLat, type RealMapData, type RegionKey,
 } from "@/lib/real-map"
 import { saveRealMap } from "@/server/real-maps"
-import { createLocation } from "@/server/locations"
+import { createLocation, validateLocationDepth } from "@/server/locations"
 import { CanvasToolbar } from "./canvas-toolbar"
 import { createDraw, geometryOf, toDraw } from "./draw"
 import { TOOLS, toolByKey, type ToolContext } from "./tools"
@@ -452,6 +452,16 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         return created
     }
 
+    // สถานที่ย่อยจากต้นไม้ — ซ้อนใต้สถานที่ที่เลือก (ตรวจความลึกเหมือนหน้าสร้างโลก) ยังไม่ปักหมุด
+    async function createChild(parentId: string, name: string) {
+        const check = await validateLocationDepth(parentId)
+        if (!check.valid) { toast.error("ซ้อนสถานที่ลึกเกินไป", { description: check.error }); return false }
+        const res = await createLocation({ novelId, name, type: "building", parentLocationId: parentId })
+        if (!res.success || !res.data) { toast.error("สร้างสถานที่ไม่สำเร็จ", { description: res.error }); return false }
+        setPlaces(ps => [...ps, { id: res.data.id, name: res.data.name, type: res.data.type, parentId }])
+        return true
+    }
+
     const ctx: ToolContext | null = ready && map.current && draw.current && data ? {
         activeKey: active.key, arg: active.arg, era, data, map: map.current, draw: draw.current,
         places, factions, adminLabel: REAL_REGIONS[data.region].adminLabel, hoverName, areaView, areaLayer, setAreaView,
@@ -590,7 +600,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             <PlaceTree data={data} places={places} era={era} rank={rank} capitals={new Set(story.capitals.map(c => c.locationId))}
                 selectedLocationId={selected?.locationId ?? null} onSelect={select}
                 onPin={id => { setDraft(null); setActive({ key: "pin", arg: id }) }}
-                onNewPlace={name => { setDraft(null); setActive({ key: "new-place", arg: name }) }} />
+                onNewPlace={name => { setDraft(null); setActive({ key: "new-place", arg: name }) }} onNewChild={createChild} />
             <div className="relative min-w-0 flex-1">
                 {/* MapLibre ใส่ .maplibregl-map { position: relative } ทับ absolute/inset ของ element ที่มันจับ — จึงให้ชั้นนอกยืดเต็ม ชั้นในเต็มชั้นนอก */}
                 <div className="absolute inset-0"><div ref={container} className="h-full w-full" /></div>
@@ -668,6 +678,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                 </div>}
                 areasTab={<AreasTab data={{ ...data, territories: effectiveTerritories(data, era) }} adminLabel={r.adminLabel} factions={factions} factionColor={factionColor}
                     areaView={areaView} onAreaView={setAreaView} diplomacyFocus={focusFaction} onDiplomacyFocus={setDiplomacyFocus}
+                    cultures={story.cultures}
                     paintArg={active.key === "brush" ? active.arg : undefined} commit={commit}
                     // กดสิ่งที่ระบายอยู่ซ้ำ = เลิกระบาย
                     onPaint={id => setActive(a => a.key === "brush" && a.arg === id ? { key: "select" } : { key: "brush", arg: id })} />}
