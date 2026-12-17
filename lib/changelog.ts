@@ -53,6 +53,17 @@ export interface ChangelogRelease {
 /** ใหม่สุดอยู่บนสุดเสมอ — โค้ดที่อ่าน CHANGELOG[0] ยึดกติกานี้ */
 export const CHANGELOG: ChangelogRelease[] = [
     {
+        version: "next",
+        date: "today",
+        title: "เอาเมนูแผนที่ออกจากแถบข้าง",
+        entries: [
+            {
+                kind: "removed",
+                text: "เอาเมนู \"แผนที่\" ออกจากแถบข้าง — แผนที่อยู่ในหน้า \"สร้างโลก\" แท็บสถานที่แล้ว (ลิงก์เก่ายังพามาที่นั่น)",
+            },
+        ],
+    },
+    {
         version: "2.32.0.0",
         date: "2026-12-18",
         title: "เชื่อม AI ภายนอกมาปรึกษาพล็อต แบบเลือกเปิดเอง อ่านอย่างเดียว",

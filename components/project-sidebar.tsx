@@ -20,7 +20,6 @@ import {
     Keyboard,
     FileInput,
     CalendarRange,
-    Map as MapIcon,
 } from "lucide-react"
 import { useKeyboardShortcutsContext } from "@/components/keyboard-shortcuts-provider"
 
@@ -79,7 +78,6 @@ export function ProjectSidebar({ projectId, projectTitle, chapters = [], hasCont
             items: [
                 { title: "ตัวละครและฝ่าย", href: `/dashboard/project/${projectId}/characters`, icon: Users },
                 { title: "สร้างโลก", href: `/dashboard/project/${projectId}/worldbuilding`, icon: Globe },
-                { title: "แผนที่", href: `/dashboard/project/${projectId}/map`, icon: MapIcon },
                 { title: "ระบบพลัง", href: `/dashboard/project/${projectId}/powers`, icon: Zap },
                 { title: "แผนผังโลก", href: `/dashboard/project/${projectId}/graph`, icon: Share2 },
                 { title: "นำเข้าไบเบิล", href: `/dashboard/project/${projectId}/import-bible`, icon: FileInput },
@@ -151,8 +149,6 @@ export function ProjectSidebar({ projectId, projectTitle, chapters = [], hasCont
                                             item.href === `/dashboard/project/${projectId}`
                                                 ? pathname === item.href
                                                 : pathname?.startsWith(item.href)
-                                                    // แผนที่โลกจริง (/real-map) เป็นหน้าลูกของเมนู "แผนที่" เดียวกัน
-                                                    || (item.href.endsWith("/map") && !!pathname?.startsWith(item.href.replace(/\/map$/, "/real-map")))
                                         }
                                     >
                                         <Link href={item.href}>
