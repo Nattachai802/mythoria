@@ -11,7 +11,8 @@ import { EditLocationDialog } from "@/components/project/location/edit-location-
 import type { Location } from "@/db/schema"
 import { createLocationConnection, deleteLocationConnection, updateLocationConnection } from "@/server/location-connections"
 import { getLocationById, updateLocation, updateSettlement, validateLocationDepth } from "@/server/locations"
-import { happensIn, startedBy } from "@/lib/real-map"
+import { happensIn } from "@/lib/real-map"
+import { PlaceWorld } from "./place-world"
 import type { ConnLink, Fac, Loc, StoryRefs } from "./real-map-panel"
 
 const SELECT = "h-8 w-full rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -35,6 +36,7 @@ type Props = {
     onPatch: (id: string, patch: Partial<Loc>) => void
     onCapitals: (locationId: string, next: StoryRefs["capitals"]) => void
     onLinks: (next: ConnLink[]) => void
+    onStory: (fn: (s: StoryRefs) => StoryRefs) => void
 }
 
 /** ตัวแก้สถานที่ในแผงขวาของแผนที่ — แก้แล้วบันทึกทันทีลงตาราง locations ที่เดียวกับหน้าสร้างโลก */
@@ -85,10 +87,7 @@ export function PlaceEditor(p: Props) {
         if (d) p.onPatch(loc!.id, { name: d.name, type: d.type, description: d.description, parentId: d.parentLocationId })
     }
 
-    const lore = story.lore.filter(l => l.locationId === loc.id && startedBy(l.eraId, p.era, p.rank))
     const scenes = story.scenes.filter(s => s.locationId === loc.id && happensIn(s.eraId, p.era))
-    const creatures = story.creatures.filter(c => c.locationId === loc.id)
-    const things = story.things.filter(t => t.locationId === loc.id)
 
     return (
         <div className="space-y-2.5">
@@ -142,10 +141,8 @@ export function PlaceEditor(p: Props) {
 
             <Connections {...p} loc={loc} />
 
-            <List label={p.era ? "ตำนาน (ถึงยุคที่เลือก)" : "ตำนานของที่นี่"} rows={lore.map(l => ({ id: l.id, text: l.title }))} />
             <List label={p.era ? "ฉากที่เกิดในยุคนี้" : "ฉากที่เกิดที่นี่"} rows={scenes.map(s => ({ id: s.id, text: s.title }))} />
-            <List label="พบที่นี่" rows={creatures.map(c => ({ id: c.id, text: c.name }))} />
-            <List label="สิ่งของที่นี่" rows={things.map(t => ({ id: t.id, text: t.owner ? `${t.name} (อยู่กับ ${t.owner})` : t.name }))} />
+            <PlaceWorld loc={loc} story={story} era={p.era} rank={p.rank} onStory={p.onStory} />
 
             <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs">
                 <button type="button" className="underline-offset-2 hover:underline" onClick={() => void openFull()}>แก้ละเอียด (บรรยากาศ ความลับ ฯลฯ)</button>

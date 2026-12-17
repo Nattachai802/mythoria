@@ -75,7 +75,15 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
     const rank = eraRank(story.eras)
     // ณ ยุคที่ดูอยู่ หมุดสถานที่ที่ยังไม่เกิดต้องไม่โชว์ (ชิ้นอื่นกรองด้วย eraId ของมันเอง)
     const live = useRef<(f: CanvasFeature) => boolean>(() => true)
-    live.current = (f: CanvasFeature) => inEra(f, era) && (f.kind !== "place" || startedBy(places.find(x => x.id === f.locationId)?.fromEraId, era, rank))
+    const hasOnly = (locationId: string | null | undefined) => {
+        if (!only || !locationId) return true
+        const [k, id] = only.split(":")
+        return k === "entity" ? story.creatures.some(c => c.locationId === locationId && c.id === id)
+            : k === "item" ? story.things.some(t => t.locationId === locationId && t.id === id)
+            : story.locCultures.some(c => c.locationId === locationId && c.cultureId === id)
+    }
+    live.current = (f: CanvasFeature) => inEra(f, era) && (f.kind !== "place" || (startedBy(places.find(x => x.id === f.locationId)?.fromEraId, era, rank) && hasOnly(f.locationId)))
+    const [only, setOnly] = useState("") // "ส่องหา": "entity:<id>" | "item:<id>" | "culture:<id>" — โชว์เฉพาะสถานที่ที่มีสิ่งนั้น
     const [showStory, setShowStory] = useState(false) // ชั้นเรื่อง: จำนวนฉาก/ตำนานของสถานที่ ณ ยุคที่ดูอยู่
     const [showLinks, setShowLinks] = useState(true) // เส้นเชื่อมสถานที่จาก location_connections
     const past = useRef<RealMapData[]>([])
@@ -183,7 +191,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
         if (!ready) return
         setSelectedId(null)
         sync()
-    }, [era, ready, places]) // eslint-disable-line react-hooks/exhaustive-deps
+    }, [era, ready, places, only, story]) // eslint-disable-line react-hooks/exhaustive-deps
 
     function exportPng() {
         const m = map.current
@@ -336,7 +344,9 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             if (!showStory) return ""
             const sc = story.scenes.filter(x => x.locationId === id && happensIn(x.eraId, era)).length
             const lo = story.lore.filter(x => x.locationId === id && startedBy(x.eraId, era, rank)).length
-            return [sc && `ฉาก ${sc}`, lo && `ตำนาน ${lo}`].filter(Boolean).map(t => `\n${t}`).join("")
+            const cr = story.creatures.filter(x => x.locationId === id).length
+            const th = story.things.filter(x => x.locationId === id).length
+            return [sc && `ฉาก ${sc}`, lo && `ตำนาน ${lo}`, cr && `สิ่งมีชีวิต ${cr}`, th && `ของ ${th}`].filter(Boolean).map(t => `\n${t}`).join("")
         }
         const placeName = new Map(places.map(p => [p.id, (capital.has(p.id) ? `★ ${p.name}` : p.name) + tally(p.id)])) // ★ = เมืองหลวงของฝ่ายใดฝ่ายหนึ่ง
         ;(m.getSource("canvas") as GeoJSONSource).setData(fc(data.features.filter(f => !hidden.has(f.kind) && live.current(f)).flatMap(f => {
@@ -362,7 +372,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
             m.setFilter(l.id, (own ? (orig ? ["all", orig, own] : own) : orig ?? null) as never)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- areaFills อ่านจาก areaView/areaLayer/focusFaction/relations ที่อยู่ในรายการแล้ว
-    }, [ready, data, places, factions, hidden, areaView, areaLayer, focusFaction, relations, era, showLinks, showStory, story])
+    }, [ready, data, places, factions, hidden, areaView, areaLayer, focusFaction, relations, era, showLinks, showStory, only, story])
 
     /** สีของแต่ละเขตตามมุมมองเขต: [รหัสเขต, สี][] */
     function areaFills(d: RealMapData): [string, string][] {
@@ -625,7 +635,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                 placeEditor={id => <PlaceEditor novelId={novelId} loc={places.find(x => x.id === id)} places={places} factions={factions} story={story} era={era} rank={rank}
                     onPatch={(lid, patch) => setPlaces(ps => ps.map(x => x.id === lid ? { ...x, ...patch } : x))}
                     onCapitals={(lid, next) => setStory(st => ({ ...st, capitals: [...st.capitals.filter(c => c.locationId !== lid), ...next] }))}
-                    onLinks={links => setStory(st => ({ ...st, links }))} />}
+                    onLinks={links => setStory(st => ({ ...st, links }))} onStory={setStory} />}
                 layersExtra={<div className="space-y-2 border-t pt-3">
                     <label className="flex items-center gap-2 text-sm">
                         <span className="flex-1">ธีมแผนที่</span>
@@ -635,9 +645,19 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                             {(Object.keys(BASEMAPS) as Basemap[]).map(k => <option key={k} value={k}>{BASEMAPS[k]}</option>)}
                         </select>
                     </label>
+                    <label className="block space-y-1 text-sm">
+                        <span className="text-muted-foreground">ส่องหา: โชว์เฉพาะสถานที่ที่มี…</span>
+                        <select value={only} onChange={e => setOnly(e.target.value)} aria-label="โชว์เฉพาะสถานที่ที่มี"
+                            className="h-8 w-full rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <option value="">ทั้งหมด</option>
+                            {story.entityOptions.length > 0 && <optgroup label="สิ่งมีชีวิต">{story.entityOptions.map(e => <option key={e.id} value={`entity:${e.id}`}>{e.name}</option>)}</optgroup>}
+                            {story.itemOptions.length > 0 && <optgroup label="ของ">{story.itemOptions.map(i => <option key={i.id} value={`item:${i.id}`}>{i.name}</option>)}</optgroup>}
+                            {story.cultures.length > 0 && <optgroup label="ภาษา/วัฒนธรรม/ศาสนา">{story.cultures.map(c => <option key={c.id} value={`culture:${c.id}`}>{c.name}</option>)}</optgroup>}
+                        </select>
+                    </label>
                     <label className="flex items-center gap-2 text-sm">
                         <input type="checkbox" checked={showStory} onChange={e => setShowStory(e.target.checked)} className="size-4" />
-                        <span className="flex-1">แสดงจำนวนฉาก/ตำนานที่หมุด (ตามยุคที่เลือก)</span>
+                        <span className="flex-1">แสดงจำนวนฉาก/ตำนาน/สิ่งมีชีวิต/ของที่หมุด</span>
                     </label>
                     <label className="flex items-center gap-2 text-sm">
                         <input type="checkbox" checked={showLinks} onChange={e => setShowLinks(e.target.checked)} className="size-4" />

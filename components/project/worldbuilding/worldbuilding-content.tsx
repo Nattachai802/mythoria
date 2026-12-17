@@ -9,7 +9,16 @@ import { ItemsView } from "./items-view";
 import { LoreTimeline } from "./lore-timeline";
 import { EntitiesView } from "./entities-view";
 import { SystemsView } from "./systems-view";
+import dynamic from "next/dynamic";
+import Link from "next/link";
 import { LocationsView } from "@/components/project/location/locations-view";
+import type { loadRealMapProps } from "@/server/real-map-data";
+
+// MapLibre หนัก — โหลดเฉพาะตอนเปิดแท็บสถานที่ และไม่ render ฝั่งเซิร์ฟเวอร์
+const RealMapView = dynamic(() => import("@/components/project/real-map/real-map-view").then(m => m.RealMapView), {
+    ssr: false,
+    loading: () => <div className="grid h-full place-items-center text-sm text-muted-foreground">กำลังโหลดแผนที่…</div>,
+});
 import { MapPresenceProvider } from "@/components/project/location/map-presence";
 import { CreateLocationDialog } from "@/components/project/location/create-location-dialog";
 import { LoreMonitor } from "./lore-monitor";
@@ -52,6 +61,8 @@ interface WorldBuildingContentProps {
     connections: any[];
     worldSystems: any[];
     mappedLocationIds?: string[];
+    mapProps: Awaited<ReturnType<typeof loadRealMapProps>>;
+    focus?: string | null;
 }
 
 export function WorldBuildingContent({
@@ -65,6 +76,8 @@ export function WorldBuildingContent({
     connections,
     worldSystems,
     mappedLocationIds = [],
+    mapProps,
+    focus = null,
 }: WorldBuildingContentProps) {
     const router = useRouter();
     const characters = (novel as any).characters || [];
@@ -286,13 +299,6 @@ export function WorldBuildingContent({
                 </Card>
             </div>
 
-            {/* Create Location Button */}
-            {activeTab === "locations" && (
-                <div className="flex justify-end">
-                    <CreateLocationDialog novelId={novelId} />
-                </div>
-            )}
-
             {/* Tabs */}
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList className="grid w-full max-w-xl grid-cols-5">
@@ -319,31 +325,23 @@ export function WorldBuildingContent({
                 </TabsList>
 
                 <TabsContent value="locations" className="mt-6">
-                    {locations.length === 0 ? (
-                        <div className="text-center py-12 text-muted-foreground border rounded-lg border-dashed">
-                            <p className="text-lg mb-2">ยังไม่มีสถานที่</p>
-                            <p className="text-sm mb-4">สร้างสถานที่แรกของคุณเพื่อเริ่มต้นสร้างโลก</p>
-                            <CreateLocationDialog novelId={novelId} />
+                    {/* พื้นที่ทำงานเดียว: ต้นไม้สถานที่ + แผนที่ + แผงแก้ (สิ่งมีชีวิต ของ lore วัฒนธรรม) — แทนกราฟสถานที่เดิม */}
+                    <div className="flex h-[80vh] min-h-[600px] flex-col overflow-hidden rounded-lg border">
+                        <RealMapView novelId={novelId} {...mapProps} focus={focus} />
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                        <Link href={`/dashboard/project/${novelId}/map?fantasy=1`} className="underline-offset-2 hover:text-foreground hover:underline">แผนที่โลกแต่ง (FMG) →</Link>
+                        <CreateLocationDialog novelId={novelId} />
+                        <button type="button" className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => setLegacyLocations(v => !v)}>
+                            {legacyLocations ? "ซ่อนมุมมองสถานที่เดิม" : "มุมมองสถานที่เดิม (กราฟ/ต้นไม้)"}
+                        </button>
+                    </div>
+                    {legacyLocations && (
+                        <div className="mt-4">
+                            <MapPresenceProvider ids={mappedLocationIds}>
+                                <LocationsView locations={locations} connections={connections} novelId={novelId} />
+                            </MapPresenceProvider>
                         </div>
-                    ) : (
-                        <MapPresenceProvider ids={mappedLocationIds}>
-                            <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 p-4">
-                                <MapPin className="h-5 w-5 text-muted-foreground" aria-hidden />
-                                <div className="min-w-0 flex-1">
-                                    <p className="font-medium">สถานที่ย้ายไปจัดการบนแผนที่แล้ว</p>
-                                    <p className="text-sm text-muted-foreground">รายการซ้อนชั้น แก้ข้อมูล เมืองหลวง ยุค และเส้นทางเชื่อมอยู่ในหน้าเดียวกับแผนที่</p>
-                                </div>
-                                <Button asChild><a href={`/dashboard/project/${novelId}/map`}>เปิดแผนที่</a></Button>
-                                <Button variant="outline" onClick={() => setLegacyLocations(v => !v)}>{legacyLocations ? "ซ่อนมุมมองเดิม" : "ใช้มุมมองเดิม"}</Button>
-                            </div>
-                            {legacyLocations && (
-                                <LocationsView
-                                    locations={locations}
-                                    connections={connections}
-                                    novelId={novelId}
-                                />
-                            )}
-                        </MapPresenceProvider>
                     )}
                 </TabsContent>
 
