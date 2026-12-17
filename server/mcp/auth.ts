@@ -11,7 +11,9 @@ import { apiKeys, mcpUsageLog, novels } from "@/db/schema";
 import { hashSecret, parseBearer, verifyHash } from "@/lib/api-key";
 import type { McpAuth, McpLog, McpLogEntry } from "@/lib/mcp/gateway";
 import type { McpCtx } from "@/lib/mcp/tool";
+import type { ReadWindow } from "@/lib/mcp/read-window";
 import { mcpDb } from "./db";
+import { loadWindow } from "./window";
 
 const TOUCH_EVERY_MS = 60_000;
 const lastTouch = new Map<string, number>(); // keyId → เวลาที่เขียน lastUsedAt ล่าสุด (ต่อ instance)
@@ -48,6 +50,10 @@ export class DbMcpAuth implements McpAuth {
             .where(and(eq(novels.id, novelId), eq(novels.userId, ctx.userId), eq(novels.externalReadEnabled, true), isNull(novels.deletedAt)))
             .limit(1);
         return !!n;
+    }
+
+    async resolveWindow(_ctx: McpCtx, novelId: string, requestedChapterId: string | null): Promise<ReadWindow | null> {
+        return loadWindow(novelId, requestedChapterId);
     }
 }
 

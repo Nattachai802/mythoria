@@ -27,6 +27,24 @@
 - รับ key ทาง `Authorization: Bearer` เท่านั้น (query string → ปฏิเสธ) · endpoint **ไม่โฆษณา OAuth metadata** (Claude Code จะเมิน header ถ้าเห็น OAuth)
 - ไม่เรียก AI ฝั่ง Mythoria · **ไม่ลงทะเบียนใน `PLOT_CONTEXT_CONSUMERS`** (key ต้อง 1:1 กับ `AI_FEATURES` ตามคอมเมนต์ใน `lib/plot-context.ts:34`) — ใช้เฉพาะ renderer บริสุทธิ์จากไฟล์นั้น
 
+## เพดานการอ่าน "AI ดูถึงตอนไหน" (กันสปอยล์) — ทำแล้ว
+
+ตั้งที่ **novel** (ที่เดียวกับสวิตช์) ไม่ใช่ที่ key: `novels.externalReadMode` = `all` (ทั้งเรื่อง, ค่าเริ่มต้น) · `written` (ถึงบทล่าสุดที่จำนวนคำ > 0 ขยับตามเอง) · `chapter` (ถึงบทที่เลือก, `externalReadChapterId` FK `set null`)
+
+- gateway คำนวณ `ReadWindow` ที่เดียว (`lib/mcp/read-window.ts` pure) ส่งให้ tool · AI ขอแคบลงได้ด้วย `upToChapterId` ขยายเกินเพดานไม่ได้ · tool ทุกตัวต้องประกาศ `windowed` (abstract)
+- ผลลัพธ์ของ tool ที่ windowed แนบ `window` บอก AI ว่าเห็นถึงบทไหน + คำเตือนห้ามเดา
+- กฎเมื่อมีเพดาน: บท/ฉากเฉพาะที่ผูกบทภายในเพดาน (ฉากไม่ผูกบทซ่อน) · ปมเห็นเฉพาะที่มีจุดสัมผัสภายในเพดาน และ **ซ่อน summary/note/ประเด็น/pointId** (อาจเขียนเฉลยไว้) · อาร์คเฉพาะที่เริ่มภายในเพดาน (บทจบที่เลยเพดาน = ว่าง)
+- **fail-closed:** mode ไม่รู้จัก / บทที่ตั้งถูกลบ / `written` แต่ยังไม่เขียนอะไร / tool windowed ที่ไม่ผูก novel / คำนวณเพดานล้ม → ไม่เห็นอะไร (ไม่เปิดโล่ง)
+- ต้อง `GRANT SELECT (external_read_mode, external_read_chapter_id) ON novels TO mcp_reader;` ก่อน deploy (ไม่งั้น MCP คำนวณเพดานไม่ได้ → error)
+- ยังไม่ครอบคลุม: ข้อความอิสระของฉากภายในเพดานที่พูดถึงอนาคต (กรองไม่ได้) · `get_scene_board` / tool ตัวละคร-lore ต้องใช้ window นี้เมื่อทำ
+
+## UI (ทำแล้ว)
+
+- ตั้งค่านิยาย: `components/project/external-read-card.tsx` — สวิตช์ (เปิด = dialog ยืนยันเดียวพร้อมเลือกเพดาน / ปิด = กดครั้งเดียว) + เปลี่ยนเพดานได้ทันทีหลังเปิด
+- ตั้งค่าบัญชี: `components/dashboard/external-ai-card.tsx` — นิยายที่เปิดอยู่, สร้าง/ถอน key (เห็นตัวจริงครั้งเดียว + คำสั่งต่อ Claude Code), ประวัติการเข้าถึง
+- actions: `server/api-keys.ts` (เช็คสิทธิ์ทุกตัว, key ใช้งานพร้อมกันได้ ≤ 10, ไม่ส่ง hash ออก, ไม่ลบแถว)
+- CLI: `npm run mcp enable <novelId> [all|written|chapter:<chapterId>]`
+
 ## ต้องเคาะ
 
 - [x] D1 ใช้ API key ก่อน OAuth ทีหลัง (ผู้ใช้ = เจ้าของคนเดียว)

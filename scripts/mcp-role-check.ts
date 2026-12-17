@@ -58,7 +58,7 @@ else fail(`ต่อในชื่อ "${rows[0].u}" — MCP_DATABASE_URL ไ�
 
 console.log("\n— ต้องอ่านได้ —");
 await allow("chapters (คอลัมน์ที่อนุญาต)", "SELECT id, title, summary, novel_id, order_index, word_count, status, deleted_at FROM chapters LIMIT 1");
-await allow("novels (คอลัมน์ที่อนุญาต)", "SELECT id, title, user_id, deleted_at, external_read_enabled FROM novels LIMIT 1");
+await allow("novels (คอลัมน์ที่อนุญาต รวมขอบเขตการอ่าน)", "SELECT id, title, user_id, deleted_at, external_read_enabled, external_read_mode, external_read_chapter_id FROM novels LIMIT 1");
 for (const t of ["timeline_events", "plot_threads", "plot_thread_points", "plot_thread_links", "plot_thread_beats", "story_arcs", "plot_recaps"]) {
     await allow(t, `SELECT * FROM ${t} LIMIT 1`);
 }

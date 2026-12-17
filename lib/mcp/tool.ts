@@ -5,6 +5,7 @@
  * (ไฟล์ tool จริงอยู่ที่ server/mcp/tools/ เพราะต้องแตะ DB)
  */
 import type { z } from "zod";
+import type { ReadWindow } from "./read-window.ts";
 
 /**
  * ชนิดของข้อมูลที่ tool ส่งออก:
@@ -41,6 +42,15 @@ export abstract class McpTool<A = unknown, R = unknown> {
     novelId(_args: A): string | null {
         return null;
     }
-    /** ต้องเป็นการอ่านล้วน — ห้ามเขียน DB */
-    abstract run(ctx: McpCtx, args: A): Promise<R>;
+    /**
+     * ต้องประกาศทุก tool: true = ข้อมูลที่คืนเรียงตามเนื้อเรื่อง ต้องเคารพ ReadWindow (กันสปอยล์) · false = ไม่เกี่ยว (เช่น list_novels)
+     * abstract เพื่อบังคับให้ผู้เขียน tool ใหม่ "ตัดสินใจ" ไม่ใช่ลืม — tool ที่ windowed ต้องผูก novelId ด้วย ไม่งั้นได้เพดานปิด
+     */
+    abstract readonly windowed: boolean;
+    /** บทที่ AI ขอให้เห็นแคบลงถึง (ถ้า tool รองรับ) — null = ไม่ขอ */
+    upToChapterId(_args: A): string | null {
+        return null;
+    }
+    /** ต้องเป็นการอ่านล้วน — ห้ามเขียน DB · window คือเพดานที่ gateway คำนวณให้แล้ว (UNRESTRICTED ถ้าไม่ windowed) */
+    abstract run(ctx: McpCtx, args: A, window: ReadWindow): Promise<R>;
 }

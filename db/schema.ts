@@ -110,6 +110,11 @@ export const novels = pgTable("novels", {
   deletedAt: timestamp("deleted_at"),                       // ถังขยะ: null = ปกติ, มีค่า = ลบแล้ว รอกู้คืนได้ 7 วัน
   // MCP: อนุญาตให้ AI ภายนอกอ่านข้อมูลพล็อตของ novel นี้ — ปิดเป็นค่าเริ่มต้น (opt-in ราย novel)
   externalReadEnabled: boolean("external_read_enabled").notNull().default(false),
+  // ขอบเขต "AI ดูถึงตอนไหน": all = ทั้งเรื่อง · written = ถึงบทล่าสุดที่มีเนื้อ (ขยับตามเอง) · chapter = ถึงบทที่เลือก (external_read_chapter_id)
+  // ค่าที่ไม่รู้จัก หรือ mode=chapter แต่บทถูกลบ (FK เป็น null) = ปิด ไม่เห็นอะไรเลย (fail-closed) — ดู lib/mcp/read-window.ts
+  externalReadMode: text("external_read_mode").notNull().default("all"),
+  externalReadChapterId: text("external_read_chapter_id")
+    .references((): AnyPgColumn => chapters.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()

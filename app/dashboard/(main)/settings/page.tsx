@@ -2,9 +2,11 @@ import { GoogleDriveSettingsCard } from "@/components/project/google-drive-setti
 import { TonePresetsCard } from "@/components/dashboard/tone-presets-card";
 import { getTonePresets } from "@/server/tone-presets";
 import { PageWrapper } from "@/components/page-warpper";
+import { ExternalAiCard } from "@/components/dashboard/external-ai-card";
+import { getExternalAiOverview } from "@/server/api-keys";
 
 export default async function SettingsPage() {
-  const toneResult = await getTonePresets();
+  const [toneResult, externalAi] = await Promise.all([getTonePresets(), getExternalAiOverview()]);
 
   return (
     <PageWrapper breadcrumbs={[{ label: "หน้าหลัก", href: "/dashboard" }, { label: "Settings", href: "/dashboard/settings" }]}>
@@ -19,6 +21,9 @@ export default async function SettingsPage() {
         <div className="space-y-6 pt-4">
           <GoogleDriveSettingsCard />
           <TonePresetsCard initialPresets={toneResult.data} />
+          {externalAi.success && (
+            <ExternalAiCard initialNovels={externalAi.novels} initialKeys={externalAi.keys} initialLog={externalAi.log} />
+          )}
         </div>
       </div>
     </PageWrapper>

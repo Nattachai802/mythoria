@@ -7,12 +7,20 @@
  */
 import type { DataClass, McpCtx, McpTool } from "./tool.ts";
 import type { OutputGuard } from "./output-guard.ts";
+import type { ReadWindow } from "./read-window.ts";
+
+// ค่าเดียวกับ UNRESTRICTED / CLOSED ใน read-window.ts — ไม่ import เป็นค่า เพราะ tsc ห้าม import ".ts" ส่วน node (check) ต้องมี ".ts"
+// (mcp.check.ts ยืนยันว่าตรงกัน)
+const OPEN: ReadWindow = { mode: "all", closed: false, upTo: null };
+const SHUT: ReadWindow = { mode: "all", closed: true, upTo: null };
 
 export interface McpAuth {
     /** จาก header Authorization → ctx, ไม่ผ่าน (ไม่มี/ผิด/หมดอายุ/ถูก revoke) = null */
     authenticate(authorization: string | null): Promise<McpCtx | null>;
     /** novel นี้เปิดสิทธิ์อยู่ + เป็นของ user + ไม่ถูกลบ (ไม่ cache — revoke มีผลทันที) */
     canReadNovel(ctx: McpCtx, novelId: string): Promise<boolean>;
+    /** เพดาน "ดูถึงตอนไหน" ของ novel (บวกที่ AI ขอแคบลง) · null = บทที่ AI ขอไม่มีอยู่ใน novel นี้ */
+    resolveWindow(ctx: McpCtx, novelId: string, requestedChapterId: string | null): Promise<ReadWindow | null>;
 }
 
 export interface McpLogEntry {
@@ -38,6 +46,8 @@ export interface McpGatewayDeps {
     /** ชนิดข้อมูลที่อนุญาตให้ส่งออก — ค่าเริ่มต้นของระบบคือ ["plot","world"] (ไม่มี "prose") */
     allowed: DataClass[];
     guard: OutputGuard;
+    /** แปลงเพดานเป็นข้อความบอก AI (describeWindow จาก read-window.ts) — inject เพื่อเลี่ยง import ข้ามไฟล์แบบค่า */
+    describeWindow: (w: ReadWindow) => unknown;
     auth: McpAuth;
     log: McpLog;
     /** kill switch ทีละ tool — ไม่ส่ง = เปิดหมด */
@@ -96,9 +106,27 @@ export class McpGateway {
             if (!ok) return block(403, "novel", "ไม่มีสิทธิ์อ่าน novel นี้ (key ไม่ครอบคลุม หรือยังไม่ได้เปิดสวิตช์)");
         }
 
+        // เพดานการอ่าน — คำนวณที่นี่จุดเดียว tool แค่รับไปใช้ (tool ที่ windowed แต่ไม่ผูก novel = ปิด ไม่เปิดโล่ง)
+        let window: ReadWindow = OPEN;
+        if (tool.windowed) {
+            let w: ReadWindow | null = SHUT;
+            try {
+                if (novelId !== null) w = await this.deps.auth.resolveWindow(ctx, novelId, tool.upToChapterId(args));
+            } catch {
+                return block(500, "tool_error", "tool ทำงานไม่สำเร็จ");
+            }
+            if (w === null) return block(400, "bad_args", "ไม่พบบทที่ระบุใน upToChapterId");
+            window = w;
+        }
+
         let data: unknown;
         try {
-            data = this.deps.guard.clean(await tool.run(ctx, args));
+            const raw = await tool.run(ctx, args, window);
+            // ให้ AI รู้ว่าตัวเองเห็นถึงไหน — ใส่ก่อนผ่าน guard เพื่อให้ชื่อบทถูกล้างด้วย
+            const withWindow = tool.windowed && raw && typeof raw === "object" && !Array.isArray(raw)
+                ? { window: this.deps.describeWindow(window), ...(raw as object) }
+                : raw;
+            data = this.deps.guard.clean(withWindow);
         } catch {
             return block(500, "tool_error", "tool ทำงานไม่สำเร็จ"); // ไม่ส่งข้อความ error จริงออกไป
         }

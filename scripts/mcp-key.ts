@@ -2,7 +2,7 @@
  * MCP Key CLI — จัดการ API key ของ MCP และสวิตช์ novel จาก terminal (ใช้คนเดียวก่อนมีหน้า settings)
  * -----------------------------------------------------------------------------------------
  *   npm run mcp novels                         รายการ novel + สวิตช์ "AI ภายนอกอ่านได้"
- *   npm run mcp enable <novelId>               เปิดสวิตช์ novel (opt-in ราย novel)
+ *   npm run mcp enable <novelId> [all|written|chapter:<chapterId>]   เปิดสวิตช์ novel + ขอบเขต "AI ดูถึงตอนไหน" (ไม่ระบุ = คงเดิม)
  *   npm run mcp disable <novelId>              ปิดสวิตช์ novel (มีผลทันที)
  *   npm run mcp create <ชื่อ> <novelId[,id…]> [วัน=90]   สร้าง key (0 = ไม่หมดอายุ) — แสดงตัวจริงครั้งเดียว
  *   npm run mcp list                           key ทั้งหมด (ไม่แสดงตัวจริง — เก็บแค่ hash)
@@ -41,21 +41,42 @@ try {
     switch (cmd) {
         case "novels": {
             const { rows } = await client.query(
-                `SELECT id, title, external_read_enabled AS on FROM novels WHERE deleted_at IS NULL ORDER BY updated_at DESC`,
+                `SELECT id, title, external_read_enabled AS on, external_read_mode AS mode, external_read_chapter_id AS chapter
+                 FROM novels WHERE deleted_at IS NULL ORDER BY updated_at DESC`,
             );
-            console.table(rows.map((r) => ({ id: r.id, title: r.title, "AI อ่านได้": r.on ? "✓ เปิด" : "-" })));
+            console.table(rows.map((r) => ({
+                id: r.id, title: r.title, "AI อ่านได้": r.on ? "✓ เปิด" : "-",
+                "ดูถึงตอนไหน": r.mode === "chapter" ? `ถึงบท ${r.chapter ?? "(บทถูกลบ → ไม่เห็นอะไร)"}` : r.mode === "written" ? "เท่าที่เขียนแล้ว" : "ทั้งเรื่อง",
+            })));
             break;
         }
 
         case "enable":
         case "disable": {
-            if (!a) fail(`ใช้: npm run mcp ${cmd} <novelId>`);
+            if (!a) fail(`ใช้: npm run mcp ${cmd} <novelId> [all|written|chapter:<chapterId>]`);
+            // ขอบเขต "ดูถึงตอนไหน" (ไม่ระบุ = คงค่าเดิม)
+            let mode: string | null = null;
+            let chapterId: string | null = null;
+            if (b) {
+                const [m, ch] = b.split(":");
+                if (!["all", "written", "chapter"].includes(m)) fail("ขอบเขตต้องเป็น all | written | chapter:<chapterId>");
+                if (m === "chapter") {
+                    if (!ch) fail("ระบุ chapter:<chapterId>");
+                    const ok = await client.query(`SELECT 1 FROM chapters WHERE id = $1 AND novel_id = $2 AND deleted_at IS NULL`, [ch, a]);
+                    if (!ok.rowCount) fail("ไม่พบบทนี้ในนิยายเรื่องนี้");
+                    chapterId = ch;
+                }
+                mode = m;
+            }
             const { rows } = await client.query(
-                `UPDATE novels SET external_read_enabled = $2 WHERE id = $1 AND deleted_at IS NULL RETURNING title`,
-                [a, cmd === "enable"],
+                `UPDATE novels SET external_read_enabled = $2,
+                        external_read_mode = COALESCE($3::text, external_read_mode),
+                        external_read_chapter_id = CASE WHEN $3::text IS NULL THEN external_read_chapter_id ELSE $4::text END
+                 WHERE id = $1 AND deleted_at IS NULL RETURNING title, external_read_mode AS mode`,
+                [a, cmd === "enable", mode, chapterId],
             );
             if (!rows.length) fail("ไม่พบ novel นี้ (หรืออยู่ในถังขยะ)");
-            console.log(`✓ "${rows[0].title}" — ${cmd === "enable" ? "เปิดให้ AI ภายนอกอ่านข้อมูลพล็อตได้แล้ว (ผ่าน key ที่ครอบคลุม novel นี้เท่านั้น)" : "ปิดแล้ว key ใดก็อ่านไม่ได้ทันที"}`);
+            console.log(`✓ "${rows[0].title}" — ${cmd === "enable" ? `เปิดให้ AI ภายนอกอ่านข้อมูลพล็อตได้แล้ว (ขอบเขต: ${rows[0].mode}) ผ่าน key ที่ครอบคลุม novel นี้เท่านั้น` : "ปิดแล้ว key ใดก็อ่านไม่ได้ทันที"}`);
             break;
         }
 
