@@ -49,7 +49,9 @@ export function WorldCommand({ novelId, open, onOpenChange, places, items, lore,
         <CommandGroup heading={heading}>
             {rows.map(r => (
                 <CommandItem key={r.id} value={`${heading} ${r.name} ${r.id}`} onSelect={() => { done(); pick(r) }}>
-                    <Icon className="size-4 text-muted-foreground" aria-hidden /> {r.name}
+                    <Icon className="size-4 text-muted-foreground" aria-hidden />
+                    <span className="flex-1 truncate">{r.name}</span>
+                    <span className="ml-auto text-xs text-muted-foreground">{heading}</span>
                 </CommandItem>
             ))}
         </CommandGroup>
@@ -62,16 +64,24 @@ export function WorldCommand({ novelId, open, onOpenChange, places, items, lore,
                 <CommandEmpty>ไม่พบ {name && "— เลือกสร้างด้านล่างได้"}</CommandEmpty>
                 {group("สถานที่", MapPin, places, r => onJump(r.id))}
                 {group("ของ", Package, items, r => onPick({ kind: "item", id: r.id }))}
-                {group("Lore", ScrollText, lore, r => onPick({ kind: "lore", id: r.id }))}
+                {group("ตำนาน", ScrollText, lore, r => onPick({ kind: "lore", id: r.id }))}
                 {group("สิ่งมีชีวิต", Bug, entities, r => onPick({ kind: "entity", id: r.id }))}
                 {group("ภาษา · วัฒนธรรม · ศาสนา", Languages, cultures, r => onPick({ kind: "culture", id: r.id }))}
                 {name && (
                     <>
                         <CommandSeparator />
                         <CommandGroup heading="สร้างใหม่">
-                            <CommandItem forceMount value={`__new_place ${name}`} onSelect={() => { done(); onNewPlace(name) }}><Plus className="size-4" aria-hidden /> สถานที่ “{name}” (แล้วคลิกบนแผนที่เพื่อวาง)</CommandItem>
+                            <CommandItem
+                                forceMount
+                                value={`__new_place ${name}`}
+                                onSelect={() => { done(); onNewPlace(name) }}
+                                className="text-[var(--forge-gold)]"
+                            >
+                                <Plus className="size-4 text-[var(--forge-gold)]" aria-hidden />
+                                <span>สร้าง “{name}” เป็นสถานที่ใหม่</span>
+                            </CommandItem>
                             <CommandItem forceMount value={`__new_item ${name}`} onSelect={() => make("item")}><Plus className="size-4" aria-hidden /> ของ “{name}”</CommandItem>
-                            <CommandItem forceMount value={`__new_lore ${name}`} onSelect={() => make("lore")}><Plus className="size-4" aria-hidden /> Lore ของโลก “{name}”</CommandItem>
+                            <CommandItem forceMount value={`__new_lore ${name}`} onSelect={() => make("lore")}><Plus className="size-4" aria-hidden /> ตำนานของโลก “{name}”</CommandItem>
                             <CommandItem forceMount value={`__new_entity ${name}`} onSelect={() => make("entity")}><Plus className="size-4" aria-hidden /> สิ่งมีชีวิต “{name}”</CommandItem>
                         </CommandGroup>
                     </>

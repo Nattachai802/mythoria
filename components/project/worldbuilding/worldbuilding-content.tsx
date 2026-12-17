@@ -1,8 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import {
+    AlertTriangle,
+    ChevronDown,
+    ChevronRight,
+    Download,
+    FileSpreadsheet,
+    Loader2,
+    MoreHorizontal,
+    PanelLeft,
+    PanelRight,
+    RefreshCw,
+    Search,
+    Upload,
+} from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ItemsView } from "./items-view";
 import { LoreTimeline } from "./lore-timeline";
@@ -28,7 +41,6 @@ import { MapPresenceProvider } from "@/components/project/location/map-presence"
 import { CreateLocationDialog } from "@/components/project/location/create-location-dialog";
 import { LoreMonitor } from "./lore-monitor";
 import { Button } from "@/components/ui/button";
-import { FileSpreadsheet, Loader2, ChevronDown, AlertTriangle } from "lucide-react";
 import { checkGoogleConnected } from "@/server/drive-sync";
 import { syncWorldBuilding } from "@/server/sheets-sync";
 import {
@@ -48,7 +60,6 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { useEffect } from "react";
 
 interface WorldBuildingContentProps {
     novelId: string;
@@ -103,14 +114,37 @@ export function WorldBuildingContent({
     const [isSyncing, setIsSyncing] = useState(false);
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [pendingStrategy, setPendingStrategy] = useState<"db-to-sheets" | "sheets-to-db" | null>(null);
+    const [indexOpen, setIndexOpen] = useState(true);
+    const [detailOpen, setDetailOpen] = useState(true);
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setCmdOpen(o => !o); }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                setCmdOpen((o) => !o);
+                return;
+            }
+            const target = e.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === "INPUT" ||
+                    target.tagName === "TEXTAREA" ||
+                    target.tagName === "SELECT" ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
+            if (e.key === "[") {
+                setIndexOpen((o) => !o);
+            } else if (e.key === "]") {
+                setDetailOpen((o) => !o);
+            } else if (e.key === "Escape" && picked) {
+                setPicked(null);
+            }
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, []);
+    }, [picked]);
 
     useEffect(() => {
         const checkConnection = async () => {
@@ -172,43 +206,83 @@ export function WorldBuildingContent({
     };
 
     return (
-        <div className="space-y-4">
-            {/* Header: บรรทัดเดียว — ชื่อหน้ากับเครื่องมือ ไม่แย่งพื้นที่จากแผนที่ */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="font-display text-xl font-semibold">สร้างโลก</h1>
-                <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="space-y-3">
+            {/* Header: แถบบนเดียว */}
+            <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                    <Button
+                        size="icon"
+                        variant="ghost"
+                        className="size-8 shrink-0 text-muted-foreground"
+                        aria-label={indexOpen ? "ซ่อนดัชนีโลก" : "แสดงดัชนีโลก"}
+                        title="สลับดัชนีโลก ([)"
+                        onClick={() => setIndexOpen((o) => !o)}
+                    >
+                        <PanelLeft className="size-4" />
+                    </Button>
+                    <nav aria-label="เส้นทาง" className="flex items-center gap-1.5 text-sm text-muted-foreground min-w-0">
+                        <Link
+                            href={`/dashboard/project/${novelId}`}
+                            className="truncate max-w-[18ch] hover:text-foreground transition-colors"
+                        >
+                            {novel.title}
+                        </Link>
+                        <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+                        <h1 className="font-display font-medium text-base text-foreground whitespace-nowrap">
+                            สร้างโลก
+                        </h1>
+                    </nav>
+                </div>
+
+                <button
+                    type="button"
+                    onClick={() => setCmdOpen(true)}
+                    className="mx-auto flex h-9 w-full max-w-md items-center gap-2.5 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground hover:border-foreground/20 hover:text-foreground transition-colors"
+                >
+                    <Search className="size-3.5 shrink-0" aria-hidden />
+                    <span className="flex-1 text-left truncate">ค้นหาหรือสร้าง</span>
+                    <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                        Ctrl K
+                    </kbd>
+                </button>
+
+                <div className="ml-auto flex items-center gap-1.5">
+                    <LoreMonitor novelId={novelId} onRefresh={handleRefresh} />
+
                     {googleConnected && (
                         <div className="flex items-center">
                             <Button
-                                variant="outline"
+                                variant="ghost"
                                 size="sm"
                                 onClick={() => handleGoogleSheetsSync("2-way")}
                                 disabled={isSyncing}
-                                className="rounded-r-none gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900/50 dark:text-emerald-400 dark:hover:bg-emerald-950/20 border-r-0"
+                                className="rounded-r-none gap-2 text-[13px] text-muted-foreground hover:text-foreground"
                                 title={googleEmail ? `ซิงก์บัญชี: ${googleEmail}` : "ซิงก์ไปยัง Google Sheets"}
                             >
                                 {isSyncing ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                 ) : (
-                                    <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                    <span className="size-1.5 rounded-full bg-[oklch(0.72_0.12_160)]" aria-hidden />
                                 )}
-                                <span>ซิงก์ Google Sheets</span>
+                                <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden />
+                                <span className="hidden sm:inline">Google Sheets</span>
                             </Button>
-                            
+
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button
-                                        variant="outline"
+                                        variant="ghost"
                                         size="sm"
                                         disabled={isSyncing}
-                                        className="rounded-l-none border-l-0 px-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900/50 dark:text-emerald-400 dark:hover:bg-emerald-950/20 h-[36px]"
+                                        className="rounded-l-none px-1.5 text-muted-foreground hover:text-foreground"
+                                        aria-label="ตัวเลือกการซิงก์ Google Sheets"
                                     >
-                                        <ChevronDown className="h-4 w-4" />
+                                        <ChevronDown className="h-3.5 w-3.5" />
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
                                     <DropdownMenuItem onClick={() => handleGoogleSheetsSync("2-way")} className="gap-2">
-                                        <span className="text-base">🔄</span>
+                                        <RefreshCw className="size-4 text-muted-foreground" />
                                         <div className="flex flex-col">
                                             <span className="font-medium">ซิงก์สองทาง (2-Way Sync)</span>
                                             <span className="text-xs text-muted-foreground">ผสานข้อมูลความเปลี่ยนแปลงทั้งสองฝั่ง</span>
@@ -218,41 +292,83 @@ export function WorldBuildingContent({
                                         setPendingStrategy("db-to-sheets");
                                         setConfirmOpen(true);
                                     }} className="gap-2">
-                                        <span className="text-base text-amber-500">📤</span>
+                                        <Upload className="size-4 text-[var(--forge-gold)]" />
                                         <div className="flex flex-col">
                                             <span className="font-medium">เขียนทับ Google Sheets</span>
-                                            <span className="text-xs text-muted-foreground text-amber-600 dark:text-amber-400">ใช้ข้อมูลในเว็บเขียนทับบนชีททั้งหมด</span>
+                                            <span className="text-xs text-muted-foreground">ใช้ข้อมูลในเว็บเขียนทับบนชีททั้งหมด</span>
                                         </div>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => {
                                         setPendingStrategy("sheets-to-db");
                                         setConfirmOpen(true);
                                     }} className="gap-2">
-                                        <span className="text-base text-red-500">📥</span>
+                                        <Download className="size-4 text-destructive" />
                                         <div className="flex flex-col">
                                             <span className="font-medium">เขียนทับข้อมูลบนเว็บ</span>
-                                            <span className="text-xs text-muted-foreground text-red-600 dark:text-red-400">ใช้ข้อมูลในชีทเขียนทับเว็บ (ลบส่วนต่าง)</span>
+                                            <span className="text-xs text-destructive">ใช้ข้อมูลในชีทเขียนทับเว็บ (ลบส่วนต่าง)</span>
                                         </div>
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </div>
                     )}
-                    <LoreMonitor novelId={novelId} onRefresh={handleRefresh} />
+
+                    <Button
+                        size="icon"
+                        variant="ghost"
+                        className="size-8 text-muted-foreground"
+                        aria-label={detailOpen ? "ซ่อนแผงขวา" : "แสดงแผงขวา"}
+                        title="สลับแผงขวา (])"
+                        onClick={() => setDetailOpen((o) => !o)}
+                    >
+                        <PanelRight className="size-4" />
+                    </Button>
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                className="size-8 text-muted-foreground"
+                                aria-label="เมนูเพิ่มเติม"
+                            >
+                                <MoreHorizontal className="size-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem asChild>
+                                <Link href={`/dashboard/project/${novelId}/map?fantasy=1`}>
+                                    แผนที่โลกแต่ง (FMG)
+                                </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setLegacyLocations((v) => !v)}>
+                                {legacyLocations ? "ซ่อนมุมมองสถานที่เดิม" : "มุมมองสถานที่เดิม (กราฟ/ต้นไม้)"}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setCmdOpen(true)}>
+                                เพิ่มสถานที่ / ค้นหา (Ctrl K)
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </div>
 
-            {/* พื้นที่ทำงานเดียว: ต้นไม้สถานที่ + ดัชนีของโลก | แผนที่ | แผงรายละเอียด (สถานที่ หรือของ/lore/สิ่งมีชีวิต/วัฒนธรรมที่เลือก) */}
-            <div className="flex h-[calc(100dvh-8.5rem)] min-h-[560px] flex-col overflow-hidden rounded-lg border bg-background">
+            {/* พื้นที่ทำงานเดียว: ต้นไม้สถานที่ + ดัชนีของโลก | แผนที่ | แผงรายละเอียด */}
+            <div className="flex h-[calc(100dvh-7.5rem)] min-h-[560px] flex-col overflow-hidden rounded-lg border border-border bg-background">
                 <RealMapView
                     novelId={novelId}
                     {...mapProps}
                     focus={focus}
                     world={{
                         spotlight: picked && picked.kind !== "lore" ? `${picked.kind}:${picked.id}` : "",
-                        onPlacePick: () => setPicked(null),
+                        onPlacePick: () => {
+                            setPicked(null);
+                            setDetailOpen(true);
+                        },
                         jump,
                         newPlace,
+                        indexOpen,
+                        onToggleIndex: () => setIndexOpen((o) => !o),
+                        detailOpen,
                         index: (
                             <WorldIndex
                                 items={items.map(x => ({ id: x.id, name: x.name, tag: x.location?.name }))}
@@ -261,7 +377,10 @@ export function WorldBuildingContent({
                                 cultures={mapProps.story.cultures.map(x => ({ id: x.id, name: x.name, tag: ({ language: "ภาษา", culture: "วัฒนธรรม", religion: "ศาสนา" } as Record<string, string>)[x.kind] }))}
                                 systemCount={worldSystems.length}
                                 picked={picked}
-                                onPick={setPicked}
+                                onPick={(p) => {
+                                    setPicked(p);
+                                    setDetailOpen(true);
+                                }}
                                 onOpenFull={setFull}
                             />
                         ),
@@ -286,18 +405,12 @@ export function WorldBuildingContent({
                     }}
                 />
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                <button type="button" className="inline-flex min-h-8 items-center gap-1.5 hover:text-foreground" onClick={() => setCmdOpen(true)}>
-                    <Search className="size-3.5" aria-hidden /> ค้นหา / สร้างทุกอย่าง <kbd className="rounded border px-1 text-xs">Ctrl K</kbd>
-                </button>
-                <Link href={`/dashboard/project/${novelId}/map?fantasy=1`} className="underline-offset-2 hover:text-foreground hover:underline">แผนที่โลกแต่ง (FMG) →</Link>
-                <CreateLocationDialog novelId={novelId} />
-                <button type="button" className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => setLegacyLocations(v => !v)}>
-                    {legacyLocations ? "ซ่อนมุมมองสถานที่เดิม" : "มุมมองสถานที่เดิม (กราฟ/ต้นไม้)"}
-                </button>
-            </div>
             {legacyLocations && (
-                <div className="mt-4">
+                <div className="mt-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-sm font-medium text-muted-foreground">มุมมองสถานที่เดิม</h2>
+                        <CreateLocationDialog novelId={novelId} />
+                    </div>
                     <MapPresenceProvider ids={mappedLocationIds}>
                         <LocationsView locations={locations} connections={connections} novelId={novelId} />
                     </MapPresenceProvider>
@@ -354,7 +467,10 @@ export function WorldBuildingContent({
                                     </>
                                 ) : (
                                     <>
-                                        <p className="font-bold text-red-600 dark:text-red-400">⚠️ คำเตือนสำคัญสำหรับการสูญเสียข้อมูล:</p>
+                                        <p className="flex items-center gap-1.5 font-bold text-red-600 dark:text-red-400">
+                                            <AlertTriangle className="size-4 shrink-0" aria-hidden />
+                                            <span>คำเตือนสำคัญสำหรับการสูญเสียข้อมูล:</span>
+                                        </p>
                                         <p className="font-semibold text-foreground">
                                             คุณกำลังจะเขียนทับข้อมูลบนเว็บไซต์ด้วยข้อมูลจาก Google Sheets
                                         </p>

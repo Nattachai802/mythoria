@@ -33,12 +33,16 @@ const BINDINGS = [
     "oklch(0.33 0.08 70)",  // dark amber
 ]
 
-const STATUS: Record<string, { label: string; color: string }> = {
+export const NOVEL_STATUS: Record<string, { label: string; color: string }> = {
     draft: { label: "ฉบับร่าง", color: "oklch(0.60 0.02 250)" },
     in_progress: { label: "กำลังเขียน", color: "var(--forge-gold)" },
     completed: { label: "เขียนจบ", color: "var(--chart-4)" },
     published: { label: "เผยแพร่แล้ว", color: "var(--chart-3)" },
     archived: { label: "เก็บเข้าคลัง", color: "oklch(0.50 0.01 250)" },
+}
+
+export function novelBindingColor(id: string) {
+    return BINDINGS[hashIndex(id, BINDINGS.length)]
 }
 
 function hashIndex(id: string, mod: number) {
@@ -53,13 +57,13 @@ function spineWidth(wordCount: number) {
     return Math.round(MIN_W + t * (MAX_W - MIN_W))
 }
 
-function BookSpine({ novel }: { novel: ShelfNovel }) {
+function BookSpine({ novel, isLast }: { novel: ShelfNovel; isLast: boolean }) {
     const router = useRouter()
     const [opening, setOpening] = useState(false)
     const href = `/dashboard/project/${novel.id}`
 
-    const binding = BINDINGS[hashIndex(novel.id, BINDINGS.length)]
-    const status = STATUS[novel.status] ?? STATUS.draft
+    const binding = novelBindingColor(novel.id)
+    const status = NOVEL_STATUS[novel.status] ?? NOVEL_STATUS.draft
     const width = spineWidth(novel.wordCount)
     const updated = new Date(novel.updatedAt).toLocaleDateString("th-TH", {
         day: "numeric", month: "short", year: "numeric",
@@ -83,7 +87,7 @@ function BookSpine({ novel }: { novel: ShelfNovel }) {
 
     return (
         <div
-            className={`group relative shrink-0 transition-transform duration-300 ease-out hover:-translate-y-3 focus-within:-translate-y-3 motion-reduce:transform-none ${opening ? "z-30" : ""}`}
+            className={`group relative shrink-0 transition-transform duration-200 ease-[var(--ease-out-quart)] hover:-translate-y-1.5 focus-within:-translate-y-1.5 motion-reduce:transform-none ${opening ? "z-30" : ""}`}
             style={{ width }}
         >
             <Tooltip>
@@ -92,9 +96,9 @@ function BookSpine({ novel }: { novel: ShelfNovel }) {
                         href={href}
                         onClick={handleOpen}
                         aria-disabled={opening}
-                        className={`relative block chamfered-sm overflow-hidden noise-texture outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-[var(--forge-gold)] transition-[transform,opacity,box-shadow] duration-300 ease-out ${
+                        className={`relative block rounded-t-[3px] rounded-b-[1px] overflow-hidden outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-[var(--forge-gold)] shadow-[inset_-8px_0_12px_rgb(0_0_0/0.28),inset_1px_0_0_oklch(1_0_0/0.1),0_1px_0_rgb(0_0_0/0.4)] transition-[transform,opacity] duration-300 ease-out ${
                             opening
-                                ? "-translate-y-6 scale-110 opacity-0 pointer-events-none [box-shadow:0_0_24px_oklch(0.75_0.18_85_/_0.6)]"
+                                ? "-translate-y-6 scale-105 opacity-0 pointer-events-none"
                                 : ""
                         }`}
                         style={{ height: SPINE_H, background: binding }}
@@ -152,11 +156,27 @@ function BookSpine({ novel }: { novel: ShelfNovel }) {
             <div className="absolute top-1 right-0.5 z-20 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                 <NovelActions novelId={novel.id} novelTitle={novel.title} />
             </div>
+
+            {isLast && (
+                <span
+                    aria-label="เล่มที่เปิดล่าสุด"
+                    title="เล่มที่แก้ล่าสุด"
+                    className="pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 h-1.5 w-1.5 rounded-full bg-[var(--forge-gold)]"
+                />
+            )}
         </div>
     )
 }
 
-export function Bookshelf({ novels }: { novels: ShelfNovel[] }) {
+export function Bookshelf({
+    novels,
+    lastOpenedId,
+    newSlot,
+}: {
+    novels: ShelfNovel[]
+    lastOpenedId?: string
+    newSlot?: React.ReactNode
+}) {
     // Forged-steel ledge drawn once per wrapped row via a repeating background.
     const period = SPINE_H + ROW_GAP
     const shelfBg = `repeating-linear-gradient(to bottom,
@@ -171,30 +191,49 @@ export function Bookshelf({ novels }: { novels: ShelfNovel[] }) {
         transparent ${SPINE_H + 9}px,
         transparent ${period}px)`
 
-    const beamBg = "linear-gradient(to bottom, oklch(0.64 0.02 255), oklch(0.44 0.02 255) 55%, oklch(0.26 0.02 255))"
-
     return (
         <TooltipProvider delayDuration={120}>
-            {/* Steel cabinet frame */}
-            <div className="chamfered-lg border-2 border-[oklch(0.46_0.02_255)]/55 bg-card/30">
-                {/* top beam (cornice) */}
-                <div className="h-2.5" style={{ background: beamBg }} />
-                <div className="h-px hazard-stripe-subtle" />
-
-                {/* recessed interior */}
-                <div className="relative px-3 pt-4 pb-2 bg-muted/40 [box-shadow:inset_0_2px_10px_oklch(0_0_0_/_0.22)]">
-                    <div
-                        className="flex flex-wrap items-start gap-x-3"
-                        style={{ rowGap: ROW_GAP, backgroundImage: shelfBg }}
-                    >
-                        {novels.map((novel) => (
-                            <BookSpine key={novel.id} novel={novel} />
+            <div className="mt-10 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="font-display font-medium text-base text-foreground">
+                        ชั้นหนังสือ
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                        {Object.entries(NOVEL_STATUS).map(([key, item]) => (
+                            <span key={key} className="inline-flex items-center gap-1.5">
+                                <span
+                                    aria-hidden="true"
+                                    className="inline-block w-2.5 h-[3px] rounded-full"
+                                    style={{ background: item.color }}
+                                />
+                                {item.label}
+                            </span>
                         ))}
                     </div>
                 </div>
 
-                {/* base beam */}
-                <div className="h-2" style={{ background: beamBg }} />
+                {/* Cabinet frame */}
+                <div className="rounded-xl border border-border bg-card/40 [box-shadow:inset_0_10px_24px_rgb(0_0_0_/_0.3)] overflow-hidden">
+                    <div className="px-4 pt-6 pb-3">
+                        <div
+                            className="flex flex-wrap items-start gap-x-2"
+                            style={{ rowGap: ROW_GAP, backgroundImage: shelfBg }}
+                        >
+                            {novels.map((novel) => (
+                                <BookSpine
+                                    key={novel.id}
+                                    novel={novel}
+                                    isLast={novel.id === lastOpenedId}
+                                />
+                            ))}
+                            {newSlot}
+                        </div>
+                    </div>
+                </div>
+
+                <p className="text-xs text-muted-foreground">
+                    จุดสีทองใต้สันหนังสือคือเล่มที่แก้ล่าสุด · คลิกกลางเมาส์เพื่อเปิดในแท็บใหม่
+                </p>
             </div>
         </TooltipProvider>
     )

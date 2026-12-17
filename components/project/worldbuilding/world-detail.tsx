@@ -6,6 +6,12 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import {
+    Collapsible,
+    CollapsibleChevron,
+    CollapsiblePanel,
+    CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import { updateCultureText } from "@/server/location-world"
 import { ItemCard } from "./item-card"
 import { EntityCard } from "./entity-card"
@@ -115,22 +121,38 @@ export function WorldDetail(p: Props) {
     }
 
     return (
-        <aside aria-label="รายละเอียด" className="flex w-72 shrink-0 flex-col border-l bg-background 2xl:w-80">
-            <div className="flex items-center justify-between border-b px-3 py-2">
-                <span className="text-sm text-muted-foreground">รายละเอียด</span>
-                <Button size="icon" variant="ghost" className="size-8" aria-label="ปิดรายละเอียด กลับไปที่แผนที่" onClick={p.onClose}><X className="size-4" /></Button>
+        <aside aria-label="รายละเอียด" className="flex w-80 shrink-0 flex-col border-l border-border bg-background">
+            <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+                <span className="text-xs text-muted-foreground">รายละเอียด</span>
+                <Button size="icon" variant="ghost" className="size-7" aria-label="ปิดรายละเอียด กลับไปที่แผนที่" onClick={p.onClose}><X className="size-4" /></Button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
+            <div key={`${picked.kind}:${picked.id}`} className="min-h-0 flex-1 overflow-y-auto animate-fade">{body}</div>
         </aside>
     )
 }
 
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <section className="space-y-1.5 border-t pt-3">
-        <h4 className="text-sm font-medium">{title}</h4>
-        {children}
-    </section>
-)
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+    const [open, setOpen] = useState(true)
+    return (
+        <section className="border-t border-border pt-3">
+            <Collapsible open={open} onOpenChange={setOpen}>
+                <CollapsibleTrigger asChild>
+                    <button
+                        type="button"
+                        data-state={open ? "open" : "closed"}
+                        className="flex w-full items-center gap-2 text-left text-sm font-medium text-foreground"
+                    >
+                        <CollapsibleChevron open={open} />
+                        <span>{title}</span>
+                    </button>
+                </CollapsibleTrigger>
+                <CollapsiblePanel>
+                    <div className="pt-2 space-y-1.5">{children}</div>
+                </CollapsiblePanel>
+            </Collapsible>
+        </section>
+    )
+}
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="text-sm text-muted-foreground">{children}</p>
 
 // แก้คำอธิบายวัฒนธรรมตรงนี้ บันทึกตอนออกจากช่อง (ชื่อ/ผูกสถานที่ทำที่แผงสถานที่)

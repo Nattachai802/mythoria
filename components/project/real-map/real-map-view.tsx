@@ -18,6 +18,7 @@ import { CanvasToolbar } from "./canvas-toolbar"
 import { createDraw, geometryOf, toDraw } from "./draw"
 import { TOOLS, toolByKey, type ToolContext } from "./tools"
 import { AreasTab } from "./areas-tab"
+import { MapOverlays } from "./map-overlays"
 import { PlaceEditor } from "./place-editor"
 import { PlaceTree } from "./place-tree"
 import { RealMapPanel, type Draft, type Fac, type Loc, type PanelTab, type StoryRefs } from "./real-map-panel"
@@ -39,6 +40,9 @@ type Props = {
         onPlacePick: () => void // ผู้ใช้เลือกหมุดบนแผนที่ → เลิกเลือกของ/lore
         jump: { id: string; n: number } | null // ไปที่สถานที่นี้ (n เปลี่ยน = สั่งใหม่)
         newPlace: { name: string; n: number } | null // เริ่มวางสถานที่ใหม่
+        indexOpen?: boolean
+        onToggleIndex?: () => void
+        detailOpen?: boolean
     }
 }
 
@@ -623,51 +627,36 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
     // คำอธิบายสีบนแผนที่ตามมุมมองเขต — แสดงเมื่อมีเขตที่ระบายแล้ว
     const legend = legendOf()
 
+    const showIndex = world?.indexOpen ?? true
+    const showDetail = world?.detailOpen ?? true
+
     return (
         <div className="flex min-h-0 flex-1">
-            <PlaceTree data={data} places={places} era={era} rank={rank} capitals={new Set(story.capitals.map(c => c.locationId))}
-                selectedLocationId={selected?.locationId ?? null} onSelect={select}
-                onPin={id => { setDraft(null); setActive({ key: "pin", arg: id }) }}
-                onNewPlace={name => { setDraft(null); setActive({ key: "new-place", arg: name }) }} onNewChild={createChild} extra={world?.index} />
+            {showIndex && (
+                <PlaceTree novelId={novelId} data={data} places={places} era={era} rank={rank} capitals={new Set(story.capitals.map(c => c.locationId))}
+                    selectedLocationId={selected?.locationId ?? null} onSelect={select}
+                    onPin={id => { setDraft(null); setActive({ key: "pin", arg: id }) }}
+                    onNewPlace={name => { setDraft(null); setActive({ key: "new-place", arg: name }) }} onNewChild={createChild} extra={world?.index}
+                    onCollapse={world?.onToggleIndex} />
+            )}
             <div className="relative min-w-0 flex-1">
                 {/* MapLibre ใส่ .maplibregl-map { position: relative } ทับ absolute/inset ของ element ที่มันจับ — จึงให้ชั้นนอกยืดเต็ม ชั้นในเต็มชั้นนอก */}
                 <div className="absolute inset-0"><div ref={container} className="h-full w-full" /></div>
                 {!ready && <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground"><Loader2 className="size-5 animate-spin" /></div>}
                 <CanvasToolbar active={active.key} disabled={!ready} canUndo={past.current.length > 0} canRedo={future.current.length > 0}
                     onPick={pickTool} onUndo={undo} onRedo={redo} />
-                {hint && (
-                    <div role="status" className="absolute top-3 left-1/2 z-10 flex max-w-[60%] -translate-x-1/2 items-center gap-2 rounded-md border bg-background/95 px-3 py-1.5 text-sm shadow">
-                        <span className="truncate">{hint}</span>
-                        <kbd className="shrink-0 text-xs text-muted-foreground">Esc</kbd>
-                        <Button size="icon" variant="ghost" className="size-6 shrink-0" aria-label="เลิก" onClick={() => setActive({ key: "select" })}><X className="size-3.5" /></Button>
-                    </div>
-                )}
-                {story.eras.length > 0 && (
-                    <label className="absolute bottom-8 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-background/95 py-1 pr-1 pl-3 text-sm shadow-md">
-                        <span className="text-muted-foreground">ยุค</span>
-                        <select value={era ?? ""} onChange={e => setEra(e.target.value || null)} aria-label="ยุคที่แสดง"
-                            className="h-7 rounded-full border-0 bg-muted px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                            <option value="">ทุกยุค</option>
-                            {story.eras.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
-                        </select>
-                    </label>
-                )}
-                {legend.length > 0 && (
-                    <ul aria-label="คำอธิบายสี" className="absolute bottom-8 left-3 z-10 max-w-56 space-y-1 rounded-md border bg-background/95 px-3 py-2 text-xs shadow">
-                        {areaView === "diplomacy" && <li className="font-medium">การทูต</li>}
-                        {areaLayer && <li className="font-medium">{areaLayer.name}</li>}
-                        {legend.map(x => (
-                            <li key={x.key} className="flex items-center gap-2">
-                                <span aria-hidden className="size-3 shrink-0 rounded-sm" style={{ background: x.color }} />
-                                <span className="min-w-0 flex-1 truncate">{x.label}</span>
-                                {x.n !== undefined && <span className="text-muted-foreground">{x.n}</span>}
-                            </li>
-                        ))}
-                    </ul>
-                )}
+                <MapOverlays
+                    hint={hint}
+                    onCancelHint={() => setActive({ key: "select" })}
+                    eras={story.eras}
+                    era={era}
+                    onSelectEra={setEra}
+                    legendTitle={areaView === "diplomacy" ? "การทูต" : areaLayer?.name ?? null}
+                    legend={legend}
+                />
             </div>
 
-            {world?.detail ?? <RealMapPanel novelId={novelId} data={data} status={status} places={places}
+            {showDetail && (world?.detail ?? <RealMapPanel novelId={novelId} data={data} status={status} places={places}
                 adminNames={adminNames} selected={selected} freshId={freshId} hidden={hidden} draft={draft} tab={tab} onTab={setTab}
                 story={story} factionColor={factionColor}
                 placeEditor={id => <PlaceEditor novelId={novelId} loc={places.find(x => x.id === id)} places={places} factions={factions} story={story} era={era} rank={rank}
@@ -725,7 +714,7 @@ export function RealMapView({ novelId, initial, tileUrls, locations, factions, f
                 onCommitDraft={commitDraft} onCancelDraft={() => setDraft(null)}
                 onRemoveRename={from => commit(d => ({ ...d, renames: d.renames.filter(y => y.from !== from) }))}
                 onRemoveAreaName={code => commit(d => { const areaNames = { ...d.areaNames }; delete areaNames[code]; return { ...d, areaNames } })}
-                onFlyTo={(at, zoom) => map.current?.flyTo({ center: at, zoom })} />}
+                onFlyTo={(at, zoom) => map.current?.flyTo({ center: at, zoom })} />)}
         </div>
     )
 }

@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mythoria · mock ชั้นหนังสือ / สถิติ / สร้างโลก</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* โทเคนจาก DESIGN.md: Night Iron (hue 250) + Forge Gold เป็นสีเดียวของการกระทำ */
+  :root {
+    --deep: oklch(0.10 0.015 250);
+    --bg: oklch(0.12 0.015 250);
+    --raised: oklch(0.16 0.015 250);
+    --pop: oklch(0.19 0.015 250);
+    --line: oklch(0.93 0.01 85 / 0.08);
+    --line-2: oklch(0.93 0.01 85 / 0.14);
+    --text: oklch(0.93 0.01 85);
+    --text-2: oklch(0.76 0.015 250);
+    --muted: oklch(0.64 0.02 250);
+    --gold: oklch(0.75 0.18 85);
+    --gold-ink: oklch(0.80 0.15 85);
+    --on-gold: oklch(0.14 0.02 250);
+    --water: oklch(0.135 0.02 245);
+    --land: oklch(0.175 0.012 250);
+
+    --ui: "Geist", "Sarabun", system-ui, sans-serif;
+    --display: "Outfit", "Sarabun", sans-serif;
+    --mono: "JetBrains Mono", "Geist Mono", monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--deep); color: var(--text); font: 400 14px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--mono); font-size: 12px; letter-spacing: 0; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+
+  /* แถบสลับ mock (ไม่ใช่ส่วนของแอป) */
+  .mockbar { position: fixed; z-index: 50; right: 16px; bottom: 16px; display: flex; gap: 4px; padding: 4px; background: oklch(0.22 0.015 250); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+  .mockbar button { height: 32px; padding: 0 12px; border-radius: 6px; color: var(--text-2); font-size: 13px; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .mockbar button[aria-pressed="true"] { background: var(--text); color: var(--on-gold); }
+  .view { display: none; } .view.on { display: flex; }
+
+  /* ---------- เปลือกหน้าหลัก (ก่อนเข้านิยาย) ---------- */
+  .shell { min-height: 100dvh; }
+  .side { width: 256px; flex: none; background: var(--deep); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 20px 12px 12px; position: sticky; top: 0; height: 100dvh; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; height: 36px; }
+  .mark { width: 28px; height: 28px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line-2); display: grid; place-items: center; font: 600 15px/1 var(--display); color: var(--gold); }
+  .brand b { font: 500 17px/1 var(--display); letter-spacing: 0.01em; }
+  .nav { margin-top: 24px; display: flex; flex-direction: column; gap: 2px; }
+  .nav a { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 8px; border-radius: 6px; color: var(--text-2); text-decoration: none; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .nav a:hover { background: oklch(0.93 0.01 85 / 0.05); color: var(--text); }
+  .nav a[aria-current="page"] { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+  .nav a[aria-current="page"] svg { color: var(--gold); }
+  .nav .dot { margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+  .navlabel { margin: 24px 8px 8px; font-size: 12px; color: var(--muted); }
+  .recent a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; color: var(--text-2); text-decoration: none; font-size: 13px; }
+  .recent a:hover { background: oklch(0.93 0.01 85 / 0.05); color: var(--text); }
+  .recent .tick { width: 3px; height: 14px; border-radius: 2px; flex: none; }
+  .recent span.t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .recent .mono { color: var(--muted); font-size: 11px; }
+  .me { margin-top: auto; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px; border-radius: 8px; }
+  .me:hover { background: oklch(0.93 0.01 85 / 0.05); }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: oklch(0.30 0.07 255); display: grid; place-items: center; font-size: 12px; font-weight: 500; }
+  .me span { flex: 1; font-size: 13px; }
+
+  .main { flex: 1; min-width: 0; background: var(--bg); }
+  .page { max-width: 1280px; margin: 0 auto; padding: 32px 40px 64px; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+  h1 { font: 500 28px/1.2 var(--display); letter-spacing: -0.01em; }
+  .sub { margin-top: 6px; color: var(--text-2); font-size: 14px; }
+  .sub .sep { color: var(--muted); margin: 0 6px; }
+
+  .btn { height: 36px; padding: 0 16px; border-radius: 6px; display: inline-flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; white-space: nowrap; transition: background-color .15s var(--ease), border-color .15s var(--ease), transform .1s var(--ease); }
+  .btn:active { transform: scale(.98); }
+  .btn-gold { background: var(--gold); color: var(--on-gold); }
+  .btn-gold:hover { background: oklch(0.79 0.17 85); }
+  .btn-line { border: 1px solid var(--line-2); color: var(--text); }
+  .btn-line:hover { background: oklch(0.93 0.01 85 / 0.05); border-color: oklch(0.93 0.01 85 / 0.22); }
+  .btn-ghost { color: var(--text-2); height: 32px; padding: 0 10px; }
+  .btn-ghost:hover { background: oklch(0.93 0.01 85 / 0.06); color: var(--text); }
+
+  /* เขียนต่อ — เล่มล่าสุด */
+  .resume { margin-top: 32px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 24px; padding: 20px 24px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; }
+  .resume .minispine { width: 40px; height: 96px; border-radius: 3px; position: relative; overflow: hidden; box-shadow: inset -6px 0 10px rgb(0 0 0 / .25), inset 1px 0 0 oklch(1 0 0 / .08); }
+  .resume .minispine::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: var(--gold); }
+  .resume .k { font-size: 13px; color: var(--muted); }
+  .resume h2 { font: 500 20px/1.3 var(--display); margin-top: 2px; }
+  .resume p { margin-top: 6px; color: var(--text-2); max-width: 68ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .resume .facts { margin-top: 10px; display: flex; gap: 20px; color: var(--muted); font-size: 13px; }
+  .resume .facts b { color: var(--text); font-weight: 500; }
+  .actions { display: flex; gap: 8px; }
+
+  /* ชั้นหนังสือ — ช่วงเวลาเด่นของหน้า */
+  .shelfhead { margin-top: 40px; display: flex; align-items: center; justify-content: space-between; }
+  .shelfhead h3 { font: 500 16px/1.3 var(--display); }
+  .legend { display: flex; gap: 16px; color: var(--muted); font-size: 12px; }
+  .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .cabinet { margin-top: 12px; border-radius: 12px; background: linear-gradient(oklch(0.115 0.015 250), oklch(0.135 0.015 250)); border: 1px solid var(--line); padding: 28px 28px 0; box-shadow: inset 0 10px 24px rgb(0 0 0 / .35); }
+  .row { display: flex; align-items: flex-end; gap: 6px; height: 232px; padding: 0 12px; position: relative; }
+  .row::after { content: ""; position: absolute; left: -28px; right: -28px; bottom: -12px; height: 12px; background: linear-gradient(oklch(0.46 0.02 255), oklch(0.30 0.02 255) 40%, oklch(0.18 0.02 255)); border-top: 1px solid oklch(0.62 0.02 255); }
+  .row + .row { margin-top: 40px; }
+  .cabinet .pad { height: 12px; }
+  .book { position: relative; height: var(--h); width: var(--w); border-radius: 3px 3px 1px 1px; background: var(--b); color: oklch(0.95 0.01 85 / .92); text-decoration: none; display: block; transition: transform .2s var(--ease); box-shadow: inset -8px 0 12px rgb(0 0 0 / .28), inset 1px 0 0 oklch(1 0 0 / .1), 0 1px 0 rgb(0 0 0 / .4); }
+  .book:hover, .book:focus-visible { transform: translateY(-6px); }
+  .book .band { position: absolute; inset: 0 0 auto; height: 5px; border-radius: 3px 3px 0 0; }
+  .book .rule { position: absolute; left: 4px; right: 4px; height: 1px; background: oklch(1 0 0 / .1); }
+  .book .title { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) rotate(-90deg); white-space: nowrap; font: 500 13px/1 var(--display); max-width: calc(var(--h) - 64px); overflow: hidden; text-overflow: ellipsis; }
+  .book .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; display: grid; place-items: center; border-top: 1px solid oklch(1 0 0 / .1); background: rgb(0 0 0 / .16); font: 400 11px/1 var(--mono); color: oklch(0.95 0.01 85 / .7); }
+  .book.last::after { content: ""; position: absolute; left: 50%; bottom: -26px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--gold); }
+  .bookend { width: 14px; height: 150px; align-self: flex-end; border-radius: 2px 2px 0 0; background: linear-gradient(90deg, oklch(0.34 0.02 255), oklch(0.24 0.02 255)); margin-left: 4px; }
+  .newslot { height: 200px; width: 56px; border: 1px dashed var(--line-2); border-radius: 3px; display: grid; place-items: center; color: var(--muted); margin-left: 12px; transition: border-color .15s var(--ease), color .15s var(--ease); }
+  .newslot:hover { border-color: var(--gold); color: var(--gold); }
+  .hint { margin-top: 12px; color: var(--muted); font-size: 12px; }
+
+  /* สถิติ */
+  .stats { margin-top: 32px; display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 12px; background: var(--raised); }
+  .stat { padding: 20px 24px; }
+  .stat + .stat { border-left: 1px solid var(--line); }
+  .stat .l { color: var(--text-2); font-size: 13px; }
+  .stat .v { margin-top: 8px; font: 500 28px/1.1 var(--display); }
+  .stat .d { margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .stat .d .up { color: oklch(0.78 0.12 160); }
+  .split { margin-top: 24px; display: grid; grid-template-columns: 1fr 360px; gap: 24px; }
+  .card { background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; }
+  .card h3 { font: 500 16px/1.3 var(--display); }
+  .card .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .chart { margin-top: 20px; }
+  .rank { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .rank .r { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 13px; }
+  .rank .bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: oklch(0.93 0.01 85 / .07); }
+  .rank .bar i { display: block; height: 100%; border-radius: 2px; background: oklch(0.55 0.02 250); }
+  .rank .r:first-child .bar i { background: var(--gold); }
+  .rank .mono { color: var(--text-2); }
+
+  /* ---------- สร้างโลก ---------- */
+  .world { height: 100dvh; background: var(--bg); }
+  .rail { width: 56px; flex: none; background: var(--deep); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 4px; }
+  .rail a { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .rail a:hover { background: oklch(0.93 0.01 85 / .05); color: var(--text); }
+  .rail a[aria-current="page"] { background: var(--raised); color: var(--gold); box-shadow: inset 0 0 0 1px var(--line); }
+  .rail .gap { height: 12px; }
+  .wcol { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .wtop { height: 56px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--line); }
+  .crumb { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .crumb b { font: 500 16px/1 var(--display); color: var(--text); }
+  .search { flex: 1; max-width: 520px; margin: 0 auto; height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line); color: var(--muted); font-size: 14px; transition: border-color .15s var(--ease); }
+  .search:hover { border-color: var(--line-2); }
+  .search span { flex: 1; text-align: left; }
+  kbd { font: 400 11px/1 var(--mono); color: var(--text-2); padding: 4px 6px; border-radius: 4px; border: 1px solid var(--line-2); border-bottom-width: 2px; background: var(--bg); }
+  .tools { display: flex; align-items: center; gap: 4px; }
+  .tools .btn-ghost { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 6px; }
+  .ok { width: 6px; height: 6px; border-radius: 50%; background: oklch(0.72 0.12 160); }
+  .ibtn { width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; color: var(--text-2); }
+  .ibtn:hover { background: oklch(0.93 0.01 85 / .06); color: var(--text); }
+
+  .wbody { flex: 1; min-height: 0; display: flex; }
+  .index { width: 280px; flex: none; border-right: 1px solid var(--line); overflow-y: auto; padding: 12px 8px 24px; }
+  .ghead { display: flex; align-items: center; height: 32px; padding: 0 8px; gap: 8px; font-size: 12px; color: var(--muted); }
+  .ghead span { flex: 1; }
+  .ghead .ibtn { width: 28px; height: 28px; }
+  .ghead + .tree { margin-top: 2px; }
+  .tree, .groups { list-style: none; }
+  .tree button, .groups button.g { width: 100%; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: 6px; text-align: left; color: var(--text-2); font-size: 14px; transition: background-color .12s var(--ease), color .12s var(--ease); }
+  .tree button:hover, .groups button.g:hover { background: oklch(0.93 0.01 85 / .05); color: var(--text); }
+  .tree .chev { color: var(--muted); width: 14px; height: 14px; }
+  .tree .open > button .chev { transform: rotate(90deg); }
+  .tree .lvl2 button { padding-left: 30px; }
+  .tree .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tree .c, .groups .c { font: 400 11px/1 var(--mono); color: var(--muted); }
+  .tree .cap { width: 6px; height: 6px; transform: rotate(45deg); border: 1px solid var(--text-2); flex: none; }
+  .tree .pin { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex: none; }
+  .tree button[aria-current="true"] { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .tree button[aria-current="true"] .cap { border-color: var(--gold); background: var(--gold); }
+  .sep { height: 1px; background: var(--line); margin: 16px 8px; }
+  .groups li { display: flex; align-items: center; }
+  .groups button.g { flex: 1; }
+  .groups button.g svg { color: var(--muted); }
+  .groups .x { opacity: 0; width: 28px; height: 28px; }
+  .groups li:hover .x, .groups .x:focus-visible { opacity: 1; }
+
+  .mapwrap { flex: 1; min-width: 0; position: relative; background: var(--water); overflow: hidden; }
+  .mapwrap svg.map { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .float { position: absolute; background: oklch(0.17 0.015 250 / .94); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .3); }
+  .toolbar { top: 16px; left: 16px; display: flex; flex-direction: column; padding: 4px; gap: 2px; }
+  .toolbar button { width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; color: var(--text-2); }
+  .toolbar button:hover { background: oklch(0.93 0.01 85 / .07); color: var(--text); }
+  .toolbar button[aria-pressed="true"] { background: var(--text); color: var(--on-gold); }
+  .toolbar hr { border: 0; height: 1px; background: var(--line-2); margin: 2px 4px; }
+  .layers { top: 16px; right: 16px; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; font-size: 13px; color: var(--text-2); }
+  .switch { width: 28px; height: 16px; border-radius: 8px; background: var(--gold); position: relative; }
+  .switch::after { content: ""; position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--on-gold); }
+  .mlegend { left: 16px; bottom: 16px; padding: 12px 14px; font-size: 12px; color: var(--text-2); display: flex; flex-direction: column; gap: 6px; }
+  .mlegend b { font-weight: 500; color: var(--text); font-size: 12px; }
+  .mlegend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+
+  /* ไม้บรรทัดยุค — ลายเซ็นของหน้า */
+  .eras { left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px; display: flex; align-items: stretch; gap: 0; }
+  .eras button { position: relative; padding: 8px 16px 10px; font-size: 13px; color: var(--text-2); border-radius: 6px; text-align: left; }
+  .eras button:hover { background: oklch(0.93 0.01 85 / .05); color: var(--text); }
+  .eras button small { display: block; font: 400 11px/1.2 var(--mono); color: var(--muted); margin-top: 2px; }
+  .eras button + button::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 1px; background: var(--line-2); }
+  .eras button[aria-pressed="true"] { color: var(--text); }
+  .eras button[aria-pressed="true"]::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 3px; height: 2px; border-radius: 1px; background: var(--gold); }
+
+  .detail { width: 336px; flex: none; border-left: 1px solid var(--line); background: var(--bg); display: flex; flex-direction: column; }
+  .dhead { padding: 16px 16px 16px 20px; display: flex; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--line); }
+  .dhead .k { font-size: 12px; color: var(--muted); }
+  .dhead h2 { font: 500 22px/1.25 var(--display); margin-top: 2px; }
+  .dhead .born { margin-top: 8px; display: inline-flex; gap: 8px; align-items: center; font-size: 12px; color: var(--text-2); }
+  .dhead .born .mono { color: var(--gold-ink); font-size: 11px; }
+  .dhead .ibtn { margin-left: auto; }
+  .dscroll { flex: 1; overflow-y: auto; padding: 4px 20px 24px; }
+  .dsec { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .dsec:last-child { border-bottom: 0; }
+  .dsec h4 { display: flex; align-items: center; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 8px; }
+  .dsec h4 .mono { margin-left: 8px; color: var(--muted); font-size: 11px; }
+  .dsec h4 a { margin-left: auto; color: var(--muted); font-weight: 400; text-decoration: none; font-size: 12px; }
+  .dsec h4 a:hover { color: var(--text); }
+  .desc { color: var(--text-2); font: 400 14px/1.7 var(--ui); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line-2); font-size: 13px; }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; }
+  .list { list-style: none; display: flex; flex-direction: column; }
+  .list a { display: grid; grid-template-columns: 52px 1fr; align-items: baseline; gap: 8px; padding: 6px 8px; margin: 0 -8px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: 14px; }
+  .list a:hover { background: oklch(0.93 0.01 85 / .05); }
+  .list .mono { color: var(--muted); font-size: 11px; }
+  .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; }
+  .dfoot .btn { flex: 1; justify-content: center; }
+
+  /* ---------- 4 หน้าเพิ่ม: ใช้หัวหน้า/แถบตัวเลขแบบเดียวกับสถิติ ---------- */
+  .pane { display: none; } .pane.on { display: block; }
+  .page.narrow { max-width: 880px; }
+  .err { color: oklch(0.72 0.15 25); }
+  .block { margin-top: 32px; }
+  .bhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .bhead h3 { font: 500 16px/1.3 var(--display); }
+  .meta { color: var(--muted); font-size: 13px; }
+  .seg { display: flex; padding: 3px; gap: 2px; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
+  .seg button { height: 28px; padding: 0 12px; border-radius: 6px; font-size: 13px; color: var(--text-2); }
+  .seg button[aria-selected="true"] { background: var(--pop); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .tbl { width: 100%; border-collapse: collapse; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 14px; }
+  .tbl th { text-align: left; font-weight: 400; font-size: 12px; color: var(--muted); padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .tbl td { padding: 0 16px; height: 44px; border-bottom: 1px solid var(--line); }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl tbody tr:hover td { background: oklch(0.93 0.01 85 / .03); }
+  .tbl .r { text-align: right; }
+  .tbl td.mono { color: var(--text-2); }
+  .tbl tr.off td { color: var(--muted); }
+  .tbl tr.bad td:first-child { box-shadow: inset 2px 0 0 transparent; }
+  .q { display: flex; align-items: center; gap: 12px; }
+  .q .mono { width: 64px; color: var(--text-2); font-size: 11px; }
+  .q i, .left i { flex: 1; height: 4px; border-radius: 2px; background: oklch(0.93 0.01 85 / .08); display: block; }
+  .q b, .left b { display: block; height: 100%; border-radius: 2px; background: oklch(0.60 0.02 250); }
+  .q b.hot { background: var(--gold); }
+  .st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+  .st.on { color: var(--text-2); } .st.on::before { background: oklch(0.72 0.12 160); }
+  .st.err { color: oklch(0.78 0.12 25); } .st.err::before { background: oklch(0.62 0.19 25); }
+  .disclose { margin-top: 24px; display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); text-align: left; }
+  .disclose:hover { background: oklch(0.93 0.01 85 / .03); }
+  .disclose .chev { color: var(--muted); }
+  .disclose .meta { margin-left: auto; }
+  .foot-note { margin-top: 16px; color: var(--muted); font-size: 13px; }
+
+  .kinds { margin-top: 24px; display: flex; gap: 16px; font-size: 12px; color: var(--muted); }
+  .kinds i, .rel li > i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .rel { margin-top: 32px; display: grid; grid-template-columns: 160px 1fr; gap: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .rel-side { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 24px; align-self: start; }
+  .rel-side .v { font-size: 14px; color: var(--text); }
+  .rel-side .d { color: var(--muted); font-size: 12px; }
+  .rel-side .unread { margin-top: 6px; font-size: 12px; color: var(--gold-ink); }
+  .rel-body h2 { font: 500 18px/1.4 var(--display); text-wrap: balance; }
+  .rel-body ul { list-style: none; margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .rel-body li { display: flex; align-items: baseline; color: var(--text); line-height: 1.65; max-width: 68ch; }
+  .rel-body li > i { flex: none; margin-right: 12px; transform: translateY(-2px); }
+  .rel-body .why { display: block; color: var(--muted); font-size: 13px; }
+
+  .trash { list-style: none; margin-top: 32px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); }
+  .trash li { display: flex; align-items: center; gap: 16px; padding: 12px 16px; }
+  .trash li + li { border-top: 1px solid var(--line); }
+  .trash li > svg { color: var(--muted); }
+  .trash .tt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .trash .tt b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trash .tt span { color: var(--muted); font-size: 13px; }
+  .left { width: 120px; display: flex; flex-direction: column; gap: 6px; }
+  .left .mono { font-size: 11px; color: var(--text-2); }
+  .soon .left .mono { color: var(--gold-ink); }
+  .soon .left b { background: var(--gold); }
+  .trash .btn { height: 32px; }
+  .danger { color: oklch(0.74 0.13 25); }
+  .danger:hover { background: oklch(0.55 0.22 25 / .12); color: oklch(0.80 0.12 25); }
+
+  .setgrid { margin-top: 32px; display: grid; grid-template-columns: 200px 1fr; gap: 48px; max-width: 1040px; }
+  .toc { position: sticky; top: 32px; align-self: start; display: flex; flex-direction: column; gap: 2px; }
+  .toc a { height: 32px; display: flex; align-items: center; padding: 0 10px; border-radius: 6px; color: var(--text-2); text-decoration: none; font-size: 14px; }
+  .toc a:hover { color: var(--text); background: oklch(0.93 0.01 85 / .05); }
+  .toc a[aria-current="true"] { color: var(--text); background: var(--raised); }
+  .sset { padding: 0 0 32px; }
+  .sset + .sset { padding-top: 32px; border-top: 1px solid var(--line); }
+  .shd h3 { font: 500 16px/1.3 var(--display); }
+  .shd p { margin-top: 4px; color: var(--text-2); max-width: 60ch; }
+  .shd { margin-bottom: 16px; }
+  .srow { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 8px 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+  .chip.add { color: var(--text-2); border-style: dashed; }
+  .chip.add:hover { color: var(--text); border-color: var(--gold); }
+  .sub-h { font-size: 13px; font-weight: 500; color: var(--text-2); margin: 20px 0 8px; }
+  .sub-hrow { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .rows { list-style: none; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+  .rows li { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 8px 0 16px; font-size: 14px; }
+  .rows li + li { border-top: 1px solid var(--line); }
+  .rows a { color: var(--text-2); font-size: 13px; text-decoration: none; padding: 0 8px; }
+  .rows a:hover { color: var(--text); }
+  .rows .btn { height: 32px; }
+
+  /* ---------- ย่อ/ขยาย: ใช้แบบเดียวทั้งแอป (ปุ่ม aria-expanded + กล่อง .coll) ---------- */
+  .coll { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .26s var(--ease); }
+  .coll > * { overflow: hidden; min-height: 0; }
+  .coll.open { grid-template-rows: 1fr; }
+  .coll > * > * { opacity: 0; transform: translateY(-4px); transition: opacity .18s var(--ease), transform .22s var(--ease); }
+  .coll.open > * > * { opacity: 1; transform: none; transition-delay: .05s; }
+  .chev { transition: transform .22s var(--ease); }
+  [aria-expanded="true"] > .chev, [aria-expanded="true"] .chev { transform: rotate(90deg); }
+  .sum { color: var(--muted); font-size: 13px; transition: opacity .18s var(--ease); }
+  [aria-expanded="true"] .sum { opacity: 0; }
+
+  /* แถบข้างย่อเหลือไอคอน (Ctrl B) */
+  .side { transition: width .24s var(--ease); overflow: hidden; }
+  .shell.mini .side { width: 64px; }
+  .side .lbl, .side .navlabel, .recent .t, .recent .mono, .brand b, .me span, .me > svg, .nav .dot, .side .collapse { transition: opacity .15s var(--ease); white-space: nowrap; }
+  .shell.mini .side :is(.lbl, .navlabel, .brand b, .me span, .me > svg, .nav .dot, .collapse, .recent .t, .recent .mono) { opacity: 0; pointer-events: none; }
+  .shell.mini .nav a, .shell.mini .recent a { padding: 0 12px; }
+  .brand .collapse { margin-left: auto; width: 28px; height: 28px; }
+  .mark { cursor: pointer; }
+  .navlabel { display: flex; align-items: center; gap: 6px; width: calc(100% - 16px); height: 24px; border-radius: 4px; }
+  .navlabel:hover { color: var(--text-2); }
+  .navlabel .chev { width: 12px; height: 12px; }
+
+  /* ตัวเลขวิ่ง กราฟโต แถบเติม — เล่นครั้งแรกที่เห็นหน้า */
+  #bars rect { transform-box: fill-box; transform-origin: bottom; animation: grow .55s var(--ease) both; }
+  .q b, .left b, .rank .bar i { transform-origin: left; animation: fillx .6s var(--ease) both .1s; }
+  @keyframes grow { from { transform: scaleY(0); } }
+  @keyframes fillx { from { transform: scaleX(0); } }
+  .pane.on .page > * { animation: rise .32s var(--ease) both; }
+  .pane.on .page > *:nth-child(2) { animation-delay: .04s; } .pane.on .page > *:nth-child(3) { animation-delay: .08s; } .pane.on .page > *:nth-child(n+4) { animation-delay: .12s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+  /* toast + เลิกทำ */
+  .toast { position: fixed; z-index: 60; left: 50%; bottom: 24px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: oklch(0.22 0.015 250); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .35); font-size: 14px; opacity: 0; transform: translate(-50%, 16px); pointer-events: none; transition: opacity .18s var(--ease), transform .26s var(--ease); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast .btn { height: 28px; padding: 0 10px; color: var(--gold-ink); }
+  .btn.arm { background: oklch(0.55 0.22 25); color: oklch(0.98 0 0); }
+  .chip.new { animation: pop .28s var(--ease) both; }
+  @keyframes pop { from { opacity: 0; transform: scale(.9); } }
+  .chip input { width: 120px; background: none; border: 0; outline: 0; color: var(--text); font: inherit; }
+
+  /* ตารางสลับกลุ่ม: แถบเลือกเลื่อนตาม */
+  .seg { position: relative; }
+  .seg .ind { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 6px; background: var(--pop); box-shadow: inset 0 0 0 1px var(--line-2); transition: transform .26s var(--ease), width .26s var(--ease); }
+  .seg button { position: relative; z-index: 1; transition: color .15s var(--ease); }
+  .seg button[aria-selected="true"] { background: none; box-shadow: none; }
+  tbody.swap { animation: fade .22s var(--ease) both; }
+  @keyframes fade { from { opacity: 0; } }
+
+  /* หัวข้อพับได้ (changelog / ตั้งค่า / legend) */
+  .rel-t, .shd { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; }
+  .rel-t .chev, .shd .chev { margin-top: 4px; color: var(--muted); }
+  .rel-t h2 { flex: 1; }
+  .shd > div { flex: 1; }
+  .shd .sum { margin-top: 2px; white-space: nowrap; }
+  .sset .coll > div > :first-child { padding-top: 4px; }
+  .map-detail { margin-top: 12px; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-shelf" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><path d="M8 16h.01"/><path d="M16 16h.01"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.4 3.6a2 2 0 0 1 2.9 2.9L7 18.8l-4 1 1-4z"/></symbol>
+  <symbol id="i-updown" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><path d="M12 20v-9"/><path d="M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z"/><path d="M6 13H2M22 13h-4M6 17l-3 2M18 17l3 2M9 7.5 8 4M15 7.5 16 4"/></symbol>
+  <symbol id="i-lang" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-pointer" viewBox="0 0 24 24"><path d="m4 4 7.07 17 2.51-7.39L21 11.07z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+  <symbol id="i-area" viewBox="0 0 24 24"><path d="M5 3a2 2 0 0 0-2 2M19 3a2 2 0 0 1 2 2M21 19a2 2 0 0 1-2 2M5 21a2 2 0 0 1-2-2M9 3h1M9 21h1M14 3h1M14 21h1M3 9v1M21 9v1M3 14v1M21 14v1"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 15-6.7l3 2.7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><path d="M6 5v11M12 5v6M18 5v14"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-panel-r" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></symbol>
+</svg>
+
+<!-- ===================== 1) ชั้นหนังสือ ===================== -->
+<div class="view shell on" id="v-main">
+  <aside class="side" aria-label="เมนูหลัก">
+    <div class="brand"><button class="mark" data-act="side" title="ขยายแถบข้าง (Ctrl B)" aria-label="ขยายแถบข้าง">M</button><b>Mythoria</b><button class="ibtn collapse" data-act="side" title="ย่อแถบข้าง (Ctrl B)" aria-label="ย่อแถบข้าง"><svg class="i"><use href="#i-panel"/></svg></button></div>
+    <nav class="nav">
+      <a href="#" data-go="v-shelf" aria-current="page" title="ชั้นหนังสือ"><svg class="i"><use href="#i-shelf"/></svg><span class="lbl">ชั้นหนังสือ</span></a>
+      <a href="#" data-go="v-stats" title="สถิติการเขียน"><svg class="i"><use href="#i-chart"/></svg><span class="lbl">สถิติการเขียน</span></a>
+      <a href="#" data-go="v-ai" title="ควบคุม AI"><svg class="i"><use href="#i-bot"/></svg><span class="lbl">ควบคุม AI</span></a>
+      <a href="#" data-go="v-log" title="มีอะไรใหม่"><svg class="i"><use href="#i-history"/></svg><span class="lbl">มีอะไรใหม่</span><span class="dot" title="มีรุ่นใหม่ v2.32.0.0 ที่ยังไม่ได้อ่าน"></span></a>
+      <a href="#" data-go="v-trash" title="ถังขยะ"><svg class="i"><use href="#i-trash"/></svg><span class="lbl">ถังขยะ</span></a>
+      <a href="#" data-go="v-settings" title="ตั้งค่า"><svg class="i"><use href="#i-sliders"/></svg><span class="lbl">ตั้งค่า</span></a>
+    </nav>
+    <button class="navlabel" aria-expanded="true" aria-controls="recent"><svg class="i chev"><use href="#i-chev"/></svg>เล่มล่าสุด</button>
+    <div class="coll open" id="recent"><div class="recent">
+      <a href="#" data-go="v-world" title="ดาบแห่งแม่น้ำโขง"><i class="tick" style="background:var(--gold)"></i><span class="t">ดาบแห่งแม่น้ำโขง</span><span class="mono">182k</span></a>
+      <a href="#" title="เงาใต้กรุงศรี"><i class="tick" style="background:oklch(0.60 0.02 250)"></i><span class="t">เงาใต้กรุงศรี</span><span class="mono">96k</span></a>
+      <a href="#" title="บันทึกนักล่าวิญญาณ"><i class="tick" style="background:oklch(0.72 0.12 160)"></i><span class="t">บันทึกนักล่าวิญญาณ</span><span class="mono">121k</span></a>
+    </div></div>
+    <button class="me"><span class="avatar">น</span><span>ณัฐชัย</span><svg class="i" style="color:var(--muted)"><use href="#i-updown"/></svg></button>
+  </aside>
+
+  <main class="main pane on" id="v-shelf">
+    <div class="page">
+      <div class="head">
+        <div>
+          <h1>ชั้นหนังสือ</h1>
+          <p class="sub num">7 เล่ม<span class="sep">·</span>535,210 คำ<span class="sep">·</span>แก้ล่าสุด 2 ชั่วโมงที่แล้ว</p>
+        </div>
+        <button class="btn btn-line"><svg class="i"><use href="#i-plus"/></svg>เริ่มเล่มใหม่</button>
+      </div>
+
+      <section class="resume" aria-label="เขียนต่อจากครั้งก่อน">
+        <div class="minispine" style="background:oklch(0.30 0.07 255)"></div>
+        <div>
+          <div class="k">เขียนต่อจากครั้งก่อน</div>
+          <h2>ดาบแห่งแม่น้ำโขง</h2>
+          <p>ทหารรับจ้างจากเวียงคำต้องพาเจ้าหญิงที่ถูกเนรเทศล่องแม่น้ำโขงลงใต้ ก่อนกองทัพหงสาจะปิดด่านเจดีย์สามองค์ และก่อนที่คำสาปของดาบจะกินคนถือไปทั้งตัว</p>
+          <div class="facts num"><span><b>24</b> บท</span><span><b>182,340</b> คำ</span><span>กำลังเขียน</span><span>แก้เมื่อ 18 ธ.ค. 2569</span></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost" data-go="v-world">สร้างโลก</button>
+          <button class="btn btn-gold"><svg class="i"><use href="#i-pen"/></svg>เขียนต่อ</button>
+        </div>
+      </section>
+
+      <div class="shelfhead">
+        <h3>ทุกเล่ม</h3>
+        <div class="legend">
+          <span><i style="background:var(--gold)"></i>กำลังเขียน</span>
+          <span><i style="background:oklch(0.60 0.02 250)"></i>ฉบับร่าง</span>
+          <span><i style="background:oklch(0.72 0.12 160)"></i>เขียนจบ</span>
+          <span><i style="background:oklch(0.70 0.11 230)"></i>เผยแพร่แล้ว</span>
+        </div>
+      </div>
+
+      <div class="cabinet">
+        <div class="row">
+          <a href="#" class="book last" style="--w:88px;--h:212px;--b:oklch(0.30 0.07 255)"><i class="band" style="background:var(--gold)"></i><i class="rule" style="top:14px"></i><span class="title">ดาบแห่งแม่น้ำโขง</span><span class="foot">24 บท</span></a>
+          <a href="#" class="book" style="--w:68px;--h:196px;--b:oklch(0.31 0.10 25)"><i class="band" style="background:oklch(0.60 0.02 250)"></i><i class="rule" style="top:14px"></i><span class="title">เงาใต้กรุงศรี</span><span class="foot">15 บท</span></a>
+          <a href="#" class="book" style="--w:92px;--h:220px;--b:oklch(0.30 0.06 160)"><i class="band" style="background:oklch(0.72 0.12 160)"></i><i class="rule" style="top:14px"></i><span class="title">บันทึกนักล่าวิญญาณ</span><span class="foot">42 บท</span></a>
+          <a href="#" class="book" style="--w:62px;--h:188px;--b:oklch(0.33 0.08 70)"><i class="band" style="background:oklch(0.70 0.11 230)"></i><i class="rule" style="top:14px"></i><span class="title">ราชันย์ไร้บัลลังก์</span><span class="foot">31 บท</span></a>
+          <a href="#" class="book" style="--w:54px;--h:204px;--b:oklch(0.24 0.03 250)"><i class="band" style="background:var(--gold)"></i><i class="rule" style="top:14px"></i><span class="title">นครหมอก</span><span class="foot">9 บท</span></a>
+          <a href="#" class="book" style="--w:50px;--h:180px;--b:oklch(0.32 0.09 42)"><i class="band" style="background:oklch(0.60 0.02 250)"></i><i class="rule" style="top:14px"></i><span class="title">จดหมายถึงปีที่หายไป</span><span class="foot">6 บท</span></a>
+          <a href="#" class="book" style="--w:48px;--h:200px;--b:oklch(0.30 0.07 255)"><i class="band" style="background:oklch(0.60 0.02 250)"></i><i class="rule" style="top:14px"></i><span class="title">ทะเลทรายเกลือ</span><span class="foot">2 บท</span></a>
+          <span class="bookend" aria-hidden="true"></span>
+          <button class="newslot" aria-label="เริ่มเล่มใหม่"><svg class="i"><use href="#i-plus"/></svg></button>
+        </div>
+        <div class="pad"></div>
+      </div>
+      <p class="hint">สันหนาตามจำนวนคำ · แถบบนสันคือสถานะ · จุดทองใต้สันคือเล่มที่เปิดล่าสุด</p>
+    </div>
+  </main>
+
+  <!-- ===================== 2) สถิติ (แบบแผนของทุก section ในหน้าหลัก) ===================== -->
+  <main class="main pane" id="v-stats">
+    <div class="page">
+      <div class="head">
+        <div>
+          <h1>สถิติการเขียน</h1>
+          <p class="sub">ธันวาคม 2569</p>
+        </div>
+        <div class="actions"><button class="btn btn-line">เดือนนี้<svg class="i"><use href="#i-updown"/></svg></button></div>
+      </div>
+
+      <div class="stats num">
+        <div class="stat"><div class="l">คำทั้งหมด</div><div class="v">535,210</div><div class="d"><span class="up">+12,480</span> จากเดือนก่อน</div></div>
+        <div class="stat"><div class="l">นิยาย</div><div class="v">7</div><div class="d">กำลังเขียน 2 เล่ม</div></div>
+        <div class="stat"><div class="l">บททั้งหมด</div><div class="v">129</div><div class="d">+6 จากเดือนก่อน</div></div>
+        <div class="stat"><div class="l">วันที่ลงมือ</div><div class="v">14<span style="font-size:16px;color:var(--muted)"> / 18 วัน</span></div><div class="d">ต่อเนื่อง 5 วันล่าสุด</div></div>
+      </div>
+
+      <div class="split">
+        <section class="card">
+          <h3>คำต่อวัน</h3>
+          <div class="meta">1–18 ธ.ค. · วันนี้สีทอง</div>
+          <svg class="chart" viewBox="0 0 720 220" width="100%" role="img" aria-label="กราฟแท่งคำต่อวัน วันนี้ 2,140 คำ สูงสุด 3,480 คำ วันที่ 12">
+            <g stroke="oklch(0.93 0.01 85 / .07)"><line x1="40" x2="720" y1="20" y2="20"/><line x1="40" x2="720" y1="80" y2="80"/><line x1="40" x2="720" y1="140" y2="140"/><line x1="40" x2="720" y1="200" y2="200"/></g>
+            <g font-family="JetBrains Mono" font-size="11" fill="oklch(0.64 0.02 250)" text-anchor="end"><text x="32" y="24">3k</text><text x="32" y="84">2k</text><text x="32" y="144">1k</text><text x="32" y="204">0</text></g>
+            <g fill="oklch(0.50 0.02 250)" id="bars"></g>
+            <g font-family="JetBrains Mono" font-size="11" fill="oklch(0.64 0.02 250)" text-anchor="middle" id="xl"></g>
+          </svg>
+        </section>
+        <section class="card">
+          <h3>คำตามเล่ม</h3>
+          <div class="meta">เดือนนี้</div>
+          <div class="rank num">
+            <div class="r"><span>ดาบแห่งแม่น้ำโขง</span><span class="mono">7,920</span><div class="bar"><i style="width:100%"></i></div></div>
+            <div class="r"><span>นครหมอก</span><span class="mono">2,810</span><div class="bar"><i style="width:35%"></i></div></div>
+            <div class="r"><span>เงาใต้กรุงศรี</span><span class="mono">1,240</span><div class="bar"><i style="width:16%"></i></div></div>
+            <div class="r"><span>จดหมายถึงปีที่หายไป</span><span class="mono">510</span><div class="bar"><i style="width:6%"></i></div></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================== ควบคุม AI ===================== -->
+  <main class="main pane" id="v-ai">
+    <div class="page">
+      <div class="head">
+        <div>
+          <h1>ควบคุม AI</h1>
+          <p class="sub">การใช้ AI ของบัญชีวันนี้<span class="sep">·</span>โควตารีเซ็ตตอนเที่ยงคืน</p>
+        </div>
+      </div>
+
+      <div class="stats num" style="grid-template-columns:repeat(3,1fr)">
+        <div class="stat"><div class="l">เรียกใช้วันนี้</div><div class="v">48</div><div class="d"><span class="err">2 ครั้งผิดพลาด</span></div></div>
+        <div class="stat"><div class="l">โทเคนวันนี้</div><div class="v">186,420</div><div class="d">เข้า 151,200 · ออก 35,220</div></div>
+        <div class="stat"><div class="l">ฟีเจอร์ที่ปิดอยู่</div><div class="v">3<span style="font-size:16px;color:var(--muted)"> / 22</span></div><div class="d">ปิดโดยผู้ดูแล</div></div>
+      </div>
+
+      <section class="block">
+        <div class="bhead"><h3>ฟีเจอร์</h3><div class="seg" role="tablist" data-seg="feat"><span class="ind" aria-hidden="true"></span><button role="tab" aria-selected="true" data-tab="app">เรียกจากแอป · 16</button><button role="tab" aria-selected="false" data-tab="py">ผ่านบริการ Python · 6</button></div></div>
+        <table class="tbl">
+          <thead><tr><th>ฟีเจอร์</th><th>โมเดล</th><th style="width:220px">โควตาวันนี้</th><th style="width:96px">สถานะ</th></tr></thead>
+          <tbody class="num" data-panel="py" hidden>
+            <tr><td>แนะนำชื่อเล่นไทย (Alias)</td><td class="mono">typhoon-v2-8b</td><td><div class="q"><span class="mono">3 / 40</span><i><b style="width:8%"></b></i></div></td><td><span class="st on">เปิด</span></td></tr>
+            <tr><td>เติมข้อมูลพื้นฐานตัวละคร</td><td class="mono">typhoon-v2-70b</td><td><div class="q"><span class="mono">7 / 20</span><i><b style="width:35%"></b></i></div></td><td><span class="st on">เปิด</span></td></tr>
+            <tr class="off"><td>AI ช่วยคิดจังหวะทั้งบท</td><td class="mono">typhoon-v2-70b</td><td><div class="q"><span class="mono">— / 10</span><i><b style="width:0"></b></i></div></td><td><span class="st">ปิด</span></td></tr>
+          </tbody>
+          <tbody class="num" data-panel="app">
+            <tr><td>บรรณารักษ์ (ถาม-ตอบ)</td><td class="mono">gemini-2.5-flash</td><td><div class="q"><span class="mono">18 / 50</span><i><b style="width:36%"></b></i></div></td><td><span class="st on">เปิด</span></td></tr>
+            <tr><td>สรุปฉาก (พล็อต)</td><td class="mono">gemini-2.5-flash-lite</td><td><div class="q"><span class="mono">11 / 100</span><i><b style="width:11%"></b></i></div></td><td><span class="st on">เปิด</span></td></tr>
+            <tr><td>ผู้ช่วยดูจังหวะในฉาก</td><td class="mono">claude-haiku-5-5</td><td><div class="q"><span class="mono">9 / 10</span><i><b class="hot" style="width:90%"></b></i></div></td><td><span class="st on">เปิด</span></td></tr>
+            <tr><td>สกัดสถานะตัวละคร</td><td class="mono">gemini-2.5-flash</td><td><div class="q"><span class="mono">4 / 30</span><i><b style="width:13%"></b></i></div></td><td><span class="st on">เปิด</span></td></tr>
+            <tr class="off"><td>ตรวจการเฉลยปม</td><td class="mono">gemini-2.5-pro</td><td><div class="q"><span class="mono">— / 10</span><i><b style="width:0"></b></i></div></td><td><span class="st">ปิด</span></td></tr>
+            <tr class="off"><td>Echo Score (ทายพล็อต)</td><td class="mono">gemini-2.5-pro</td><td><div class="q"><span class="mono">— / 5</span><i><b style="width:0"></b></i></div></td><td><span class="st">ปิด</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="block">
+        <div class="bhead"><h3>เรียกใช้ล่าสุด</h3><span class="meta">20 ครั้งล่าสุด</span></div>
+        <table class="tbl">
+          <thead><tr><th>ฟีเจอร์</th><th>โมเดล</th><th style="width:96px">ผล</th><th class="r" style="width:96px">โทเคน</th><th class="r" style="width:96px">ใช้เวลา</th><th class="r" style="width:120px">เวลา</th></tr></thead>
+          <tbody class="num">
+            <tr><td>บรรณารักษ์ (ถาม-ตอบ)</td><td class="mono">gemini-2.5-flash</td><td><span class="st on">สำเร็จ</span></td><td class="r mono">4,812</td><td class="r mono">2.1 วิ</td><td class="r mono">14:32</td></tr>
+            <tr class="bad"><td>ผู้ช่วยดูจังหวะในฉาก</td><td class="mono">claude-haiku-5-5</td><td><span class="st err">ผิดพลาด</span></td><td class="r mono">—</td><td class="r mono">30.0 วิ</td><td class="r mono">14:18</td></tr>
+            <tr><td>สรุปฉาก (พล็อต)</td><td class="mono">gemini-2.5-flash-lite</td><td><span class="st on">สำเร็จ</span></td><td class="r mono">1,206</td><td class="r mono">0.9 วิ</td><td class="r mono">13:57</td></tr>
+            <tr><td>สกัดสถานะตัวละคร</td><td class="mono">gemini-2.5-flash</td><td><span class="st on">สำเร็จ</span></td><td class="r mono">6,340</td><td class="r mono">3.4 วิ</td><td class="r mono">13:40</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <button class="disclose" aria-expanded="false" aria-controls="modelmap"><svg class="i chev"><use href="#i-chev"/></svg>แผนผังโมเดลของทุกฟีเจอร์<span class="meta">ไว้อ้างอิง</span></button>
+      <div class="coll" id="modelmap"><div>
+        <table class="tbl map-detail">
+          <thead><tr><th>ฟีเจอร์</th><th>ลำดับโมเดลที่ลอง (ตัวแรกล่ม ไปตัวถัดไป)</th></tr></thead>
+          <tbody>
+            <tr><td>บรรณารักษ์ (ถาม-ตอบ)</td><td class="mono">gemini-2.5-flash → gemini-2.5-flash-lite</td></tr>
+            <tr><td>ผู้ช่วยดูจังหวะในฉาก</td><td class="mono">claude-haiku-5-5 → gemini-2.5-flash</td></tr>
+            <tr><td>ตรวจการเฉลยปม</td><td class="mono">gemini-2.5-pro</td></tr>
+          </tbody>
+        </table>
+      </div></div>
+      <p class="foot-note">โควตานับเฉพาะครั้งที่เรียกจริง · โหมดผู้เยี่ยมชมถูกกันที่ gateway เสมอ · แก้ค่าด้วย <kbd>npm run ai list</kbd></p>
+    </div>
+  </main>
+
+  <!-- ===================== มีอะไรใหม่ ===================== -->
+  <main class="main pane" id="v-log">
+    <div class="page narrow">
+      <div class="head">
+        <div>
+          <h1>มีอะไรใหม่</h1>
+          <p class="sub">รุ่นปัจจุบัน <span class="mono" style="color:var(--text)">v2.32.0.0</span><span class="sep">·</span>ใหม่สุดอยู่บน</p>
+        </div>
+      </div>
+      <div class="kinds"><span><i style="background:var(--gold)"></i>เพิ่มใหม่</span><span><i style="background:oklch(0.70 0.10 235)"></i>ปรับปรุง</span><span><i style="background:oklch(0.72 0.12 160)"></i>แก้บั๊ก</span><span><i style="background:var(--muted)"></i>เอาออก</span></div>
+
+      <article class="rel">
+        <div class="rel-side"><span class="mono v">v2.32.0.0</span><span class="mono d">18 ธ.ค. 2569</span><span class="unread">ยังไม่ได้อ่าน</span></div>
+        <div class="rel-body">
+          <button class="rel-t" aria-expanded="true" aria-controls="r1"><span class="h2">เชื่อม AI ภายนอกมาปรึกษาพล็อต แบบเลือกเปิดเอง อ่านอย่างเดียว</span><span class="sum">4 รายการ</span><svg class="i chev"><use href="#i-chev"/></svg></button>
+          <div class="coll open" id="r1"><div><ul>
+            <li><i style="background:var(--gold)"></i><div>หน้าแผนที่โลกจริงเป็นศูนย์กลางของสถานที่ แก้ชื่อ ประเภท เมืองหลวง สังกัด และเส้นทางได้ตรงแผงขวา</div></li>
+            <li><i style="background:var(--gold)"></i><div>ตั้งได้ว่าสถานที่เกิดตั้งแต่ยุคไหน เลือกยุคบนแผนที่แล้วสถานที่ที่ยังไม่เกิดจะซ่อน</div></li>
+            <li><i style="background:var(--gold)"></i><div>หน้าจัดการ AI ภายนอก สร้าง key และกำหนดว่า AI ดูเรื่องได้ถึงตอนไหน กันสปอยล์<span class="why">เปิดเองทีละเรื่อง ปิดอยู่เป็นค่าเริ่มต้น</span></div></li>
+            <li><i style="background:oklch(0.70 0.10 235)"></i><div>แท็บสถานที่ในหน้าสร้างโลกเปลี่ยนเป็นทางเข้าหน้าแผนที่ มุมมองกราฟเดิมยังเปิดได้</div></li>
+          </ul></div></div>
+        </div>
+      </article>
+      <article class="rel">
+        <div class="rel-side"><span class="mono v">v2.31.0.0</span><span class="mono d">10 ธ.ค. 2569</span></div>
+        <div class="rel-body">
+          <button class="rel-t" aria-expanded="false" aria-controls="r2"><span class="h2">กระดานพล็อตบันทึกงานแน่นขึ้น ไม่ทับกันข้ามแท็บ ย้อนกลับได้</span><span class="sum">2 รายการ</span><svg class="i chev"><use href="#i-chev"/></svg></button>
+          <div class="coll" id="r2"><div><ul>
+            <li><i style="background:var(--gold)"></i><div>ย้อนกลับและทำซ้ำบนกระดานพล็อตได้ด้วย Ctrl Z และ Ctrl Shift Z</div></li>
+            <li><i style="background:oklch(0.72 0.12 160)"></i><div>แก้การ์ดฉากในสองแท็บพร้อมกันแล้วงานไม่ทับกันอีก</div></li>
+          </ul></div></div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <!-- ===================== ถังขยะ ===================== -->
+  <main class="main pane" id="v-trash">
+    <div class="page narrow">
+      <div class="head">
+        <div>
+          <h1>ถังขยะ</h1>
+          <p class="sub">ของที่ลบอยู่ที่นี่ 7 วัน กู้คืนได้ตลอดช่วงนั้น หลังจากนั้นระบบล้างถาวร</p>
+        </div>
+      </div>
+      <ul class="trash num">
+        <li class="soon"><svg class="i"><use href="#i-shelf"/></svg><div class="tt"><b>ร่างแรก: นครหมอก (ฉบับทิ้ง)</b><span>นิยาย · 18 บท · ลบ 12 ธ.ค.</span></div><span class="left"><span class="mono">เหลือ 1 วัน</span><i><b style="width:14%"></b></i></span><button class="btn btn-line" data-act="restore">กู้คืน</button><button class="btn btn-ghost danger" data-act="purge">ลบถาวร</button></li>
+        <li><svg class="i"><use href="#i-scroll"/></svg><div class="tt"><b>บทที่ 7 · ไฟไหม้ตลาดเกลือ</b><span>บท · จาก ดาบแห่งแม่น้ำโขง · ลบ 15 ธ.ค.</span></div><span class="left"><span class="mono">เหลือ 4 วัน</span><i><b style="width:57%"></b></i></span><button class="btn btn-line" data-act="restore">กู้คืน</button><button class="btn btn-ghost danger" data-act="purge">ลบถาวร</button></li>
+        <li><svg class="i"><use href="#i-pen"/></svg><div class="tt"><b>โน้ต: ลำดับยศขุนนางล้านช้าง</b><span>โน้ต · จาก ดาบแห่งแม่น้ำโขง · ลบ 17 ธ.ค.</span></div><span class="left"><span class="mono">เหลือ 6 วัน</span><i><b style="width:86%"></b></i></span><button class="btn btn-line" data-act="restore">กู้คืน</button><button class="btn btn-ghost danger" data-act="purge">ลบถาวร</button></li>
+      </ul>
+      <p class="foot-note">เรียงจากที่ใกล้ถูกล้างที่สุด · ลบนิยายถาวร บทและโน้ตทั้งหมดในเรื่องหายไปด้วย</p>
+    </div>
+  </main>
+
+  <!-- ===================== ตั้งค่า ===================== -->
+  <main class="main pane" id="v-settings">
+    <div class="page">
+      <div class="head">
+        <div>
+          <h1>ตั้งค่า</h1>
+          <p class="sub">บัญชีและการเชื่อมต่อกับบริการภายนอก</p>
+        </div>
+      </div>
+      <div class="setgrid">
+        <nav class="toc" aria-label="หัวข้อในหน้า">
+          <a href="#s-drive" data-sec="c-drive" aria-current="true">Google Drive</a>
+          <a href="#s-tone" data-sec="c-tone">ป้ายบรรยากาศฉาก</a>
+          <a href="#s-mcp" data-sec="c-mcp">AI ภายนอก (MCP)</a>
+        </nav>
+        <div>
+          <section class="sset" id="s-drive">
+            <button class="shd" aria-expanded="true" aria-controls="c-drive"><span class="shd-t"><span class="h3">Google Drive</span><span class="p">สำรองบทเป็นไฟล์ และซิงก์ข้อมูลโลกกับ Google Sheets</span></span><span class="sum">เชื่อมต่อแล้ว</span><svg class="i chev"><use href="#i-chev"/></svg></button>
+            <div class="coll open" id="c-drive"><div>
+              <div class="srow"><span class="ok"></span><span style="flex:1">เชื่อมต่อแล้ว<span class="meta" style="margin-left:8px">ซิงก์ล่าสุด 18 ธ.ค. 14:02</span></span><button class="btn btn-ghost">ตัดการเชื่อมต่อ</button></div>
+            </div></div>
+          </section>
+
+          <section class="sset" id="s-tone">
+            <button class="shd" aria-expanded="true" aria-controls="c-tone"><span class="shd-t"><span class="h3">ป้ายบรรยากาศฉาก</span><span class="p">ป้ายที่ติดบนการ์ดฉากในกระดานพล็อต บอกอารมณ์ของแต่ละฉาก</span></span><span class="sum">5 ป้าย</span><svg class="i chev"><use href="#i-chev"/></svg></button>
+            <div class="coll open" id="c-tone"><div>
+              <div class="chips" id="tones">
+                <span class="chip"><i style="background:oklch(0.62 0.17 25)"></i>ตึงเครียด</span>
+                <span class="chip"><i style="background:oklch(0.70 0.10 235)"></i>เศร้า</span>
+                <span class="chip"><i style="background:oklch(0.78 0.14 85)"></i>อบอุ่น</span>
+                <span class="chip"><i style="background:oklch(0.72 0.12 160)"></i>สงบ</span>
+                <span class="chip"><i style="background:oklch(0.65 0.13 300)"></i>ลึกลับ</span>
+                <button class="chip add" data-act="addtone"><svg class="i" style="width:14px;height:14px"><use href="#i-plus"/></svg>เพิ่มป้าย</button>
+              </div>
+            </div></div>
+          </section>
+
+          <section class="sset" id="s-mcp">
+            <button class="shd" aria-expanded="false" aria-controls="c-mcp"><span class="shd-t"><span class="h3">AI ภายนอก (MCP)</span><span class="p">ให้ AI ที่คุณใช้อยู่อ่านข้อมูลพล็อตได้แบบอ่านอย่างเดียว เปิดเองทีละเรื่อง</span></span><span class="sum">1 เรื่องเปิด · 1 key</span><svg class="i chev"><use href="#i-chev"/></svg></button>
+            <div class="coll" id="c-mcp"><div>
+              <h4 class="sub-h">นิยายที่เปิดให้อ่าน</h4>
+              <ul class="rows">
+                <li><span style="flex:1">ดาบแห่งแม่น้ำโขง</span><span class="meta">เปิด · ดูถึงบทที่ 14</span><a href="#">ตั้งค่าเรื่อง</a></li>
+                <li><span style="flex:1">เงาใต้กรุงศรี</span><span class="meta">ปิด</span><a href="#">ตั้งค่าเรื่อง</a></li>
+              </ul>
+              <div class="sub-hrow"><h4 class="sub-h">Key ของคุณ</h4><button class="btn btn-line" style="height:32px"><svg class="i"><use href="#i-plus"/></svg>สร้าง key</button></div>
+              <ul class="rows">
+                <li><span class="mono" style="color:var(--text)">myth_k3f…a91</span><span style="flex:1">Claude บนโน้ตบุ๊ก</span><span class="meta num">ใช้ล่าสุด 2 ชม. ก่อน · หมดอายุ 16 ม.ค.</span><button class="btn btn-ghost danger" data-act="purge" data-msg="ถอน key แล้ว ใช้ไม่ได้ทันที">ถอน</button></li>
+              </ul>
+              <p class="foot-note" style="margin-top:12px">บันทึกแค่ว่า AI เรียกอะไรเมื่อไหร่ ไม่เก็บเนื้อหาที่ส่งออกไป</p>
+            </div></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===================== 3) สร้างโลก ===================== -->
+<style>
+  /* แผงซ้าย/ขวาพับได้ — เนื้อในกว้างคงที่ ไม่ไหลตามตอนพับ */
+  .index { transition: width .24s var(--ease), padding .24s var(--ease), opacity .18s var(--ease), border-color .24s; }
+  .index > * { min-width: 264px; }
+  .wbody.noindex .index { width: 0; padding-left: 0; padding-right: 0; opacity: 0; border-right-color: transparent; overflow: hidden; }
+  .detail { overflow: hidden; transition: width .24s var(--ease), opacity .18s var(--ease), border-color .24s; }
+  .detail > * { min-width: 336px; }
+  .wbody.nodetail .detail { width: 0; opacity: 0; border-left-color: transparent; }
+  .ihead { display: flex; align-items: center; height: 32px; padding: 0 0 0 8px; margin-bottom: 8px; font: 500 15px/1 var(--display); }
+  .ihead span { flex: 1; }
+  .ihead .ibtn, .ghead .ibtn { width: 28px; height: 28px; }
+
+  .tree .chev, .groups .chev { width: 14px; height: 14px; color: var(--muted); }
+  .tree button.faded, .pinhit.faded { opacity: .35; }
+  .tree button, .pinhit { transition: opacity .25s var(--ease), background-color .12s var(--ease), color .12s var(--ease); }
+  .groups li.grp { display: block; }
+  .grow { display: flex; align-items: center; }
+  .grow:hover .x, .groups .x:focus-visible { opacity: 1; }
+  .groups .x { transition: opacity .15s var(--ease); }
+  .sub { list-style: none; padding: 2px 0 6px; }
+  .sub button { width: 100%; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 52px; border-radius: 6px; color: var(--text-2); font-size: 13px; text-align: left; }
+  .sub button:hover { background: oklch(0.93 0.01 85 / .05); color: var(--text); }
+  .sub .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub .c { font: 400 11px/1 var(--mono); color: var(--muted); }
+  .sub .more { color: var(--muted); }
+
+  .pinhit { cursor: pointer; }
+  .pinhit:hover text:not(.cnt) { fill: oklch(1 0 0); }
+  .map .cnt { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: oklch(0.64 0.02 250); transition: opacity .2s var(--ease); }
+  .mapwrap.nocount .cnt { opacity: 0; }
+  #sel { transition: transform .4s var(--ease); }
+  #sel .ping { transform-box: fill-box; transform-origin: center; opacity: 0; }
+  #sel .ping.go { animation: ping .7s var(--ease); }
+  @keyframes ping { from { opacity: .6; transform: scale(1); } to { opacity: 0; transform: scale(2.2); } }
+
+  .toolbar .showidx { display: none; }
+  .wbody.noindex .toolbar .showidx { display: grid; }
+  .toolbar button { transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .hintpill { top: 16px; left: 50%; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; font-size: 14px; opacity: 0; transform: translate(-50%, -8px); pointer-events: none; transition: opacity .18s var(--ease), transform .24s var(--ease); }
+  .hintpill.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .switch { border: 0; transition: background-color .18s var(--ease); }
+  .switch::after { transition: transform .2s var(--ease), background-color .18s; }
+  .switch[aria-checked="false"] { background: oklch(0.93 0.01 85 / .16); }
+  .switch[aria-checked="false"]::after { transform: translateX(-12px); background: var(--text-2); }
+  .lg-h { display: flex; align-items: center; gap: 12px; width: 100%; justify-content: space-between; }
+  .lg-h .chev { width: 14px; height: 14px; color: var(--muted); transform: rotate(90deg); }
+  .lg-h[aria-expanded="true"] .chev { transform: rotate(-90deg); }
+  .lg-b { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
+  .mlegend { gap: 0; }
+  .eras .ind { position: absolute; left: 0; bottom: 9px; height: 2px; border-radius: 1px; background: var(--gold); transition: transform .32s var(--ease), width .32s var(--ease); }
+  .eras button[aria-pressed="true"]::after { display: none; }
+  .eras button { transition: color .15s var(--ease), background-color .15s var(--ease); }
+  .detail.swap .dhead > div, .detail.swap .dscroll { animation: fade .26s var(--ease) both; }
+
+  /* Ctrl K */
+  .pal-back { position: fixed; inset: 0; z-index: 70; background: rgb(0 0 0 / .5); opacity: 0; pointer-events: none; transition: opacity .18s var(--ease); }
+  .pal-back.open { opacity: 1; pointer-events: auto; }
+  .pal { position: fixed; z-index: 71; top: 14vh; left: 50%; width: min(560px, 92vw); background: oklch(0.18 0.015 250); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 16px 48px rgb(0 0 0 / .45); opacity: 0; transform: translate(-50%, -8px) scale(.98); pointer-events: none; transition: opacity .16s var(--ease), transform .22s var(--ease); }
+  .pal.open { opacity: 1; transform: translate(-50%, 0) scale(1); pointer-events: auto; }
+  .pal-in { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
+  .pal-in input { flex: 1; background: none; border: 0; outline: 0; color: var(--text); font: 400 15px var(--ui); }
+  .pal ul { list-style: none; max-height: 340px; overflow-y: auto; padding: 6px; }
+  .pal li { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; cursor: pointer; transition: background-color .1s var(--ease); }
+  .pal li[aria-selected="true"] { background: oklch(0.93 0.01 85 / .07); }
+  .pal li .t { flex: 1; }
+  .pal li .k { font-size: 12px; color: var(--muted); }
+  .pal li.create .t { color: var(--gold-ink); }
+  .pal .empty { color: var(--muted); font-size: 13px; padding: 12px 10px; }
+
+  /* หัวข้อพับได้ในหน้าตั้งค่า / changelog (span แทน h ในปุ่ม) */
+  .shd-t { flex: 1; }
+  .shd .h3 { display: block; font: 500 16px/1.3 var(--display); }
+  .shd .p { display: block; margin-top: 4px; color: var(--text-2); max-width: 60ch; }
+  .rel-t .h2 { flex: 1; font: 500 18px/1.4 var(--display); text-wrap: balance; }
+</style>
+
+<div class="view world" id="v-world">
+  <nav class="rail" aria-label="เมนูนิยาย">
+    <a href="#" data-go="v-shelf" title="กลับชั้นหนังสือ"><svg class="i"><use href="#i-back"/></svg></a>
+    <span class="gap"></span>
+    <a href="#" title="เขียน"><svg class="i"><use href="#i-pen"/></svg></a>
+    <a href="#" title="กระดานพล็อต"><svg class="i"><use href="#i-board"/></svg></a>
+    <a href="#" title="ตัวละคร"><svg class="i"><use href="#i-users"/></svg></a>
+    <a href="#" aria-current="page" title="สร้างโลก"><svg class="i"><use href="#i-globe"/></svg></a>
+    <a href="#" title="ตั้งค่านิยาย" style="margin-top:auto"><svg class="i"><use href="#i-sliders"/></svg></a>
+  </nav>
+
+  <div class="wcol">
+    <header class="wtop">
+      <div class="crumb"><span>ดาบแห่งแม่น้ำโขง</span><svg class="i" style="width:14px;height:14px"><use href="#i-chev"/></svg><b>สร้างโลก</b></div>
+      <button class="search" data-act="pal"><svg class="i"><use href="#i-search"/></svg><span>ค้นหาหรือสร้าง</span><kbd>Ctrl K</kbd></button>
+      <div class="tools">
+        <button class="btn-ghost"><svg class="i"><use href="#i-shield"/></svg>ตรวจตำนาน</button>
+        <button class="btn-ghost"><span class="ok" aria-hidden="true"></span>Google Sheets<svg class="i" style="width:14px;height:14px"><use href="#i-updown"/></svg></button>
+        <button class="ibtn" data-act="detail-toggle" title="แผงรายละเอียด ( ] )" aria-label="เปิดหรือปิดแผงรายละเอียด"><svg class="i"><use href="#i-panel-r"/></svg></button>
+        <button class="ibtn" aria-label="เพิ่มเติม: แผนที่โลกแต่ง, มุมมองสถานที่เดิม"><svg class="i"><use href="#i-more"/></svg></button>
+      </div>
+    </header>
+
+    <div class="wbody" id="wbody">
+      <aside class="index" aria-label="ดัชนีโลก"><div>
+        <div class="ihead"><span>ดัชนีโลก</span><button class="ibtn" data-act="index-toggle" title="ซ่อนดัชนี ( [ )" aria-label="ซ่อนดัชนี"><svg class="i"><use href="#i-panel"/></svg></button></div>
+        <div class="ghead"><span>สถานที่ · 12</span><button class="ibtn" data-act="pal" aria-label="เพิ่มสถานที่"><svg class="i"><use href="#i-plus"/></svg></button></div>
+        <ul class="tree">
+          <li><button aria-expanded="true" aria-controls="t-lc"><svg class="i chev"><use href="#i-chev"/></svg><span class="t">อาณาจักรล้านช้าง</span><span class="c">4</span></button>
+            <div class="coll open" id="t-lc"><div><ul class="tree lvl2">
+              <li><button data-place="เวียงคำ" aria-current="true"><span class="cap"></span><span class="t">เวียงคำ</span><span class="c">ฉาก 4</span></button></li>
+              <li><button data-place="เชียงทอง"><span class="pin"></span><span class="t">เชียงทอง</span><span class="c">ฉาก 2</span></button></li>
+              <li><button data-place="หนองหาน"><span class="pin"></span><span class="t">หนองหาน</span><span class="c">ฉาก 3</span></button></li>
+              <li><button data-place="ท่าเรือแก่งหลี่ผี"><span class="pin"></span><span class="t">ท่าเรือแก่งหลี่ผี</span><span class="c">ฉาก 1</span></button></li>
+            </ul></div></div>
+          </li>
+          <li><button aria-expanded="true" aria-controls="t-ay"><svg class="i chev"><use href="#i-chev"/></svg><span class="t">อาณาจักรอยุธยา</span><span class="c">3</span></button>
+            <div class="coll open" id="t-ay"><div><ul class="tree lvl2">
+              <li><button data-place="กรุงศรี"><span class="cap"></span><span class="t">กรุงศรี</span><span class="c">ฉาก 6</span></button></li>
+              <li><button data-place="ละโว้"><span class="pin"></span><span class="t">ละโว้</span></button></li>
+              <li><button data-place="ด่านเจดีย์สามองค์"><span class="pin"></span><span class="t">ด่านเจดีย์สามองค์</span><span class="c">ฉาก 2</span></button></li>
+            </ul></div></div>
+          </li>
+          <li><button aria-expanded="false" aria-controls="t-hs"><svg class="i chev"><use href="#i-chev"/></svg><span class="t">หงสาวดี</span><span class="c">1</span></button>
+            <div class="coll" id="t-hs"><div><ul class="tree lvl2">
+              <li><button data-place="หงสา"><span class="cap"></span><span class="t">หงสา</span><span class="c">ฉาก 2</span></button></li>
+            </ul></div></div>
+          </li>
+        </ul>
+
+        <div class="sep"></div>
+        <div class="ghead"><span>ของในโลก</span></div>
+        <ul class="groups">
+          <li class="grp"><div class="grow"><button class="g" aria-expanded="false" aria-controls="g-item"><svg class="i chev"><use href="#i-chev"/></svg><svg class="i"><use href="#i-box"/></svg><span style="flex:1">ของ</span><span class="c">14</span></button><button class="ibtn x" aria-label="เปิดของแบบเต็ม"><svg class="i"><use href="#i-max"/></svg></button></div>
+            <div class="coll" id="g-item"><div><ul class="sub">
+              <li><button><span class="t">ดาบกินเงา</span><span class="c">เวียงคำ</span></button></li>
+              <li><button><span class="t">แผนที่หนังวัว</span><span class="c">กรุงศรี</span></button></li>
+              <li><button><span class="t">ตราช้างเผือก</span><span class="c">หงสา</span></button></li>
+              <li><button class="more"><span class="t">ดูทั้ง 14 รายการ</span></button></li>
+            </ul></div></div></li>
+          <li class="grp"><div class="grow"><button class="g" aria-expanded="false" aria-controls="g-lore"><svg class="i chev"><use href="#i-chev"/></svg><svg class="i"><use href="#i-scroll"/></svg><span style="flex:1">ตำนาน</span><span class="c">23</span></button><button class="ibtn x" aria-label="เปิดไทม์ไลน์ตำนาน"><svg class="i"><use href="#i-max"/></svg></button></div>
+            <div class="coll" id="g-lore"><div><ul class="sub">
+              <li><button><span class="t">สนธิสัญญาช้างเผือก</span><span class="c">2106</span></button></li>
+              <li><button><span class="t">อุทกภัยปีมะโรง</span><span class="c">2108</span></button></li>
+              <li><button><span class="t">เรือหลวงล่มที่แก่ง</span><span class="c">2110</span></button></li>
+              <li><button class="more"><span class="t">ดูทั้ง 23 รายการบนไทม์ไลน์</span></button></li>
+            </ul></div></div></li>
+          <li class="grp"><div class="grow"><button class="g" aria-expanded="false" aria-controls="g-ent"><svg class="i chev"><use href="#i-chev"/></svg><svg class="i"><use href="#i-bug"/></svg><span style="flex:1">สิ่งมีชีวิต</span><span class="c">6</span></button><button class="ibtn x" aria-label="เปิดสิ่งมีชีวิตแบบเต็ม"><svg class="i"><use href="#i-max"/></svg></button></div>
+            <div class="coll" id="g-ent"><div><ul class="sub">
+              <li><button><span class="t">นาคท่าน้ำ</span><span class="c">สัตว์</span></button></li>
+              <li><button><span class="t">ช้างเผือก</span><span class="c">สัตว์</span></button></li>
+            </ul></div></div></li>
+          <li class="grp"><div class="grow"><button class="g" aria-expanded="false" aria-controls="g-cul"><svg class="i chev"><use href="#i-chev"/></svg><svg class="i"><use href="#i-lang"/></svg><span style="flex:1">ภาษา วัฒนธรรม ศาสนา</span><span class="c">8</span></button></div>
+            <div class="coll" id="g-cul"><div><ul class="sub">
+              <li><button><span class="t">ภาษาลาวเก่า</span><span class="c">ภาษา</span></button></li>
+              <li><button><span class="t">พุทธเถรวาท</span><span class="c">ศาสนา</span></button></li>
+              <li><button><span class="t">ประเพณีไหลเรือไฟ</span><span class="c">วัฒนธรรม</span></button></li>
+            </ul></div></div></li>
+          <li class="grp"><div class="grow"><button class="g" style="padding-left:30px"><svg class="i"><use href="#i-net"/></svg><span style="flex:1">ระบบ</span><span class="c">3</span></button><button class="ibtn x" aria-label="เปิดระบบแบบเต็ม"><svg class="i"><use href="#i-max"/></svg></button></div></li>
+        </ul>
+      </div></aside>
+
+      <div class="mapwrap" id="mapwrap">
+        <svg class="map" viewBox="0 0 900 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="แผนที่โลกของเรื่อง แบ่งเขตสามอาณาจักร">
+          <defs>
+            <clipPath id="land"><path id="landp" d="M120 80C220 40 380 60 470 50C600 40 720 90 790 160C840 230 820 330 780 400C740 470 700 560 600 600C520 630 430 600 380 560C320 510 250 520 190 470C120 410 80 330 90 250C95 180 80 120 120 80Z"/></clipPath>
+            <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="oklch(0.93 0.01 85 / .035)"/></pattern>
+          </defs>
+          <rect width="900" height="640" fill="url(#grid)"/>
+          <use href="#landp" fill="oklch(0.175 0.012 250)" stroke="oklch(0.93 0.01 85 / .16)"/>
+          <g clip-path="url(#land)">
+            <path d="M430 0H900V330L700 360 560 300 430 260Z" fill="oklch(0.72 0.12 160 / .13)" stroke="oklch(0.72 0.12 160 / .55)"/>
+            <path d="M430 260 560 300 700 360 900 330V640H250L320 470 400 380Z" fill="oklch(0.70 0.13 45 / .12)" stroke="oklch(0.70 0.13 45 / .5)"/>
+            <path d="M0 0H430V260L400 380 320 470 250 640H0Z" fill="oklch(0.70 0.10 235 / .11)" stroke="oklch(0.70 0.10 235 / .45)"/>
+          </g>
+          <path d="M500 60C540 120 580 150 600 200 620 250 650 280 680 330 700 380 690 430 650 480 610 530 600 570 590 610" fill="none" stroke="oklch(0.55 0.05 235)" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M610 212C630 260 650 300 660 330" fill="none" stroke="oklch(0.75 0.18 85)" stroke-width="1.5" stroke-dasharray="4 5" opacity=".8"/>
+          <g font-family="Sarabun" font-size="14" fill="oklch(0.80 0.015 250 / .55)" font-weight="500">
+            <text x="640" y="120">ล้านช้าง</text><text x="520" y="530">อยุธยา</text><text x="160" y="220">หงสาวดี</text>
+          </g>
+          <g id="sel" style="transform: translate(610px, 210px)">
+            <circle r="15" fill="none" stroke="oklch(0.75 0.18 85)" stroke-width="1.5"/>
+            <circle class="ping" r="15" fill="none" stroke="oklch(0.75 0.18 85)" stroke-width="1.5"/>
+          </g>
+          <g font-family="Sarabun" font-size="13" fill="oklch(0.90 0.01 85)">
+            <g class="pinhit" data-place="เวียงคำ" transform="translate(610 210)"><circle r="14" fill="transparent"/><rect x="-5" y="-5" width="10" height="10" transform="rotate(45)" fill="oklch(0.85 0.01 85)"/><text x="20" y="4" font-weight="500">เวียงคำ</text><text class="cnt" x="20" y="19">ฉาก 4 · ตำนาน 2</text></g>
+            <g class="pinhit" data-place="เชียงทอง" transform="translate(520 140)"><circle r="12" fill="transparent"/><circle r="4" fill="oklch(0.80 0.015 250)"/><text x="10" y="4">เชียงทอง</text><text class="cnt" x="10" y="19">ฉาก 2</text></g>
+            <g class="pinhit" data-place="หนองหาน" transform="translate(660 330)"><circle r="12" fill="transparent"/><circle r="4" fill="oklch(0.80 0.015 250)"/><text x="10" y="4">หนองหาน</text><text class="cnt" x="10" y="19">ฉาก 3 · ตำนาน 1</text></g>
+            <g class="pinhit" data-place="ท่าเรือแก่งหลี่ผี" transform="translate(640 410)"><circle r="12" fill="transparent"/><circle r="4" fill="oklch(0.80 0.015 250)"/><text x="10" y="4">แก่งหลี่ผี</text><text class="cnt" x="10" y="19">ฉาก 1</text></g>
+            <g class="pinhit" data-place="กรุงศรี" transform="translate(470 470)"><circle r="12" fill="transparent"/><rect x="-5" y="-5" width="10" height="10" transform="rotate(45)" fill="oklch(0.85 0.01 85)"/><text x="12" y="4">กรุงศรี</text><text class="cnt" x="12" y="19">ฉาก 6 · ตำนาน 4</text></g>
+            <g class="pinhit" data-place="ละโว้" transform="translate(420 400)"><circle r="12" fill="transparent"/><circle r="4" fill="oklch(0.80 0.015 250)"/><text x="10" y="4">ละโว้</text></g>
+            <g class="pinhit" data-place="ด่านเจดีย์สามองค์" transform="translate(330 430)"><circle r="12" fill="transparent"/><circle r="4" fill="oklch(0.80 0.015 250)"/><text x="-10" y="4" text-anchor="end">ด่านเจดีย์สามองค์</text><text class="cnt" x="-10" y="19" text-anchor="end">ฉาก 2</text></g>
+            <g class="pinhit" data-place="หงสา" transform="translate(230 330)"><circle r="12" fill="transparent"/><rect x="-5" y="-5" width="10" height="10" transform="rotate(45)" fill="oklch(0.85 0.01 85)"/><text x="12" y="4">หงสา</text><text class="cnt" x="12" y="19">ฉาก 2 · ตำนาน 3</text></g>
+          </g>
+        </svg>
+
+        <div class="float toolbar" role="toolbar" aria-label="เครื่องมือแผนที่">
+          <button class="showidx" data-act="index-toggle" aria-label="แสดงดัชนี ( [ )" title="แสดงดัชนี ( [ )"><svg class="i"><use href="#i-panel"/></svg></button>
+          <button data-act="tool" aria-pressed="true" aria-label="เลือก" title="เลือก (V)"><svg class="i"><use href="#i-pointer"/></svg></button>
+          <button data-act="tool" data-hint="คลิกบนแผนที่เพื่อปักหมุดสถานที่" aria-label="ปักหมุดสถานที่" title="ปักหมุด (P)"><svg class="i"><use href="#i-pin"/></svg></button>
+          <button data-act="tool" data-hint="คลิกทีละจุดเพื่อวาดเส้นทาง ดับเบิลคลิกเพื่อจบ" aria-label="วาดเส้นทาง" title="เส้นทาง (R)"><svg class="i"><use href="#i-route"/></svg></button>
+          <button data-act="tool" data-hint="ลากเพื่อวาดเขต" aria-label="วาดเขต" title="เขต (A)"><svg class="i"><use href="#i-area"/></svg></button>
+          <button data-act="tool" data-hint="คลิกตรงที่จะวางโน้ต" aria-label="โน้ตบนแผนที่" title="โน้ต (T)"><svg class="i"><use href="#i-text"/></svg></button>
+          <hr>
+          <button aria-label="ย้อนกลับ" title="ย้อนกลับ (Ctrl Z)"><svg class="i"><use href="#i-undo"/></svg></button>
+          <button aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl Shift Z)"><svg class="i"><use href="#i-redo"/></svg></button>
+        </div>
+
+        <div class="float hintpill" id="hint" role="status"><span id="hintt"></span><kbd>Esc</kbd></div>
+
+        <div class="float layers"><span>จำนวนฉาก/ตำนานที่หมุด</span><button class="switch" role="switch" aria-checked="true" data-act="count" aria-label="แสดงจำนวนฉากและตำนาน"></button><button class="ibtn" aria-label="ชั้นแผนที่ทั้งหมด"><svg class="i"><use href="#i-sliders"/></svg></button></div>
+
+        <div class="float mlegend">
+          <button class="lg-h" aria-expanded="true" aria-controls="lg"><b>เขตอาณาจักร</b><svg class="i chev"><use href="#i-chev"/></svg></button>
+          <div class="coll open" id="lg"><div><div class="lg-b">
+            <span><i style="background:oklch(0.72 0.12 160 / .7)"></i>ล้านช้าง</span>
+            <span><i style="background:oklch(0.70 0.13 45 / .7)"></i>อยุธยา</span>
+            <span><i style="background:oklch(0.70 0.10 235 / .7)"></i>หงสาวดี</span>
+          </div></div></div>
+        </div>
+
+        <div class="float eras" role="group" aria-label="ยุคที่แสดง">
+          <span class="ind" aria-hidden="true"></span>
+          <button data-act="era" data-year="" aria-pressed="true">ทุกยุค<small>&nbsp;</small></button>
+          <button data-act="era" data-year="1720" aria-pressed="false">ยุคก่อตั้ง<small>ศก. 1720</small></button>
+          <button data-act="era" data-year="2106" aria-pressed="false">สงครามช้างเผือก<small>ศก. 2106</small></button>
+          <button data-act="era" data-year="2112" aria-pressed="false">หลังเสียกรุง<small>ศก. 2112</small></button>
+        </div>
+      </div>
+
+      <aside class="detail" id="detail" aria-label="รายละเอียดสถานที่"><div style="display:flex;flex-direction:column;height:100%">
+        <div class="dhead">
+          <div>
+            <div class="k" id="d-k">นครหลวง · อาณาจักรล้านช้าง</div>
+            <h2 id="d-name">เวียงคำ</h2>
+            <div class="born">เกิดตั้งแต่<span class="mono" id="d-born">ยุคก่อตั้ง · ศก. 1720</span></div>
+          </div>
+          <button class="ibtn" data-act="detail-close" aria-label="ปิดรายละเอียด (Esc)" title="ปิด (Esc)"><svg class="i"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="dscroll">
+          <section class="dsec"><p class="desc" id="d-desc">เมืองท่าบนโค้งแม่น้ำโขง กำแพงสองชั้นกันน้ำหลาก ตลาดเกลือเปิดตั้งแต่ก่อนรุ่ง ชาวเมืองเชื่อว่าพญานาคเฝ้าท่าน้ำทุกคืนเดือนดับ</p></section>
+          <section class="dsec">
+            <h4>ภาษา วัฒนธรรม ศาสนา</h4>
+            <div class="chips">
+              <span class="chip"><i style="background:#c9a227"></i>ภาษาลาวเก่า</span>
+              <span class="chip"><i style="background:#8b5cf6"></i>พุทธเถรวาท</span>
+              <span class="chip"><i style="background:#0ea5a4"></i>ประเพณีไหลเรือไฟ</span>
+            </div>
+          </section>
+          <section class="dsec">
+            <h4><button class="dtog" aria-expanded="true" aria-controls="d-sc" style="display:flex;align-items:center;gap:6px"><svg class="i chev" style="width:14px;height:14px"><use href="#i-chev"/></svg>ฉากที่เกิดที่นี่</button><span class="mono">4</span><a href="#">ดูบนกระดานพล็อต</a></h4>
+            <div class="coll open" id="d-sc"><div><ul class="list">
+              <li><a href="#"><span class="mono">บท 1</span>ดาบถูกขโมยจากหอพระ</a></li>
+              <li><a href="#"><span class="mono">บท 3</span>สัญญากับพ่อค้าเกลือ</a></li>
+              <li><a href="#"><span class="mono">บท 11</span>คืนเดือนดับที่ท่าน้ำ</a></li>
+              <li><a href="#"><span class="mono">บท 22</span>เวียงคำถูกล้อม</a></li>
+            </ul></div></div>
+          </section>
+          <section class="dsec">
+            <h4><button class="dtog" aria-expanded="true" aria-controls="d-lo" style="display:flex;align-items:center;gap:6px"><svg class="i chev" style="width:14px;height:14px"><use href="#i-chev"/></svg>ตำนานในยุคนี้</button><span class="mono">2</span></h4>
+            <div class="coll open" id="d-lo"><div><ul class="list">
+              <li><a href="#"><span class="mono">2106</span>สนธิสัญญาช้างเผือก</a></li>
+              <li><a href="#"><span class="mono">2108</span>อุทกภัยปีมะโรง</a></li>
+            </ul></div></div>
+          </section>
+          <section class="dsec">
+            <h4><button class="dtog" aria-expanded="false" aria-controls="d-en" style="display:flex;align-items:center;gap:6px"><svg class="i chev" style="width:14px;height:14px"><use href="#i-chev"/></svg>สิ่งมีชีวิตและของ</button><span class="mono">2</span></h4>
+            <div class="coll" id="d-en"><div><ul class="list">
+              <li><a href="#"><span class="mono">สัตว์</span>นาคท่าน้ำ</a></li>
+              <li><a href="#"><span class="mono">ของ</span>ดาบกินเงา</a></li>
+            </ul></div></div>
+          </section>
+        </div>
+        <div class="dfoot">
+          <button class="btn btn-line"><svg class="i"><use href="#i-crosshair"/></svg>ซูมไปที่นี่</button>
+          <button class="btn btn-line"><svg class="i"><use href="#i-pen"/></svg>แก้สถานที่</button>
+        </div>
+      </div></aside>
+    </div>
+  </div>
+</div>
+
+<div class="pal-back" id="palback" data-act="pal-close"></div>
+<div class="pal" id="pal" role="dialog" aria-modal="true" aria-label="ค้นหาหรือสร้าง">
+  <div class="pal-in"><svg class="i"><use href="#i-search"/></svg><input id="palq" placeholder="ค้นหาสถานที่ ของ ตำนาน หรือพิมพ์ชื่อใหม่" autocomplete="off" aria-controls="pallist"><kbd>Esc</kbd></div>
+  <ul id="pallist" role="listbox"></ul>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="mockbar" role="group" aria-label="สลับหน้า mock">
+  <button aria-pressed="true" data-go="v-shelf">ชั้นหนังสือ</button>
+  <button aria-pressed="false" data-go="v-stats">สถิติ</button>
+  <button aria-pressed="false" data-go="v-ai">ควบคุม AI</button>
+  <button aria-pressed="false" data-go="v-log">มีอะไรใหม่</button>
+  <button aria-pressed="false" data-go="v-trash">ถังขยะ</button>
+  <button aria-pressed="false" data-go="v-settings">ตั้งค่า</button>
+  <button aria-pressed="false" data-go="v-world">สร้างโลก</button>
+</div>
+
+<script>
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const ms = n => (RM ? 0 : n);
+
+  // แท่งกราฟคำต่อวัน (ข้อมูลตัวอย่าง) — โตจากฐานแบบไล่ทีละแท่งตอนเปิดหน้าครั้งแรก
+  const words = [1820, 2400, 0, 1310, 2760, 980, 0, 1650, 2210, 2950, 1440, 3480, 0, 0, 1870, 2630, 1990, 2140];
+  const bars = $("#bars"), xl = $("#xl"), step = 680 / words.length, bw = 26;
+  words.forEach((w, i) => {
+    const h = Math.max(w ? 2 : 0, (w / 3000) * 180), x = 40 + i * step + (step - bw) / 2;
+    const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    Object.entries({ x, y: 200 - h, width: bw, height: h, rx: 3 }).forEach(([k, v]) => r.setAttribute(k, v));
+    r.style.animationDelay = `${i * 22}ms`;
+    if (i === words.length - 1) r.setAttribute("fill", "oklch(0.75 0.18 85)");
+    const tip = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    tip.textContent = `${i + 1} ธ.ค. · ${w.toLocaleString("en-US")} คำ`; r.appendChild(tip);
+    bars.appendChild(r);
+    if (i % 3 === 0 || i === words.length - 1) {
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", x + bw / 2); t.setAttribute("y", 218); t.textContent = i + 1; xl.appendChild(t);
+    }
+  });
+
+  // ตัวเลขสรุปวิ่งขึ้นครั้งแรกที่เห็นหน้า
+  const counted = new Set();
+  function countUp(root) {
+    if (RM || counted.has(root.id)) return; counted.add(root.id);
+    $$(".stat .v", root).forEach(el => {
+      const n = el.firstChild; if (!n || n.nodeType !== 3) return;
+      const target = parseInt(n.textContent.replace(/,/g, ""), 10); if (isNaN(target)) return;
+      const t0 = performance.now(), d = 700;
+      const tick = t => { const p = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - p, 4); n.textContent = Math.round(target * e).toLocaleString("en-US"); if (p < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  // แถบเลือกที่เลื่อนตาม (ปุ่มแบ่งส่วน / ไม้บรรทัดยุค)
+  function slideInd(group, btn, inset = 0) {
+    const ind = $(".ind", group); if (!ind || !btn.offsetWidth) return;
+    ind.style.width = `${btn.offsetWidth - inset * 2}px`;
+    ind.style.transform = `translateX(${btn.offsetLeft + inset}px)`;
+  }
+  const syncInds = () => {
+    $$(".seg").forEach(s => slideInd(s, $("[aria-selected='true']", s)));
+    $$(".eras").forEach(s => slideInd(s, $("[aria-pressed='true']", s), 16));
+  };
+
+  // สลับหน้า
+  function show(id) {
+    const pane = document.getElementById(id).classList.contains("pane");
+    $$(".view").forEach(v => v.classList.toggle("on", v.id === (pane ? "v-main" : id)));
+    $$(".pane").forEach(p => p.classList.toggle("on", p.id === id));
+    $$(".nav a").forEach(a => a.dataset.go === id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    $$(".mockbar button").forEach(b => b.setAttribute("aria-pressed", b.dataset.go === id));
+    if (pane) countUp(document.getElementById(id));
+    requestAnimationFrame(syncInds);
+    scrollTo(0, 0);
+  }
+
+  // toast + เลิกทำ
+  let toastT;
+  function toast(msg, undo) {
+    const el = $("#toast");
+    el.innerHTML = `<span>${msg}</span>` + (undo ? `<button class="btn btn-ghost">เลิกทำ</button>` : "");
+    if (undo) $("button", el).onclick = () => { undo(); el.classList.remove("show"); };
+    el.classList.add("show"); clearTimeout(toastT);
+    toastT = setTimeout(() => el.classList.remove("show"), 5000);
+  }
+
+  // แถวหายแบบยุบลง (ไม่กระตุกเพื่อนบ้าน) แล้วเลิกทำได้
+  function removeRow(row, msg, canUndo) {
+    const parent = row.parentNode, next = row.nextSibling, h = row.offsetHeight;
+    const a = row.animate([
+      { opacity: 1, transform: "none", height: `${h}px` },
+      { opacity: 0, transform: "translateX(16px)", height: `${h}px`, offset: .45 },
+      { opacity: 0, height: "0px", paddingTop: "0px", paddingBottom: "0px" },
+    ], { duration: ms(340), easing: EASE });
+    a.onfinish = () => row.remove();
+    toast(msg, canUndo ? () => {
+      parent.insertBefore(row, next);
+      row.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: ms(220), easing: EASE });
+    } : null);
+  }
+
+  // หน้าสร้างโลก: ข้อมูลสถานที่ตัวอย่าง
+  const PLACES = {
+    "เวียงคำ": { x: 610, y: 210, born: 1720, k: "นครหลวง · อาณาจักรล้านช้าง", era: "ยุคก่อตั้ง · ศก. 1720", desc: "เมืองท่าบนโค้งแม่น้ำโขง กำแพงสองชั้นกันน้ำหลาก ตลาดเกลือเปิดตั้งแต่ก่อนรุ่ง ชาวเมืองเชื่อว่าพญานาคเฝ้าท่าน้ำทุกคืนเดือนดับ" },
+    "เชียงทอง": { x: 520, y: 140, born: 1720, k: "เมือง · อาณาจักรล้านช้าง", era: "ยุคก่อตั้ง · ศก. 1720", desc: "เมืองวัดบนเนินเหนือแม่น้ำ หอพระที่ดาบเคยถูกเก็บไว้ก่อนถูกขโมย" },
+    "หนองหาน": { x: 660, y: 330, born: 1735, k: "เมือง · อาณาจักรล้านช้าง", era: "ยุคก่อตั้ง · ศก. 1735", desc: "เมืองริมบึงใหญ่ ทางผ่านของกองคาราวานเกลือขึ้นเหนือ" },
+    "ท่าเรือแก่งหลี่ผี": { x: 640, y: 410, born: 2104, k: "ท่าเรือ · อาณาจักรล้านช้าง", era: "สงครามช้างเผือก · ศก. 2104", desc: "ท่าเรือสุดท้ายก่อนแก่งน้ำเชี่ยว เรือทุกลำต้องขนของขึ้นบกแล้วลากผ่านป่า" },
+    "กรุงศรี": { x: 470, y: 470, born: 1893, k: "นครหลวง · อาณาจักรอยุธยา", era: "ยุคก่อตั้ง · ศก. 1893", desc: "เกาะเมืองที่แม่น้ำสามสายล้อม ศูนย์กลางการค้าทางทะเลของภูมิภาค" },
+    "ละโว้": { x: 420, y: 400, born: 1720, k: "เมือง · อาณาจักรอยุธยา", era: "ยุคก่อตั้ง · ศก. 1720", desc: "เมืองเก่าแก่กว่ากรุงศรี ยังเป็นที่ที่ราชสำนักส่งพระมาบวชเรียน" },
+    "ด่านเจดีย์สามองค์": { x: 330, y: 430, born: 2106, k: "ด่าน · อาณาจักรอยุธยา", era: "สงครามช้างเผือก · ศก. 2106", desc: "ช่องเขาแคบระหว่างสองอาณาจักร กองทัพปิดได้ภายในคืนเดียว" },
+    "หงสา": { x: 230, y: 330, born: 1830, k: "นครหลวง · หงสาวดี", era: "ยุคก่อตั้ง · ศก. 1830", desc: "ราชธานีของฝ่ายตะวันตก มีกองทัพช้างที่ใหญ่ที่สุดในเรื่อง" },
+  };
+  const wbody = $("#wbody"), detail = $("#detail");
+  function selectPlace(name) {
+    const p = PLACES[name]; if (!p) return;
+    const sel = $("#sel"); sel.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    const ping = $(".ping", sel); ping.classList.remove("go"); void ping.getBBox(); ping.classList.add("go");
+    $$(".tree [data-place]").forEach(b => b.toggleAttribute("aria-current", b.dataset.place === name));
+    $$(".tree [data-place]").forEach(b => b.dataset.place === name && b.setAttribute("aria-current", "true"));
+    $("#d-k").textContent = p.k; $("#d-name").textContent = name; $("#d-born").textContent = p.era; $("#d-desc").textContent = p.desc;
+    wbody.classList.remove("nodetail");
+    detail.classList.remove("swap"); void detail.offsetWidth; detail.classList.add("swap");
+  }
+  function setEra(year) {
+    Object.entries(PLACES).forEach(([name, p]) => {
+      const off = year && p.born > year;
+      $$(`[data-place="${name}"]`).forEach(el => el.classList.toggle("faded", !!off));
+    });
+  }
+  function setTool(btn) {
+    $$(".toolbar [data-act='tool']").forEach(b => b.setAttribute("aria-pressed", b === btn));
+    const hint = btn.dataset.hint;
+    if (hint) $("#hintt").textContent = hint;
+    $("#hint").classList.toggle("show", !!hint);
+  }
+
+  // Ctrl K
+  const ENTRIES = [
+    ...Object.keys(PLACES).map(t => ({ t, k: "สถานที่", place: t })),
+    { t: "ดาบกินเงา", k: "ของ" }, { t: "แผนที่หนังวัว", k: "ของ" }, { t: "ตราช้างเผือก", k: "ของ" },
+    { t: "สนธิสัญญาช้างเผือก", k: "ตำนาน · 2106" }, { t: "อุทกภัยปีมะโรง", k: "ตำนาน · 2108" },
+    { t: "นาคท่าน้ำ", k: "สิ่งมีชีวิต" }, { t: "ช้างเผือก", k: "สิ่งมีชีวิต" },
+    { t: "ภาษาลาวเก่า", k: "ภาษา" }, { t: "พุทธเถรวาท", k: "ศาสนา" },
+  ];
+  let palItems = [], palIdx = 0;
+  const pal = $("#pal"), palq = $("#palq"), pallist = $("#pallist");
+  function renderPal() {
+    const q = palq.value.trim();
+    palItems = ENTRIES.filter(e => !q || e.t.includes(q)).slice(0, 8);
+    if (q && !ENTRIES.some(e => e.t === q)) palItems.push({ t: `สร้าง “${q}” เป็นสถานที่ใหม่`, k: "ปักหมุดต่อบนแผนที่", create: q });
+    palIdx = Math.min(palIdx, Math.max(0, palItems.length - 1));
+    pallist.innerHTML = palItems.length
+      ? palItems.map((e, i) => `<li role="option" data-i="${i}" aria-selected="${i === palIdx}" class="${e.create ? "create" : ""}"><span class="t">${e.t}</span><span class="k">${e.k}</span></li>`).join("")
+      : `<li class="empty">ไม่พบ ลองพิมพ์ชื่อใหม่เพื่อสร้าง</li>`;
+  }
+  function openPal() { show("v-world"); palq.value = ""; palIdx = 0; renderPal(); pal.classList.add("open"); $("#palback").classList.add("open"); setTimeout(() => palq.focus(), 30); }
+  function closePal() { pal.classList.remove("open"); $("#palback").classList.remove("open"); }
+  function pickPal(i) {
+    const e = palItems[i]; if (!e) return; closePal();
+    if (e.place) selectPlace(e.place);
+    else if (e.create) { setTool($$(".toolbar [data-act='tool']")[1]); $("#hintt").textContent = `คลิกบนแผนที่เพื่อปักหมุด “${e.create}”`; }
+    else toast(`เปิด “${e.t}” ในแผงขวา`);
+  }
+  palq.addEventListener("input", () => { palIdx = 0; renderPal(); });
+  palq.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); palIdx = (palIdx + (e.key === "ArrowDown" ? 1 : -1) + palItems.length) % palItems.length; renderPal(); }
+    else if (e.key === "Enter") { e.preventDefault(); pickPal(palIdx); }
+  });
+  pallist.addEventListener("click", e => { const li = e.target.closest("[data-i]"); if (li) pickPal(+li.dataset.i); });
+
+  // ปุ่มเพิ่มป้ายบรรยากาศ → ช่องพิมพ์ในที่เดิม
+  const TONE_COLORS = ["oklch(0.70 0.12 200)", "oklch(0.70 0.14 130)", "oklch(0.68 0.13 340)"];
+  function addTone(btn) {
+    const chip = document.createElement("span");
+    chip.className = "chip new"; chip.innerHTML = `<i style="background:${TONE_COLORS[0]}"></i><input aria-label="ชื่อป้ายใหม่" placeholder="ชื่อป้าย">`;
+    btn.replaceWith(chip);
+    const input = $("input", chip); input.focus();
+    const done = save => {
+      const v = input.value.trim();
+      if (save && v) {
+        const c = document.createElement("span"); c.className = "chip new";
+        c.innerHTML = `<i style="background:${TONE_COLORS.shift() ?? "var(--muted)"}"></i>${v}`;
+        chip.before(c); toast(`เพิ่มป้าย “${v}” แล้ว`);
+      }
+      chip.replaceWith(btn);
+    };
+    input.addEventListener("keydown", e => { if (e.key === "Enter") done(true); if (e.key === "Escape") done(false); });
+    input.addEventListener("blur", () => chip.isConnected && done(true));
+  }
+
+  const ACT = {
+    side: () => $("#v-main").classList.toggle("mini"),
+    restore: b => { const row = b.closest("li"); removeRow(row, `กู้คืน “${$("b", row).textContent}” แล้ว`, true); },
+    purge: b => {
+      if (!b.classList.contains("arm")) {
+        b.dataset.t = b.textContent; b.classList.add("arm"); b.textContent = "กดอีกครั้งเพื่อยืนยัน";
+        clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove("arm"); b.textContent = b.dataset.t; }, 3000);
+        return;
+      }
+      clearTimeout(b._t); removeRow(b.closest("li"), b.dataset.msg ?? "ลบถาวรแล้ว กู้คืนไม่ได้", false);
+    },
+    addtone: addTone,
+    pal: openPal,
+    "pal-close": closePal,
+    "index-toggle": () => wbody.classList.toggle("noindex"),
+    "detail-toggle": () => wbody.classList.toggle("nodetail"),
+    "detail-close": () => wbody.classList.add("nodetail"),
+    tool: setTool,
+    count: b => { const on = b.getAttribute("aria-checked") !== "true"; b.setAttribute("aria-checked", on); $("#mapwrap").classList.toggle("nocount", !on); },
+    era: b => { $$("[data-act='era']").forEach(x => x.setAttribute("aria-pressed", x === b)); slideInd(b.parentNode, b, 16); setEra(+b.dataset.year || 0); },
+  };
+
+  document.addEventListener("click", e => {
+    const go = e.target.closest("[data-go]"); if (go) { e.preventDefault(); show(go.dataset.go); return; }
+    const toc = e.target.closest(".toc a");
+    if (toc) {
+      e.preventDefault();
+      $$(".toc a").forEach(a => a.toggleAttribute("aria-current", a === toc)); toc.setAttribute("aria-current", "true");
+      const btn = $(`[aria-controls="${toc.dataset.sec}"]`);
+      if (btn.getAttribute("aria-expanded") !== "true") btn.click();
+      document.querySelector(toc.getAttribute("href")).scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "start" });
+      return;
+    }
+    const tab = e.target.closest("[data-tab]");
+    if (tab) {
+      const seg = tab.parentNode;
+      $$("[data-tab]", seg).forEach(t => t.setAttribute("aria-selected", t === tab)); slideInd(seg, tab);
+      $$("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== tab.dataset.tab; p.classList.remove("swap"); void p.offsetWidth; p.classList.add("swap"); });
+      return;
+    }
+    const ex = e.target.closest("[aria-expanded][aria-controls]");
+    if (ex) {
+      const open = ex.getAttribute("aria-expanded") !== "true";
+      ex.setAttribute("aria-expanded", open);
+      document.getElementById(ex.getAttribute("aria-controls")).classList.toggle("open", open);
+      return;
+    }
+    const pl = e.target.closest("[data-place]"); if (pl) { selectPlace(pl.dataset.place); return; }
+    const act = e.target.closest("[data-act]"); if (act && ACT[act.dataset.act]) { e.preventDefault(); ACT[act.dataset.act](act, e); }
+  });
+
+  addEventListener("keydown", e => {
+    const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+    const typing = !!e.target.matches?.("input, textarea");
+    const inWorld = $("#v-world").classList.contains("on");
+    if (mod && k === "k") { e.preventDefault(); pal.classList.contains("open") ? closePal() : openPal(); }
+    else if (mod && k === "b") { e.preventDefault(); ACT.side(); }
+    else if (e.key === "Escape") {
+      if (pal.classList.contains("open")) closePal();
+      else if (inWorld && $("#hint").classList.contains("show")) setTool($(".toolbar [data-act='tool']"));
+      else if (inWorld) wbody.classList.add("nodetail");
+    }
+    else if (!typing && inWorld && e.key === "[") ACT["index-toggle"]();
+    else if (!typing && inWorld && e.key === "]") ACT["detail-toggle"]();
+  });
+  addEventListener("resize", syncInds);
+  document.fonts?.ready.then(syncInds);
+</script>
+</body>
+</html>
