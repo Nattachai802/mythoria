@@ -204,9 +204,9 @@ function Connections({ novelId, loc, places, story, onLinks }: Props & { loc: Lo
     }
 
     return (
-        <div className="space-y-1.5">
-            <p className="text-xs text-muted-foreground">เส้นเชื่อมไปสถานที่อื่น</p>
-            {mine.length === 0 && <p className="text-xs text-muted-foreground">ยังไม่มี</p>}
+        <div className="space-y-1.5 border-t pt-3">
+            <p className="text-sm font-medium">เส้นทางเชื่อม<span className="ml-1.5 text-xs font-normal tabular-nums text-muted-foreground">{mine.length}</span></p>
+            {mine.length === 0 && <p className="text-xs text-muted-foreground">ยังไม่เชื่อมไปที่ไหน</p>}
             <ul className="space-y-1 text-sm">
                 {mine.map(l => (
                     <li key={l.id} className="flex items-center gap-1">

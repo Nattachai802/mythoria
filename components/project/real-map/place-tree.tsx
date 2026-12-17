@@ -19,12 +19,13 @@ type Props = {
     onPin: (locationId: string) => void
     onNewPlace: (name: string) => void
     onNewChild: (parentId: string, name: string) => Promise<boolean>
+    extra?: React.ReactNode // กลุ่มอื่นของโลก (ของ lore สิ่งมีชีวิต…) ต่อท้ายต้นไม้ในแถบเดียวกัน
 }
 
 const FILTER_FROM = 8 // สถานที่เกินนี้แสดงช่องค้นหา
 
 // ต้นไม้สถานที่ซ้ายแผนที่ — ชุดเดียวกับหน้าสร้างโลก (locations.parentLocationId) กดแล้วไปที่หมุด หรือปักหมุดถ้ายังไม่ปัก
-export function PlaceTree({ data, places, era, rank, capitals, selectedLocationId, onSelect, onPin, onNewPlace, onNewChild }: Props) {
+export function PlaceTree({ data, places, era, rank, capitals, selectedLocationId, onSelect, onPin, onNewPlace, onNewChild, extra }: Props) {
     const [q, setQ] = useState("")
     const [adding, setAdding] = useState<string | null>(null) // สถานที่ที่กำลังเพิ่มลูกใต้มัน
     const pinOf = new Map(data.features.filter(f => f.kind === "place").map(f => [f.locationId!, f]))
@@ -78,7 +79,7 @@ export function PlaceTree({ data, places, era, rank, capitals, selectedLocationI
 
     const roots = kids(null).filter(matches)
     return (
-        <nav aria-label="สถานที่" className="hidden w-60 shrink-0 flex-col border-r bg-background lg:flex">
+        <nav aria-label="ดัชนีโลก" className="hidden w-56 shrink-0 flex-col border-r bg-background lg:flex 2xl:w-64">
             <div className="space-y-2 border-b p-2">
                 <form className="flex gap-1.5" onSubmit={e => {
                     e.preventDefault()
@@ -94,6 +95,7 @@ export function PlaceTree({ data, places, era, rank, capitals, selectedLocationI
                 {places.length === 0 && <p className="p-2 text-sm text-muted-foreground">ยังไม่มีสถานที่ในเรื่อง สร้างจากช่องด้านบนได้</p>}
                 {places.length > 0 && roots.length === 0 && <p className="p-2 text-sm text-muted-foreground">ไม่พบ</p>}
                 <ul>{roots.map(x => <Node key={x.id} x={x} depth={0} />)}</ul>
+                {extra && <div className="mt-2">{extra}</div>}
             </div>
         </nav>
     )
