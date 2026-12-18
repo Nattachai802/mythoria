@@ -8,6 +8,7 @@ import { getLocationConnections } from "@/server/location-connections";
 import { getWorldSystemsByNovelId } from "@/server/world-systems";
 import { getNovelForWorldbuilding } from "@/server/novel";
 import { loadRealMapProps } from "@/server/real-map-data";
+import { getPowerSummary } from "@/server/power-system";
 import { WorldBuildingContent } from "@/components/project/worldbuilding/worldbuilding-content";
 import { notFound } from "next/navigation";
 
@@ -16,11 +17,11 @@ export default async function WorldBuildingPage({
     searchParams,
 }: {
     params: Promise<{ id: string }>;
-    searchParams: Promise<{ focus?: string; open?: string; pick?: string }>;
+    searchParams: Promise<{ focus?: string; view?: string; open?: string; pick?: string }>;
 }) {
     const { id } = await params;
-    const { focus, open, pick } = await searchParams;
-    // ?open=powers&pick=power:<id> — ทางลัดจากเมนู "ระบบพลัง" เดิม
+    const { focus, view, open, pick } = await searchParams;
+    // ?view=powers&pick=power:<id> — หน้าระบบพลัง (?open=powers คือลิงก์รุ่นก่อน ยังใช้ได้)
     const [pickKind, pickId] = (pick ?? "").split(":");
     const powerPick = pickId && (pickKind === "system" || pickKind === "school" || pickKind === "power") ? { kind: pickKind, id: pickId } as const : null; // ?focus=location:<id> — เปิดแผนที่แล้วซูมไปที่สถานที่นั้น
 
@@ -29,7 +30,7 @@ export default async function WorldBuildingPage({
         notFound();
     }
 
-    const [itemsResult, loreResult, loreGroupsResult, erasResult, entitiesResult, connectionsResult, systemsResult, mappedLocationIds, mapProps] = await Promise.all([
+    const [itemsResult, loreResult, loreGroupsResult, erasResult, entitiesResult, connectionsResult, systemsResult, mappedLocationIds, mapProps, powerSummary] = await Promise.all([
         getItemsByNovelId(id),
         getLoreEntriesByNovelId(id),
         getLoreGroupsByNovelId(id),
@@ -39,6 +40,7 @@ export default async function WorldBuildingPage({
         getWorldSystemsByNovelId(id),
         getMappedLocationIds(id),
         loadRealMapProps(id),
+        getPowerSummary(id),
     ]);
 
     return (
@@ -55,7 +57,8 @@ export default async function WorldBuildingPage({
             mappedLocationIds={mappedLocationIds}
             mapProps={mapProps}
             focus={focus ?? null}
-            initialFull={open === "powers" ? "powers" : null}
+            initialView={view === "powers" || open === "powers" ? "powers" : "map"}
+            powerSummary={powerSummary}
             initialPowerPick={powerPick}
         />
     );

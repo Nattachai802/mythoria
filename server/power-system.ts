@@ -270,3 +270,27 @@ export async function deletePowerKnowledge(id: string, novelId: string) {
         return { success: false as const, error: authErrorMessage(error, "ลบไม่สำเร็จ") };
     }
 }
+
+/** สรุปเบา ๆ สำหรับดัชนีโลก (ชื่อ ความชัดของกฎ จำนวนสาย/พลัง) — หน้าสร้างโลกโหลดทุกครั้ง จึงไม่ดึงกฎ/ฉาก */
+export async function getPowerSummary(novelId: string) {
+    try {
+        await requireNovelAccess(novelId);
+        const [systems, schools, ps] = await Promise.all([
+            db.select({ id: powerSystems.id, name: powerSystems.name, hardness: powerSystems.hardness }).from(powerSystems)
+                .where(eq(powerSystems.novelId, novelId)).orderBy(asc(powerSystems.orderIndex), asc(powerSystems.createdAt)),
+            db.select({ systemId: powerSchools.systemId }).from(powerSchools).where(eq(powerSchools.novelId, novelId)),
+            db.select({ systemId: powers.systemId }).from(powers).where(eq(powers.novelId, novelId)),
+        ]);
+        return {
+            systems: systems.map((s) => ({
+                ...s,
+                schools: schools.filter((x) => x.systemId === s.id).length,
+                powers: ps.filter((x) => x.systemId === s.id).length,
+            })),
+            powerCount: ps.length,
+        };
+    } catch (error) {
+        console.error("getPowerSummary error:", error);
+        return { systems: [], powerCount: 0 };
+    }
+}

@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock: ระบบพลังให้เด่นขึ้น</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --deep: oklch(0.10 0.015 250);
+    --bg: oklch(0.12 0.015 250);
+    --raised: oklch(0.16 0.015 250);
+    --pop: oklch(0.19 0.015 250);
+    --line: oklch(0.93 0.01 85 / 0.08);
+    --line-2: oklch(0.93 0.01 85 / 0.14);
+    --text: oklch(0.93 0.01 85);
+    --text-2: oklch(0.76 0.015 250);
+    --muted: oklch(0.64 0.02 250);
+    --gold: oklch(0.75 0.18 85);
+    --gold-ink: oklch(0.80 0.15 85);
+    --on-gold: oklch(0.14 0.02 250);
+    --good: oklch(0.72 0.12 160);
+    --clash: oklch(0.66 0.16 25);
+    --water: oklch(0.135 0.02 245);
+    --land: oklch(0.175 0.012 250);
+    --ui: "Geist", "Sarabun", system-ui, sans-serif;
+    --display: "Outfit", "Sarabun", sans-serif;
+    --mono: "JetBrains Mono", "Geist Mono", monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); font: 400 14px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+  .muted { color: var(--muted); }
+
+  .app { display: flex; flex-direction: column; height: 100dvh; }
+
+  /* ---------- หัวหน้า (A: ปุ่มสลับ) ---------- */
+  .top { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+  .crumb { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .crumb b { font: 500 16px/1 var(--display); color: var(--text); }
+  .seg { position: relative; display: inline-flex; padding: 3px; border-radius: 10px; background: var(--deep); border: 1px solid var(--line); }
+  .seg button { position: relative; z-index: 1; height: 32px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; border-radius: 7px; color: var(--text-2); font-weight: 500; transition: color .2s var(--ease); }
+  .seg button[aria-pressed="true"] { color: var(--text); }
+  .seg button .mono { color: var(--muted); font-size: 11px; }
+  .seg button[aria-pressed="true"] svg { color: var(--gold); }
+  .seg .knob { position: absolute; top: 3px; bottom: 3px; border-radius: 7px; background: var(--pop); box-shadow: inset 0 0 0 1px var(--line-2); transition: transform .3s var(--ease); }
+  .search { margin-left: auto; display: flex; align-items: center; gap: 10px; height: 36px; width: min(380px, 32vw); padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--muted); }
+  .search span { flex: 1; }
+  kbd { font: 400 11px/1 var(--mono); padding: 3px 6px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--muted); }
+
+  .body { flex: 1; min-height: 0; display: flex; }
+  .pane { display: none; flex: 1; min-height: 0; }
+  .pane.on { display: flex; animation: rise .35s var(--ease); }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- มุมมองแผนที่ (C: ดัชนีโลกมีกลุ่มระบบพลังบนสุด) ---------- */
+  .index { width: 280px; flex: none; border-right: 1px solid var(--line); overflow-y: auto; padding: 12px 8px; }
+  .grp { margin-bottom: 8px; }
+  .grp h4 { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; font-size: 13px; font-weight: 500; }
+  .grp h4 .mono { margin-left: auto; color: var(--muted); font-size: 11px; }
+  .grp h4 svg { color: var(--muted); }
+  .grp.power h4 svg { color: var(--gold); }
+  .irow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 10px 6px 30px; border-radius: 6px; text-align: left; transition: background-color .15s var(--ease); }
+  .irow:hover { background: oklch(0.93 0.01 85 / 0.05); }
+  .irow .t { flex: 1; min-width: 0; }
+  .irow .t small { display: block; color: var(--muted); font-size: 11px; }
+  .mini { width: 48px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, oklch(0.45 0.08 300), oklch(0.75 0.18 85)); position: relative; opacity: .9; }
+  .mini i { position: absolute; top: -3px; width: 2px; height: 10px; border-radius: 1px; background: var(--text); transform: translateX(-1px); }
+  .irow.plain { min-height: 32px; color: var(--text-2); }
+  .open-all { margin: 4px 0 0 30px; color: var(--gold-ink); font-size: 12px; }
+  .map { flex: 1; position: relative; background: var(--water); overflow: hidden; }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* ---------- มุมมองระบบพลัง ---------- */
+  .tree { width: 264px; flex: none; border-right: 1px solid var(--line); padding: 14px 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+  .tree .lbl { padding: 10px 10px 6px; font-size: 12px; color: var(--muted); }
+  .node { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 10px; border-radius: 6px; text-align: left; color: var(--text-2); transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .node:hover { background: oklch(0.93 0.01 85 / 0.05); color: var(--text); }
+  .node[aria-pressed="true"] { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+  .node.d1 { padding-left: 28px; } .node.d2 { padding-left: 46px; }
+  .node .sw { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .node .mono { margin-left: auto; color: var(--muted); font-size: 11px; }
+  .node .warn { margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+
+  .stage { flex: 1; min-width: 0; overflow-y: auto; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 36px 64px; }
+  .h { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  h1 { font: 500 28px/1.2 var(--display); }
+  .h p { color: var(--text-2); margin-top: 4px; }
+  .btn { height: 36px; padding: 0 14px; border-radius: 6px; display: inline-flex; align-items: center; gap: 8px; font-weight: 500; white-space: nowrap; transition: background-color .15s var(--ease), transform .1s var(--ease); }
+  .btn:active { transform: scale(.98); }
+  .btn-gold { background: var(--gold); color: var(--on-gold); }
+  .btn-line { border: 1px solid var(--line-2); }
+  .btn-line:hover { background: oklch(0.93 0.01 85 / 0.05); }
+
+  /* การ์ดระบบ — ช่วงเวลาเด่น */
+  .cards { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+  .card { text-align: left; padding: 20px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; transition: border-color .2s var(--ease), transform .2s var(--ease); }
+  .card:hover { border-color: var(--line-2); transform: translateY(-2px); }
+  .card h3 { font: 500 18px/1.25 var(--display); }
+  .card .src { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .card .row2 { display: flex; gap: 16px; align-items: center; }
+  .wheel { flex: none; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; align-content: start; }
+  .facts dt { color: var(--muted); }
+  .facts dd { font-variant-numeric: tabular-nums; }
+  .kinds { display: flex; gap: 4px; }
+  .kinds span { flex: 1; padding: 6px 0 4px; border-radius: 6px; background: var(--pop); text-align: center; font-size: 11px; color: var(--muted); }
+  .kinds b { display: block; font: 500 15px/1.1 var(--mono); color: var(--text); }
+  .kinds span.zero b { color: var(--muted); }
+  .alert { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: oklch(0.75 0.18 85 / 0.1); color: var(--gold-ink); font-size: 12px; }
+  .ok { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--pop); color: var(--muted); font-size: 12px; }
+
+  .spec { position: relative; height: 22px; }
+  .spec .bar { position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, oklch(0.42 0.08 300), oklch(0.55 0.08 230) 50%, oklch(0.75 0.18 85)); }
+  .spec .pin { position: absolute; top: 2px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--bg); border: 2px solid var(--text); transition: left .5s var(--ease); }
+  .spec-l { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .loose { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .slab { padding: 16px 20px; border-radius: 12px; border: 1px dashed var(--line-2); display: flex; align-items: center; gap: 14px; text-align: left; }
+  .slab:hover { border-color: oklch(0.93 0.01 85 / 0.24); }
+  .slab b { font-weight: 500; }
+  .slab small { display: block; color: var(--muted); }
+
+  /* ตัวแก้ระบบ — แถบ hero */
+  .hero { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; }
+  .panel { padding: 20px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line); }
+  .panel h5 { font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 12px; display: flex; justify-content: space-between; }
+  .bigspec { height: 34px; position: relative; margin-top: 8px; }
+  .bigspec .bar { position: absolute; left: 0; right: 0; top: 14px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, oklch(0.42 0.08 300), oklch(0.55 0.08 230) 50%, oklch(0.75 0.18 85)); }
+  .bigspec .pin { position: absolute; top: 4px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: var(--bg); border: 2px solid var(--text); cursor: grab; display: grid; place-items: center; font: 500 10px/1 var(--mono); transition: left .35s var(--ease); }
+  .zones { display: grid; grid-template-columns: 3fr 4fr 3fr; margin-top: 14px; gap: 8px; }
+  .zones div { font-size: 12px; color: var(--muted); padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; }
+  .zones div.cur { border-color: var(--line-2); background: var(--pop); color: var(--text-2); }
+  .zones b { display: block; color: var(--text); font-weight: 500; font-size: 13px; }
+  .wheelbig text { font: 500 12px var(--ui); fill: var(--text-2); }
+  .wheelbig .pair { cursor: pointer; }
+  .wheelbig .pair line.hit { stroke: transparent; stroke-width: 14; }
+  .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 14px; height: 2px; margin-right: 6px; vertical-align: middle; border-radius: 1px; }
+
+  .formsec { margin-top: 20px; border-top: 1px solid var(--line); }
+  .fs { border-bottom: 1px solid var(--line); }
+  .fs > button { width: 100%; display: flex; align-items: center; gap: 10px; height: 48px; text-align: left; font-weight: 500; }
+  .fs > button .mono { margin-left: auto; color: var(--muted); font-weight: 400; }
+  .fs > button svg { color: var(--muted); transition: transform .2s var(--ease); }
+  .fs[data-open="true"] > button svg { transform: rotate(90deg); }
+  .fs .in { display: none; padding: 0 0 16px 26px; color: var(--text-2); }
+  .fs[data-open="true"] .in { display: block; }
+
+  /* ตัวแก้พลัง — กายวิภาคของพลัง + เส้นการอ่าน */
+  .anat { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .anat .col { padding: 14px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); min-height: 150px; }
+  .anat .col.empty { border-style: dashed; background: transparent; }
+  .anat h6 { font-size: 12px; font-weight: 500; color: var(--text-2); display: flex; justify-content: space-between; }
+  .anat ul { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .anat li { font-size: 13px; padding: 6px 8px; border-radius: 6px; background: var(--pop); }
+  .anat li.inh { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .anat li small { display: block; color: var(--muted); font-size: 11px; }
+  .anat .add { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .anat .add:hover { color: var(--text); }
+  .anat .col.empty p { margin-top: 10px; font-size: 12px; color: var(--gold-ink); }
+  .read { margin-top: 20px; }
+  .track { position: relative; height: 92px; margin-top: 6px; }
+  .track .axis { position: absolute; left: 0; right: 0; top: 46px; height: 2px; background: var(--line-2); }
+  .track .known { position: absolute; top: 45px; height: 4px; border-radius: 2px; background: var(--gold); }
+  .tick { position: absolute; top: 40px; width: 1px; height: 14px; background: var(--line-2); }
+  .tick span { position: absolute; top: 18px; left: -12px; width: 24px; text-align: center; font: 400 10px/1 var(--mono); color: var(--muted); }
+  .flag { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; white-space: nowrap; }
+  .flag i { width: 2px; height: 26px; background: var(--text); }
+  .scene { position: absolute; top: 37px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--bg); border: 2px solid var(--text-2); display: grid; place-items: center; font: 500 9px/1 var(--mono); }
+  .scene.early { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 4px oklch(0.75 0.18 85 / 0.12); }
+  .scenes { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .scenes div { display: flex; gap: 10px; align-items: center; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--raised); }
+  .scenes div.early { box-shadow: inset 0 0 0 1px oklch(0.75 0.18 85 / 0.4); }
+  .scenes .mono { color: var(--muted); width: 44px; }
+  .scenes .st { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .scenes .early .st { color: var(--gold-ink); }
+
+  .mockbar { position: fixed; z-index: 50; right: 16px; bottom: 16px; display: flex; gap: 4px; padding: 4px; background: oklch(0.22 0.015 250); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+  .mockbar button { height: 32px; padding: 0 12px; border-radius: 6px; color: var(--text-2); font-size: 13px; }
+  .mockbar button[aria-pressed="true"] { background: var(--text); color: var(--on-gold); }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="map" viewBox="0 0 24 24"><path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></symbol>
+  <symbol id="scroll" viewBox="0 0 24 24"><path d="M6 4h12v16H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="box" viewBox="0 0 24 24"><path d="m12 3 8 4v10l-8 4-8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="crumb"><span>ดาบแห่งทะเลเหนือ</span><svg class="i" style="width:14px;height:14px"><use href="#chev"/></svg><b>สร้างโลก</b></div>
+    <div class="seg" role="group" aria-label="มุมมอง">
+      <span class="knob" aria-hidden="true"></span>
+      <button data-view="map" aria-pressed="false"><svg class="i"><use href="#map"/></svg>แผนที่</button>
+      <button data-view="powers" aria-pressed="true"><svg class="i"><use href="#zap"/></svg>ระบบพลัง <span class="mono">3</span></button>
+    </div>
+    <div class="search"><svg class="i"><use href="#search"/></svg><span>ค้นหาหรือสร้าง</span><kbd>Ctrl K</kbd></div>
+  </header>
+
+  <div class="body">
+    <!-- ===== แผนที่ + ดัชนี (C) ===== -->
+    <section class="pane" id="pane-map">
+      <aside class="index" aria-label="ดัชนีโลก">
+        <div class="grp power">
+          <h4><svg class="i"><use href="#zap"/></svg>ระบบพลัง<span class="mono">3 ระบบ · 17 พลัง</span></h4>
+          <button class="irow" data-go="sys-qi"><span class="t">ลมปราณห้าธาตุ<small>5 สาย · 11 พลัง</small></span><span class="mini" title="ความชัดของกฎ 80"><i style="left:80%"></i></span></button>
+          <button class="irow" data-go="sys-pact"><span class="t">สัญญาวิญญาณ<small>3 สาย · 4 พลัง</small></span><span class="mini" title="ความชัดของกฎ 55"><i style="left:55%"></i></span></button>
+          <button class="irow" data-go="sys-curse"><span class="t">คำสาปสายเลือด<small>ไม่มีสาย · 2 พลัง</small></span><span class="mini" title="ความชัดของกฎ 20"><i style="left:20%"></i></span></button>
+          <button class="open-all" data-view-go="powers">เปิดระบบพลังเต็มหน้า →</button>
+        </div>
+        <div class="grp"><h4><svg class="i"><use href="#pin"/></svg>สถานที่<span class="mono">24</span></h4>
+          <button class="irow plain">อาณาจักรทะเลเหนือ</button><button class="irow plain">หอคอยลมปราณ</button><button class="irow plain">ป่าหมอกเงิน</button></div>
+        <div class="grp"><h4><svg class="i"><use href="#box"/></svg>ของ<span class="mono">9</span></h4></div>
+        <div class="grp"><h4><svg class="i"><use href="#scroll"/></svg>ตำนาน<span class="mono">14</span></h4></div>
+      </aside>
+      <div class="map" aria-label="แผนที่">
+        <svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice">
+          <path d="M180 160 C 320 80, 520 120, 600 200 S 820 260, 830 380 S 700 600, 520 590 S 240 560, 190 430 S 100 240, 180 160Z" fill="oklch(0.175 0.012 250)" stroke="oklch(0.93 0.01 85 / 0.12)"/>
+          <path d="M640 470 C 700 440, 780 470, 760 530 S 660 560, 640 470Z" fill="oklch(0.175 0.012 250)" stroke="oklch(0.93 0.01 85 / 0.12)"/>
+          <g fill="oklch(0.93 0.01 85)" font-family="Geist, Sarabun" font-size="13"><circle cx="420" cy="260" r="4"/><text x="432" y="264">หอคอยลมปราณ</text><circle cx="560" cy="420" r="4"/><text x="572" y="424">ท่าเรือหมอก</text></g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ===== ระบบพลังเต็มหน้า (A + B) ===== -->
+    <section class="pane on" id="pane-powers">
+      <nav class="tree" aria-label="ต้นไม้ระบบพลัง">
+        <button class="node" data-go="overview" aria-pressed="true"><svg class="i"><use href="#layers"/></svg>ภาพรวมทุกระบบ</button>
+        <div class="lbl">ระบบ</div>
+        <button class="node" data-go="sys-qi"><svg class="i"><use href="#chev"/></svg>ลมปราณห้าธาตุ<span class="warn" title="มีฉากใช้พลังก่อนผู้อ่านรู้กฎ"></span></button>
+        <button class="node d1" data-go="sys-qi"><span class="sw" style="background:oklch(0.68 0.17 35)"></span>สายเพลิง</button>
+        <button class="node d2" data-go="pw-flame"><svg class="i"><use href="#zap"/></svg>ฝ่ามือเพลิงกลืนลม<span class="warn"></span></button>
+        <button class="node d2" data-go="pw-flame"><svg class="i"><use href="#zap"/></svg>ลมหายใจถ่านแดง</button>
+        <button class="node d1" data-go="sys-qi"><span class="sw" style="background:oklch(0.68 0.12 230)"></span>สายวารี</button>
+        <button class="node d1" data-go="sys-qi"><span class="sw" style="background:oklch(0.62 0.09 75)"></span>สายปฐพี</button>
+        <button class="node d1" data-go="sys-qi"><span class="sw" style="background:oklch(0.74 0.09 160)"></span>สายวายุ</button>
+        <button class="node d1" data-go="sys-qi"><span class="sw" style="background:oklch(0.80 0.14 100)"></span>สายอัสนี</button>
+        <button class="node" data-go="sys-pact"><svg class="i"><use href="#chev"/></svg>สัญญาวิญญาณ</button>
+        <button class="node" data-go="sys-curse"><svg class="i"><use href="#chev"/></svg>คำสาปสายเลือด</button>
+        <div class="lbl">อื่น ๆ</div>
+        <button class="node" data-go="overview"><svg class="i"><use href="#folder"/></svg>ยังไม่จัดระบบ<span class="mono">4</span></button>
+      </nav>
+
+      <div class="stage">
+        <!-- ภาพรวม -->
+        <div class="wrap" id="v-overview">
+          <div class="h">
+            <div><h1>ระบบพลัง</h1><p>3 ระบบ · 8 สาย · 17 พลัง · 31 กฎ</p></div>
+            <button class="btn btn-gold"><svg class="i"><use href="#plus"/></svg>สร้างระบบ</button>
+          </div>
+          <div class="cards">
+            <button class="card" data-go="sys-qi">
+              <div><h3>ลมปราณห้าธาตุ</h3><div class="src">พลังชีวิต · ฝึกได้ทุกคน</div></div>
+              <div><div class="spec"><div class="bar"></div><div class="pin" style="left:80%"></div></div><div class="spec-l"><span>Soft</span><span>Hard 80</span></div></div>
+              <div class="row2">
+                <svg class="wheel" width="112" height="112" viewBox="-60 -60 120 120" data-wheel="qi"></svg>
+                <dl class="facts"><dt>สาย</dt><dd>5</dd><dt>พลัง</dt><dd>11</dd><dt>ผู้ใช้</dt><dd>6 คน</dd><dt>ผู้อ่านรู้</dt><dd>บทที่ 3</dd></dl>
+              </div>
+              <div class="kinds"><span><b>6</b>ข้อจำกัด</span><span><b>4</b>ราคา</span><span><b>3</b>จุดอ่อน</span><span><b>2</b>เงื่อนไข</span><span><b>1</b>สาบาน</span></div>
+              <div class="alert"><svg class="i"><use href="#alert"/></svg>2 ฉากใช้พลังก่อนผู้อ่านรู้กฎ</div>
+            </button>
+            <button class="card" data-go="sys-pact">
+              <div><h3>สัญญาวิญญาณ</h3><div class="src">วิญญาณบรรพชน · เฉพาะผู้ทำพิธี</div></div>
+              <div><div class="spec"><div class="bar"></div><div class="pin" style="left:55%"></div></div><div class="spec-l"><span>Soft</span><span>กลาง 55</span></div></div>
+              <div class="row2">
+                <svg class="wheel" width="112" height="112" viewBox="-60 -60 120 120" data-wheel="pact"></svg>
+                <dl class="facts"><dt>สาย</dt><dd>3</dd><dt>พลัง</dt><dd>4</dd><dt>ผู้ใช้</dt><dd>2 คน</dd><dt>ผู้อ่านรู้</dt><dd>บทที่ 9</dd></dl>
+              </div>
+              <div class="kinds"><span><b>2</b>ข้อจำกัด</span><span><b>3</b>ราคา</span><span class="zero"><b>0</b>จุดอ่อน</span><span><b>1</b>เงื่อนไข</span><span><b>2</b>สาบาน</span></div>
+              <div class="ok"><svg class="i"><use href="#check"/></svg>ยังไม่มีจุดอ่อน ศัตรูไม่มีทางโต้กลับ</div>
+            </button>
+            <button class="card" data-go="sys-curse">
+              <div><h3>คำสาปสายเลือด</h3><div class="src">สายเลือดตระกูลคาเงะ · ลึกลับ</div></div>
+              <div><div class="spec"><div class="bar"></div><div class="pin" style="left:20%"></div></div><div class="spec-l"><span>Soft 20</span><span>Hard</span></div></div>
+              <div class="row2">
+                <svg class="wheel" width="112" height="112" viewBox="-60 -60 120 120" data-wheel="none"></svg>
+                <dl class="facts"><dt>สาย</dt><dd>—</dd><dt>พลัง</dt><dd>2</dd><dt>ผู้ใช้</dt><dd>1 คน</dd><dt>ผู้อ่านรู้</dt><dd class="muted">ยังไม่เปิดเผย</dd></dl>
+              </div>
+              <div class="kinds"><span><b>1</b>ข้อจำกัด</span><span><b>2</b>ราคา</span><span class="zero"><b>0</b>จุดอ่อน</span><span class="zero"><b>0</b>เงื่อนไข</span><span class="zero"><b>0</b>สาบาน</span></div>
+              <div class="ok"><svg class="i"><use href="#check"/></svg>Soft ใช้สร้างปัญหาได้ ไม่ควรใช้แก้ปัญหา</div>
+            </button>
+          </div>
+          <div class="loose">
+            <button class="slab"><svg class="i" style="color:var(--muted)"><use href="#folder"/></svg><span><b>ยังไม่จัดระบบ 4 พลัง</b><small>พลังเดิมจากเมนูเก่า เลือกแล้วย้ายเข้าระบบได้</small></span></button>
+            <button class="slab"><svg class="i" style="color:var(--muted)"><use href="#scroll"/></svg><span><b>กฎของทั้งเรื่อง 3 ข้อ</b><small>ใช้กับทุกพลังไม่ว่าอยู่ระบบไหน</small></span></button>
+          </div>
+        </div>
+
+        <!-- ตัวแก้ระบบ -->
+        <div class="wrap" id="v-sys" hidden>
+          <div class="h">
+            <div><h1>ลมปราณห้าธาตุ</h1><p>พลังชีวิตที่ฝึกได้ทุกคน แบ่งห้าสายตามธาตุที่ร่างกายถนัด</p></div>
+            <button class="btn btn-line"><svg class="i"><use href="#plus"/></svg>พลังในระบบนี้</button>
+          </div>
+          <div class="hero">
+            <div class="panel">
+              <h5><span>ความชัดของกฎ</span><span class="mono" id="hval">80</span></h5>
+              <div class="bigspec" id="bigspec"><div class="bar"></div><div class="pin" id="bigpin" style="left:80%" tabindex="0" role="slider" aria-label="ความชัดของกฎ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80"></div></div>
+              <div class="zones">
+                <div data-z="soft"><b>Soft</b>ลึกลับ สร้างปัญหาหรือบรรยากาศ</div>
+                <div data-z="mid"><b>กลาง</b>แก้ปัญหาได้เท่าที่กฎเปิดเผยแล้ว</div>
+                <div data-z="hard" class="cur"><b>Hard</b>กฎชัด ใช้แก้ปัญหาได้โดยไม่โกง</div>
+              </div>
+              <h5 style="margin-top:20px"><span>ผู้อ่านรู้กฎของระบบตามบท</span><span class="mono">รู้แล้ว 9 / 15 กฎ</span></h5>
+              <div class="track" id="sys-track"></div>
+            </div>
+            <div class="panel">
+              <h5><span>วงล้อสาย</span><span class="mono">กดเส้นเพื่อเปลี่ยน</span></h5>
+              <svg class="wheelbig" style="display:block;margin:0 auto" width="260" height="240" viewBox="-130 -118 260 236" id="bigwheel"></svg>
+              <div class="legend"><span><i style="background:var(--good)"></i>เข้ากันดี</span><span><i style="background:var(--clash)"></i>ขัดกัน</span><span><i style="background:var(--line-2)"></i>ปกติ</span></div>
+            </div>
+          </div>
+          <div class="formsec">
+            <div class="fs" data-open="false"><button><svg class="i"><use href="#chev"/></svg>ใครใช้ได้ และคนทั่วไปทำได้แค่ไหน<span class="mono">ทุกคนที่ฝึก</span></button><div class="in">ฟอร์มเดิม: ใครใช้ได้ / วิธีปลุกพลัง / เส้นฐาน / สังคมรู้ไหม</div></div>
+            <div class="fs" data-open="false"><button><svg class="i"><use href="#chev"/></svg>ผลกระทบต่อโลก<span class="mono">4 หัวข้อ</span></button><div class="in">สังคม · เศรษฐกิจ · ศาสนา · สงคราม</div></div>
+            <div class="fs" data-open="false"><button><svg class="i"><use href="#chev"/></svg>กฎของทั้งระบบ<span class="mono">5 กฎ</span></button><div class="in">กระดานกฎ 6 ช่องแบบเดิม</div></div>
+            <div class="fs" data-open="false"><button><svg class="i"><use href="#chev"/></svg>ผูกกับจักรวาลวิทยา<span class="mono">1 ระบบ</span></button><div class="in">โลกมนุษย์ / แดนวิญญาณ</div></div>
+          </div>
+        </div>
+
+        <!-- ตัวแก้พลัง -->
+        <div class="wrap" id="v-power" hidden>
+          <div class="h">
+            <div><h1>ฝ่ามือเพลิงกลืนลม</h1><p>ลมปราณห้าธาตุ · สายเพลิง · ดูดออกซิเจนรอบตัวมาเผาเป็นเปลวไฟในฝ่ามือ</p></div>
+            <button class="btn btn-line">แก้ขั้นการพัฒนา</button>
+          </div>
+          <div class="anat">
+            <div class="col"><h6><span>ข้อจำกัด</span><span class="mono">2</span></h6><ul><li>ใช้ในน้ำไม่ได้</li><li class="inh">ต้องหายใจเข้าก่อนสามจังหวะ<small>จากระบบ</small></li></ul><button class="add">+ เพิ่ม</button></div>
+            <div class="col"><h6><span>ราคา</span><span class="mono">1</span></h6><ul><li>ปอดไหม้ หายใจติดขัดหนึ่งวัน<small>หนัก</small></li></ul><button class="add">+ เพิ่ม</button></div>
+            <div class="col empty"><h6><span>จุดอ่อน</span><span class="mono">0</span></h6><p>ยังไม่มีจุดอ่อน ศัตรูจะไม่มีทางรับมือ</p><button class="add">+ เพิ่ม</button></div>
+            <div class="col"><h6><span>เงื่อนไขก่อนใช้</span><span class="mono">1</span></h6><ul><li class="inh">ต้องยืนบนพื้นดิน<small>จากสายเพลิง</small></li></ul><button class="add">+ เพิ่ม</button></div>
+            <div class="col"><h6><span>คำสาบาน</span><span class="mono">1</span></h6><ul><li>ไม่ใช้กับคนไม่มีอาวุธ<small>แรงขึ้นสองเท่า · ผิดแล้วไฟดับถาวร</small></li></ul><button class="add">+ เพิ่ม</button></div>
+          </div>
+          <div class="panel read">
+            <h5><span>ผู้อ่านรู้พลังนี้เมื่อไหร่ เทียบกับฉากที่ใช้</span><span class="mono">ผู้อ่านรู้กฎตั้งแต่บทที่ 6</span></h5>
+            <div class="track" id="pw-track"></div>
+            <div class="scenes">
+              <div class="early"><span class="mono">บท 2</span>หนีจากท่าเรือหมอก<span class="st">ใช้ก่อนผู้อ่านรู้กฎ · ถ้าใช้แก้ปัญหา ผู้อ่านอาจรู้สึกว่าโกง</span></div>
+              <div class="early"><span class="mono">บท 4</span>ประลองที่หอคอย<span class="st">ใช้ก่อนผู้อ่านรู้กฎ</span></div>
+              <div><span class="mono">บท 6</span>อาจารย์สอนลมปราณเพลิง<span class="st">บทที่เปิดเผยกฎ</span></div>
+              <div><span class="mono">บท 11</span>ศึกปากอ่าว<span class="st">ผู้อ่านรู้กฎแล้ว</span></div>
+            </div>
+          </div>
+          <div class="formsec">
+            <div class="fs" data-open="false"><button><svg class="i"><use href="#chev"/></svg>ผู้ใช้พลัง และใครรู้ความลับ<span class="mono">2 คน · รู้ 3 คน</span></button><div class="in">รายชื่อผู้ใช้ คำสาบานส่วนตัว และใครรู้ความลับแบบเดิม</div></div>
+            <div class="fs" data-open="false"><button><svg class="i"><use href="#chev"/></svg>ความเสี่ยง และเมื่อผู้ใช้ตาย<span class="mono">กรอกแล้ว</span></button><div class="in">ฟอร์มเดิม</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="mockbar" role="group" aria-label="สลับหน้า mock">
+  <button data-mock="map" aria-pressed="false">แผนที่ (C)</button>
+  <button data-mock="overview" aria-pressed="true">ภาพรวม (B)</button>
+  <button data-mock="sys-qi" aria-pressed="false">ตัวแก้ระบบ</button>
+  <button data-mock="pw-flame" aria-pressed="false">ตัวแก้พลัง</button>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+const el = (t, a = {}) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+
+// วงล้อสาย — โหนดรอบวง เส้นระหว่างคู่ = ความเข้ากันได้
+const WHEELS = {
+  qi: { schools: [["เพลิง", "oklch(0.68 0.17 35)"], ["ปฐพี", "oklch(0.62 0.09 75)"], ["อัสนี", "oklch(0.80 0.14 100)"], ["วายุ", "oklch(0.74 0.09 160)"], ["วารี", "oklch(0.68 0.12 230)"]],
+        pairs: { "0-1": "good", "1-2": "good", "2-3": "good", "3-4": "good", "0-4": "clash", "1-3": "clash" } },
+  pact: { schools: [["บรรพชน", "oklch(0.70 0.10 300)"], ["สัตว์ป่า", "oklch(0.70 0.10 140)"], ["ผีเรือน", "oklch(0.70 0.06 60)"]], pairs: { "0-2": "good", "1-2": "clash" } },
+  none: { schools: [], pairs: {} },
+};
+function drawWheel(svg, w, r, big) {
+  svg.replaceChildren();
+  const n = w.schools.length;
+  if (!n) {
+    svg.append(el("circle", { r, fill: "none", stroke: "oklch(0.93 0.01 85 / 0.14)", "stroke-dasharray": "3 4" }));
+    const t = el("text", { "text-anchor": "middle", y: 4, fill: "oklch(0.64 0.02 250)", "font-size": 11, "font-family": "Geist, Sarabun" }); t.textContent = "ไม่มีสาย"; svg.append(t);
+    return;
+  }
+  const pt = i => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [Math.cos(a) * r, Math.sin(a) * r]; };
+  svg.append(el("circle", { r, fill: "none", stroke: "oklch(0.93 0.01 85 / 0.08)" }));
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const k = `${i}-${j}`, v = w.pairs[k];
+    if (!big && !v) continue;
+    const [x1, y1] = pt(i), [x2, y2] = pt(j);
+    const g = el("g", { class: "pair" });
+    const stroke = v === "good" ? "oklch(0.72 0.12 160)" : v === "clash" ? "oklch(0.66 0.16 25)" : "oklch(0.93 0.01 85 / 0.1)";
+    g.append(el("line", { x1, y1, x2, y2, stroke, "stroke-width": v ? (big ? 2.5 : 2) : 1, "stroke-dasharray": v === "clash" ? "5 4" : "none", style: "transition: stroke .3s" }));
+    if (big) {
+      g.append(el("line", { class: "hit", x1, y1, x2, y2 }));
+      g.addEventListener("click", () => { w.pairs[k] = !v ? "good" : v === "good" ? "clash" : undefined; if (!w.pairs[k]) delete w.pairs[k]; drawWheel(svg, w, r, big); });
+      const t = el("title"); t.textContent = `${w.schools[i][0]} กับ ${w.schools[j][0]}: ${v === "good" ? "เข้ากันดี" : v === "clash" ? "ขัดกัน" : "ปกติ"}`; g.append(t);
+    }
+    svg.append(g);
+  }
+  w.schools.forEach(([name, color], i) => {
+    const [x, y] = pt(i);
+    svg.append(el("circle", { cx: x, cy: y, r: big ? 13 : 7, fill: color, stroke: "oklch(0.12 0.015 250)", "stroke-width": 3 }));
+    if (big) {
+      const lx = x * 1.32, ly = y * 1.32 + 4;
+      const t = el("text", { x: lx, y: ly, "text-anchor": Math.abs(x) < 8 ? "middle" : x > 0 ? "start" : "end" }); t.textContent = name; svg.append(t);
+    }
+  });
+}
+$$("svg[data-wheel]").forEach(s => drawWheel(s, WHEELS[s.dataset.wheel], 44, false));
+drawWheel($("#bigwheel"), WHEELS.qi, 78, true);
+
+// เส้นการอ่าน: 15 บท, ช่วงที่ผู้อ่านรู้แล้วเป็นแถบทอง
+function track(box, { chapters, known, flag, scenes }) {
+  box.replaceChildren();
+  const x = c => `${((c - 1) / (chapters - 1)) * 100}%`;
+  box.insertAdjacentHTML("beforeend", `<div class="axis"></div><div class="known" style="left:${x(known)};right:0"></div>`);
+  for (let c = 1; c <= chapters; c++) box.insertAdjacentHTML("beforeend", `<div class="tick" style="left:${x(c)}"><span>${c}</span></div>`);
+  box.insertAdjacentHTML("beforeend", `<div class="flag" style="left:${x(known)}">${flag}<i></i></div>`);
+  scenes.forEach(s => box.insertAdjacentHTML("beforeend", `<div class="scene ${s < known ? "early" : ""}" style="left:${x(s)}" title="ฉากในบทที่ ${s}">${s < known ? "!" : ""}</div>`));
+}
+track($("#pw-track"), { chapters: 15, known: 6, flag: "ผู้อ่านรู้กฎ", scenes: [2, 4, 11] });
+track($("#sys-track"), { chapters: 15, known: 3, flag: "รู้ว่าระบบมีอยู่", scenes: [1, 2, 4, 5, 8, 11, 13] });
+
+// สเกลใหญ่ ลากได้
+const pin = $("#bigpin"), spec = $("#bigspec");
+function setHard(v) {
+  v = Math.max(0, Math.min(100, Math.round(v / 5) * 5));
+  pin.style.left = v + "%"; pin.setAttribute("aria-valuenow", v); $("#hval").textContent = v;
+  const z = v < 30 ? "soft" : v < 70 ? "mid" : "hard";
+  $$(".zones div").forEach(d => d.classList.toggle("cur", d.dataset.z === z));
+}
+let drag = false;
+pin.addEventListener("pointerdown", e => { drag = true; pin.setPointerCapture(e.pointerId); pin.style.transition = "none"; });
+pin.addEventListener("pointermove", e => { if (!drag) return; const r = spec.getBoundingClientRect(); setHard(((e.clientX - r.left) / r.width) * 100); });
+pin.addEventListener("pointerup", () => { drag = false; pin.style.transition = ""; });
+pin.addEventListener("keydown", e => { const v = +pin.getAttribute("aria-valuenow"); if (e.key === "ArrowRight") setHard(v + 5); if (e.key === "ArrowLeft") setHard(v - 5); });
+
+// ส่วนฟอร์มที่พับไว้
+$$(".fs > button").forEach(b => b.addEventListener("click", () => { const f = b.parentElement; f.dataset.open = f.dataset.open === "true" ? "false" : "true"; }));
+
+// สลับมุมมอง
+const seg = $(".seg"), knob = $(".knob");
+function placeKnob() { const on = $(".seg button[aria-pressed='true']"); knob.style.width = on.offsetWidth + "px"; knob.style.transform = `translateX(${on.offsetLeft - 3}px)`; }
+function setView(v) {
+  $$(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+  $("#pane-map").classList.toggle("on", v === "map"); $("#pane-powers").classList.toggle("on", v === "powers");
+  placeKnob();
+}
+function show(target) {
+  if (target === "map") { setView("map"); syncMock("map"); return; }
+  setView("powers");
+  const kind = target === "overview" ? "overview" : target.startsWith("sys") ? "sys" : "power";
+  $("#v-overview").hidden = kind !== "overview"; $("#v-sys").hidden = kind !== "sys"; $("#v-power").hidden = kind !== "power";
+  for (const id of ["v-overview", "v-sys", "v-power"]) { const n = $("#" + id); if (!n.hidden) { n.style.animation = "none"; n.offsetWidth; n.style.animation = "rise .35s var(--ease)"; } }
+  const first = $(`.tree .node[data-go="${target}"]`);
+  $$(".tree .node").forEach(n => n.setAttribute("aria-pressed", String(n === first)));
+  syncMock(kind === "overview" ? "overview" : kind === "sys" ? "sys-qi" : "pw-flame");
+}
+function syncMock(k) { $$(".mockbar button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mock === k))); }
+$$(".seg button").forEach(b => b.addEventListener("click", () => show(b.dataset.view === "map" ? "map" : "overview")));
+$$("[data-go]").forEach(b => b.addEventListener("click", () => {
+  show(b.dataset.go === "sys-pact" || b.dataset.go === "sys-curse" ? "sys-qi" : b.dataset.go);
+  if (b.classList.contains("node")) $$(".tree .node").forEach(n => n.setAttribute("aria-pressed", String(n === b)));
+}));
+$$("[data-view-go]").forEach(b => b.addEventListener("click", () => show("overview")));
+$$(".mockbar button").forEach(b => b.addEventListener("click", () => show(b.dataset.mock)));
+window.addEventListener("resize", placeKnob);
+document.fonts.ready.then(placeKnob); placeKnob();
+</script>
+</body>
+</html>
