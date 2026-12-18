@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useSyncExternalStore } from "react"
+import { useState, useEffect, useRef, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import {
     DndContext,
@@ -95,7 +95,7 @@ export function TimelineBoard({
     trayNotes = [],
     openQuestions = 0,
 }: TimelineBoardProps) {
-    const [events, setEvents] = useState<TimelineEvent[]>(initialEvents)
+    const [events, setEvents] = useState<TimelineEvent[]>(() => [...initialEvents].sort((x, y) => x.orderIndex - y.orderIndex))
     const [selectedId, setSelectedId] = useState<string | null>(null)
     // ถาดไอเดีย (task.md 20D) — เปิด/ปิดจำต่อนิยาย · รายการเป็น state ในหน้าจอ (แหล่งจริงคือ idea_vault)
     const trayKey = `plot-board:tray:${novelId}`
@@ -136,7 +136,7 @@ export function TimelineBoard({
     })
 
     // useState's initializer only runs once — server refetch (router.refresh() after create/delete) needs this to reach the board
-    useEffect(() => { setEvents(initialEvents) }, [initialEvents])
+    useEffect(() => { setEvents([...initialEvents].sort((x, y) => x.orderIndex - y.orderIndex)) }, [initialEvents])
     const [activeId, setActiveId] = useState<string | null>(null)
 
     // ── Filter / lens state ──
@@ -246,93 +246,80 @@ export function TimelineBoard({
         })
     )
 
+    // ฉากในคอลัมน์เรียงตาม orderIndex — ทุกครั้งที่ลากต้องเขียน orderIndex ใหม่ตามตำแหน่งใน array
+    // ไม่งั้นคอลัมน์จะเรียงกลับตามค่าเดิม (ลากแล้วเด้งกลับ) และลำดับที่บันทึกไม่ตรงกับที่เห็น
+    const renumber = (list: TimelineEvent[]) => {
+        const seen: Record<string, number> = {}
+        return list.map(e => {
+            const key = e.relatedChapterId ?? ""
+            const orderIndex = seen[key] ?? 0
+            seen[key] = orderIndex + 1
+            return e.orderIndex === orderIndex ? e : { ...e, orderIndex }
+        })
+    }
+    const eventsRef = useRef(events)
+    eventsRef.current = events
+    const dragStartSnapshot = useRef<TimelineEvent[] | null>(null)
+
     const handleDragStart = (event: DragStartEvent) => {
-        const { active } = event
-        setActiveId(active.id as string)
+        dragStartSnapshot.current = eventsRef.current
+        setActiveId(event.active.id as string)
     }
 
     const handleDragOver = (event: DragOverEvent) => {
         const { active, over } = event
-        if (!over) return
+        if (!over || active.id === over.id) return
+        const overId = over.id as string
 
-        const activeId = active.id
-        const overId = over.id
+        setEvents(prev => {
+            const activeIndex = prev.findIndex(e => e.id === active.id)
+            if (activeIndex < 0) return prev
+            const overIndex = prev.findIndex(e => e.id === overId)
 
-        if (activeId === overId) return
+            if (overIndex >= 0) {
+                const next = [...prev]
+                next[activeIndex] = { ...next[activeIndex], relatedChapterId: prev[overIndex].relatedChapterId }
+                return renumber(arrayMove(next, activeIndex, overIndex))
+            }
+            if (chapters.some(c => c.id === overId) && prev[activeIndex].relatedChapterId !== overId) {
+                // วางลงคอลัมน์ (ว่างหรือพื้นที่ใต้การ์ด) = ไปท้ายบทนั้น
+                const moved = { ...prev[activeIndex], relatedChapterId: overId }
+                const rest = prev.filter((_, i) => i !== activeIndex)
+                return renumber([...rest, moved])
+            }
+            return prev
+        })
+    }
 
-        const isActiveEvent = true // We only drag events
-        const isOverEvent = events.some(e => e.id === overId)
-        const isOverChapter = chapters.some(c => c.id === overId)
-
-        if (isActiveEvent && isOverEvent) {
-            setEvents((events) => {
-                const activeIndex = events.findIndex((e) => e.id === activeId)
-                const overIndex = events.findIndex((e) => e.id === overId)
-
-                if (events[activeIndex].relatedChapterId !== events[overIndex].relatedChapterId) {
-                    const newEvents = [...events];
-                    newEvents[activeIndex] = {
-                        ...newEvents[activeIndex],
-                        relatedChapterId: events[overIndex].relatedChapterId
-                    };
-                    return arrayMove(newEvents, activeIndex, overIndex);
-                }
-
-                return arrayMove(events, activeIndex, overIndex)
-            })
-        }
-
-        if (isActiveEvent && isOverChapter) {
-            setEvents((events) => {
-                const activeIndex = events.findIndex((e) => e.id === activeId)
-
-                const newEvents = [...events];
-                newEvents[activeIndex] = {
-                    ...newEvents[activeIndex],
-                    relatedChapterId: overId as string
-                };
-                return arrayMove(newEvents, activeIndex, activeIndex)
-            })
-        }
+    const handleDragCancel = () => {
+        setActiveId(null)
+        if (dragStartSnapshot.current) setEvents(dragStartSnapshot.current)
+        dragStartSnapshot.current = null
     }
 
     const handleDragEnd = async (event: DragEndEvent) => {
         setActiveId(null)
-        const { active, over } = event
-        if (!over) return
+        const before = dragStartSnapshot.current
+        dragStartSnapshot.current = null
+        if (!before) return
+        // ไม่ return ตอน active.id === over.id — หลัง dragOver ย้ายการ์ดแล้ว over มักเป็นตัวมันเอง
+        if (!event.over) { setEvents(before); return }
 
-        const activeId = active.id as string
-        const overId = over.id as string
-
-        if (activeId === overId) return
-
-        const activeEvent = events.find(e => e.id === activeId)
-        if (!activeEvent) return
-
-        const updatesToSave: { id: string; orderIndex: number; relatedChapterId: string | null }[] = []
-
-        const orderedEventsByChapter: Record<string, TimelineEvent[]> = {}
-        events.forEach(e => {
-            if (e.relatedChapterId) {
-                if (!orderedEventsByChapter[e.relatedChapterId]) orderedEventsByChapter[e.relatedChapterId] = []
-                orderedEventsByChapter[e.relatedChapterId].push(e)
-            }
-        })
-
-        Object.entries(orderedEventsByChapter).forEach(([chapId, chapEvents]) => {
-            chapEvents.forEach((e, idx) => {
-                updatesToSave.push({
-                    id: e.id,
-                    orderIndex: idx,
-                    relatedChapterId: chapId
-                })
+        const after = eventsRef.current
+        const prevById = new Map(before.map(e => [e.id, e]))
+        const updates = after
+            .filter(e => e.relatedChapterId)
+            .filter(e => {
+                const p = prevById.get(e.id)
+                return !p || p.orderIndex !== e.orderIndex || p.relatedChapterId !== e.relatedChapterId
             })
-        })
+            .map(e => ({ id: e.id, orderIndex: e.orderIndex, relatedChapterId: e.relatedChapterId }))
+        if (updates.length === 0) return
 
-        try {
-            await reorderTimelineEvents(updatesToSave)
-        } catch (error) {
-            console.error("Failed to update timeline", error)
+        const res = await reorderTimelineEvents(updates)
+        if (!res.success) {
+            setEvents(before)
+            toast.error("ย้ายฉากไม่สำเร็จ ลองใหม่อีกครั้ง")
         }
     }
 
@@ -373,6 +360,7 @@ export function TimelineBoard({
             onDragStart={handleDragStart}
             onDragOver={handleDragOver}
             onDragEnd={handleDragEnd}
+            onDragCancel={handleDragCancel}
         >
             <div className="h-full flex flex-col relative">
                 {/* เครื่องมือกระดาน — portal เข้าแถบแท็บของหน้า หน้าตาเดียวกับแท็บ */}

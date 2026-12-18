@@ -54,10 +54,10 @@ export default async function DashboardPage() {
 
   return (
     <PageWrapper breadcrumbs={[{ label: "ชั้นหนังสือ", href: "/dashboard" }]}>
-      <div className="max-w-6xl mx-auto px-4 md:px-6 py-4 md:py-6">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 md:py-8">
         <div className="flex items-end justify-between gap-6 flex-wrap">
           <div>
-            <h1 className="font-display font-medium text-[28px] leading-[1.2] tracking-[-0.01em] text-foreground">
+            <h1 className="font-display font-medium text-[32px] leading-[1.2] tracking-[-0.01em] text-foreground">
               ชั้นหนังสือ
             </h1>
             <p className="mt-1.5 text-sm text-muted-foreground">
@@ -88,7 +88,7 @@ export default async function DashboardPage() {
           <div className="mt-8 grid grid-cols-1 md:grid-cols-[auto_1fr_auto] items-center gap-6 rounded-xl border border-border bg-card p-5 md:px-6">
             <div
               aria-hidden="true"
-              className="hidden md:block relative w-10 h-24 rounded-[3px] overflow-hidden shadow-[inset_-6px_0_10px_rgb(0_0_0/0.25),inset_1px_0_0_oklch(1_0_0/0.08)]"
+              className="hidden md:block relative w-14 h-32 rounded-[3px] overflow-hidden shadow-[inset_-6px_0_10px_rgb(0_0_0/0.25),inset_1px_0_0_oklch(1_0_0/0.08)]"
               style={{ background: novelBindingColor(resumeNovel.id) }}
             >
               <span
@@ -105,7 +105,7 @@ export default async function DashboardPage() {
               <div className="text-[13px] text-muted-foreground">
                 เขียนต่อจากครั้งก่อน
               </div>
-              <h2 className="mt-0.5 font-display font-medium text-xl leading-snug text-foreground truncate">
+              <h2 className="mt-0.5 font-display font-medium text-2xl leading-snug text-foreground truncate">
                 {resumeNovel.title}
               </h2>
               {resumeNovel.description && (
@@ -167,7 +167,7 @@ export default async function DashboardPage() {
                     type="button"
                     title="เริ่มเล่มใหม่"
                     aria-label="เริ่มเล่มใหม่"
-                    className="ml-2 h-[200px] w-14 shrink-0 rounded-[3px] border border-dashed border-border/80 grid place-items-center text-muted-foreground hover:border-[var(--forge-gold)] hover:text-[var(--forge-gold)] transition-colors"
+                    className="ml-2 h-[264px] w-16 shrink-0 rounded-[3px] border border-dashed border-border/80 grid place-items-center text-muted-foreground hover:border-[var(--forge-gold)] hover:text-[var(--forge-gold)] transition-colors"
                   >
                     <Plus className="h-5 w-5" />
                   </button>

@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { User, MapPin, Target, Eye } from "lucide-react"
 import { getNote, updateNote, getNotes } from "@/server/note"
+import { toast } from "sonner"
 import { getWorldSystemsByNovelId } from "@/server/world-systems"
 import type { WorldSystem } from "@/db/schema"
 
@@ -180,6 +181,7 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
             ? activePlotIds.filter(id => id !== targetId)
             : [...activePlotIds, targetId]
             
+        const prevUsageMap = plotUsageMap
         setActivePlotIds(newActiveIds)
         
         // Optimistic update for plot usage map
@@ -201,12 +203,14 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
         })
         
         try {
-            await updateNote(noteId, { activePlotIds: newActiveIds })
+            // server action คืน { success: false } ไม่ throw — ต้องเช็คเอง
+            const res = await updateNote(noteId, { activePlotIds: newActiveIds })
+            if (!res.success) throw new Error(res.message)
         } catch (error) {
             console.error("Failed to update active plots:", error)
-            // Revert on failure
             setActivePlotIds(activePlotIds)
-            // Note: Not reverting plotUsageMap for simplicity unless necessary
+            setPlotUsageMap(prevUsageMap)
+            toast.error("บันทึกพล็อตที่ใช้ในโน้ตนี้ไม่สำเร็จ")
         } finally {
             setIsUpdatingActive(false)
         }

@@ -4,7 +4,8 @@ import { db } from "@/db/drizzle";
 import { characters, characterRelationships, relationshipHistory, chapters } from "@/db/schema";
 import { eq, and, desc, asc, sql } from "drizzle-orm";
 import { CHARACTER_SECTIONS, type CharacterSection } from "@/lib/character-profile";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { CACHE_TAGS } from "@/lib/cache-config";
 import { v2 as cloudinary } from "cloudinary";
 import { addReference, removeReferenceEdge } from "./references"; // Context Fabric dual-write (P4)
 import { requireNovelAccess } from "@/lib/authz";
@@ -68,6 +69,7 @@ export async function createCharacter(data: {
             .returning();
 
         revalidatePath(`/dashboard/project/${data.novelId}/characters`);
+        revalidateTag(CACHE_TAGS.novel(data.novelId), { expire: 0 }); // จำนวนตัวละครในหน้าภาพรวม
 
         return { success: true, data: newCharacter };
     } catch (error) {
@@ -254,6 +256,7 @@ export async function deleteCharacter(characterId: string) {
         }
 
         revalidatePath(`/dashboard/project/${deletedCharacter.novelId}/characters`);
+        revalidateTag(CACHE_TAGS.novel(deletedCharacter.novelId), { expire: 0 });
 
         return { success: true, data: deletedCharacter };
     } catch (error) {

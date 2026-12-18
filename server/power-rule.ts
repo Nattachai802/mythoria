@@ -7,7 +7,9 @@ import { revalidatePath } from "next/cache";
 import { requireNovelAccess } from "@/lib/authz";
 
 // ห้าม export — ไฟล์ 'use server' export ได้แค่ async function ค่าคงที่จะทำ build พัง
-const RULE_KINDS = ["cost", "limit", "forbidden", "condition"] as const;
+// limit = ข้อจำกัด · cost = ราคา · weakness = จุดอ่อน · condition = เงื่อนไขก่อนใช้ · vow = คำสาบาน · forbidden = ข้อห้าม
+const RULE_KINDS = ["limit", "cost", "weakness", "condition", "vow", "forbidden"] as const;
+const RULE_WEIGHTS = ["light", "medium", "heavy"] as const;
 const RULE_SEVERITIES = ["hard", "soft"] as const;
 
 type RuleInput = {
@@ -16,6 +18,13 @@ type RuleInput = {
     kind?: string;
     severity?: string;
     powerIds?: string[];
+    systemId?: string | null;
+    schoolId?: string | null;
+    weight?: string | null;
+    vowBoost?: string | null;
+    vowPenalty?: string | null;
+    exceptions?: { chapterId: string | null; reason: string; explained: boolean }[] | null;
+    revealedChapterId?: string | null;
 };
 
 // กัน kind/severity แปลกปลอมหลุดลง DB — คอลัมน์เป็น text เปล่า ไม่มี enum คุมให้
@@ -27,6 +36,14 @@ function clean(data: RuleInput) {
         severity: (RULE_SEVERITIES as readonly string[]).includes(data.severity ?? "") ? data.severity! : "hard",
         // ไม่ส่ง powerIds มา = ไม่ได้ตั้งใจแก้ขอบเขต — ตอน update ต้องไม่ล้างเป็นกฎทั้งเล่มเงียบ ๆ
         ...(data.powerIds ? { powerIds: data.powerIds } : {}),
+        // ช่องใหม่: ส่งมาเท่านั้นถึงเขียน (undefined = ไม่แตะ) — ฟอร์มเดิมที่ไม่รู้จักช่องพวกนี้จะไม่ล้างค่า
+        ...(data.systemId !== undefined ? { systemId: data.systemId } : {}),
+        ...(data.schoolId !== undefined ? { schoolId: data.schoolId } : {}),
+        ...(data.weight !== undefined ? { weight: (RULE_WEIGHTS as readonly string[]).includes(data.weight ?? "") ? data.weight : null } : {}),
+        ...(data.vowBoost !== undefined ? { vowBoost: data.vowBoost?.trim() || null } : {}),
+        ...(data.vowPenalty !== undefined ? { vowPenalty: data.vowPenalty?.trim() || null } : {}),
+        ...(data.exceptions !== undefined ? { exceptions: data.exceptions?.filter((e) => e.reason?.trim()) ?? null } : {}),
+        ...(data.revealedChapterId !== undefined ? { revealedChapterId: data.revealedChapterId } : {}),
     };
 }
 
@@ -56,6 +73,7 @@ export async function createPowerRule(novelId: string, data: RuleInput) {
             .returning();
 
         revalidatePath(`/dashboard/project/${novelId}/powers`);
+        revalidatePath(`/dashboard/project/${novelId}/worldbuilding`);
         return { success: true, data: rule };
     } catch (error) {
         console.error("Error creating power rule:", error);
@@ -78,6 +96,7 @@ export async function updatePowerRule(id: string, novelId: string, data: RuleInp
         if (!rule) return { success: false, error: "ไม่พบกฎนี้ในเรื่อง" };
 
         revalidatePath(`/dashboard/project/${novelId}/powers`);
+        revalidatePath(`/dashboard/project/${novelId}/worldbuilding`);
         return { success: true, data: rule };
     } catch (error) {
         console.error("Error updating power rule:", error);
@@ -96,6 +115,7 @@ export async function deletePowerRule(id: string, novelId: string) {
         if (!deleted.length) return { success: false, error: "ไม่พบกฎนี้ในเรื่อง" };
 
         revalidatePath(`/dashboard/project/${novelId}/powers`);
+        revalidatePath(`/dashboard/project/${novelId}/worldbuilding`);
         return { success: true };
     } catch (error) {
         console.error("Error deleting power rule:", error);
@@ -139,6 +159,7 @@ export async function importLimitationsAsRules(novelId: string) {
         if (rows.length) await db.insert(powerRules).values(rows);
 
         revalidatePath(`/dashboard/project/${novelId}/powers`);
+        revalidatePath(`/dashboard/project/${novelId}/worldbuilding`);
         return { success: true, imported: rows.length };
     } catch (error) {
         console.error("Error importing limitations:", error);

@@ -7,6 +7,7 @@ import { syncChapterCharactersFromNotes } from "./analysis-helper";
 import { recalculateNovelWordCountFromNotes } from "./word-count";
 import { queueNoteForStateExtraction } from "./character-state-extractor";
 import { revalidateTag, revalidatePath, unstable_cache } from "next/cache";
+import { after } from "next/server";
 import { CACHE_TAGS, CACHE_DURATION } from "@/lib/cache-config";
 import { NoteStatus } from "@/lib/note-constants";
 import { requireNovelAccess, authErrorMessage } from "@/lib/authz";
@@ -38,8 +39,8 @@ export const createNote = async (data: InsertNote) => {
         }).returning();
 
         // Clear cache (Next.js 16 requires 2 args: tag, profile)
-        revalidateTag(CACHE_TAGS.notes(newNote.novelId), "default");
-        revalidateTag(CACHE_TAGS.novel(newNote.novelId), "default");
+        revalidateTag(CACHE_TAGS.notes(newNote.novelId), { expire: 0 });
+        revalidateTag(CACHE_TAGS.novel(newNote.novelId), { expire: 0 });
 
         // Trigger auto-analysis if linked to a chapter
         if (newNote.linkedToChapterId) {
@@ -48,8 +49,8 @@ export const createNote = async (data: InsertNote) => {
         }
 
         // Recalculate novel word count in background
-        recalculateNovelWordCountFromNotes(newNote.novelId)
-            .catch(err => console.error("Word count recalculation failed:", err));
+        // after(): นับหลังตอบกลับ แต่ยังอยู่ใน request ทำให้ล้าง cache นิยายได้จริง (ไม่งั้นจำนวนคำค้าง)
+        after(() => recalculateNovelWordCountFromNotes(newNote.novelId));
 
         // Queue for character state extraction
         queueNoteForStateExtraction(newNote.id, newNote.novelId)
@@ -172,7 +173,7 @@ export const updateNote = async (noteId: string, data: Partial<InsertNote>) => {
             .returning();
 
         // Clear cache
-        revalidateTag(CACHE_TAGS.notes(updatedNote.novelId), "default");
+        revalidateTag(CACHE_TAGS.notes(updatedNote.novelId), { expire: 0 });
         // Trigger auto-analysis if linked to a chapter
         if (updatedNote.linkedToChapterId) {
             // Run in background (fire and forget) to not block UI
@@ -182,8 +183,7 @@ export const updateNote = async (noteId: string, data: Partial<InsertNote>) => {
 
         // Recalculate novel word count in background (only if content was updated)
         if (data.content !== undefined) {
-            recalculateNovelWordCountFromNotes(updatedNote.novelId)
-                .catch(err => console.error("Word count recalculation failed:", err));
+            after(() => recalculateNovelWordCountFromNotes(updatedNote.novelId));
 
             // Queue for character state extraction
             queueNoteForStateExtraction(updatedNote.id, updatedNote.novelId)
@@ -215,12 +215,11 @@ export const deleteNote = async (noteId: string) => {
         await db.update(notes).set({ deletedAt: new Date() }).where(and(eq(notes.id, noteId), isNull(notes.deletedAt)));
 
         // Clear cache
-        revalidateTag(CACHE_TAGS.notes(novelId), "default");
-        revalidateTag(CACHE_TAGS.novel(novelId), "default");
+        revalidateTag(CACHE_TAGS.notes(novelId), { expire: 0 });
+        revalidateTag(CACHE_TAGS.novel(novelId), { expire: 0 });
 
         // Recalculate novel word count after deletion
-        recalculateNovelWordCountFromNotes(novelId)
-            .catch(err => console.error("Word count recalculation failed:", err));
+        after(() => recalculateNovelWordCountFromNotes(novelId));
 
         return { success: true, message: "Note deleted successfully" };
     } catch (error) {
@@ -326,7 +325,7 @@ export const getOrCreateNextNote = async (
         }
 
         // Revalidate cache ให้ notes list อัปเดต
-        revalidateTag(CACHE_TAGS.notes(novelId), "default");
+        revalidateTag(CACHE_TAGS.notes(novelId), { expire: 0 });
 
         const url = `/dashboard/project/${novelId}/note/${newNote.id}`;
         console.log("[getOrCreateNextNote] Created new note, redirecting to:", url);

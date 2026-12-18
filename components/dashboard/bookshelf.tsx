@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { NovelActions } from "@/components/dashboard/novel-actions"
 import { NOVEL_STATUS, novelBindingColor } from "@/lib/novel-theme"
 import { BookOpen, PenTool } from "lucide-react"
+import { BookOpenOverlay } from "@/components/dashboard/book-open-overlay"
 
 export interface ShelfNovel {
     id: string
@@ -19,10 +20,10 @@ export interface ShelfNovel {
 }
 
 // Spine geometry
-const SPINE_H = 208
-const ROW_GAP = 28
-const MIN_W = 48
-const MAX_W = 96
+const SPINE_H = 264
+const ROW_GAP = 32
+const MIN_W = 60
+const MAX_W = 120
 
 function spineWidth(wordCount: number) {
     // 0 คำ → MIN, ~120k คำ → MAX
@@ -32,7 +33,7 @@ function spineWidth(wordCount: number) {
 
 function BookSpine({ novel, isLast }: { novel: ShelfNovel; isLast: boolean }) {
     const router = useRouter()
-    const [opening, setOpening] = useState(false)
+    const [opening, setOpening] = useState<DOMRect | null>(null)
     const href = `/dashboard/project/${novel.id}`
 
     const binding = novelBindingColor(novel.id)
@@ -53,9 +54,10 @@ function BookSpine({ novel, isLast }: { novel: ShelfNovel; isLast: boolean }) {
             router.push(href)
             return
         }
-        setOpening(true)
-        // pull the book off the shelf, then navigate
-        setTimeout(() => router.push(href), 300)
+        router.prefetch(href)
+        setOpening(e.currentTarget.getBoundingClientRect())
+        // cover finishes swinging at ~1s; start the route a bit before
+        setTimeout(() => router.push(href), 800)
     }
 
     return (
@@ -68,11 +70,9 @@ function BookSpine({ novel, isLast }: { novel: ShelfNovel; isLast: boolean }) {
                     <Link
                         href={href}
                         onClick={handleOpen}
-                        aria-disabled={opening}
-                        className={`relative block rounded-t-[3px] rounded-b-[1px] overflow-hidden outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-[var(--forge-gold)] shadow-[inset_-8px_0_12px_rgb(0_0_0/0.28),inset_1px_0_0_oklch(1_0_0/0.1),0_1px_0_rgb(0_0_0/0.4)] transition-[transform,opacity] duration-300 ease-out ${
-                            opening
-                                ? "-translate-y-6 scale-105 opacity-0 pointer-events-none"
-                                : ""
+                        aria-disabled={!!opening}
+                        className={`relative block rounded-t-[3px] rounded-b-[1px] overflow-hidden outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-[var(--forge-gold)] shadow-[inset_-8px_0_12px_rgb(0_0_0/0.28),inset_1px_0_0_oklch(1_0_0/0.1),0_1px_0_rgb(0_0_0/0.4)] ${
+                            opening ? "opacity-0 pointer-events-none" : ""
                         }`}
                         style={{ height: SPINE_H, background: binding }}
                     >
@@ -84,7 +84,7 @@ function BookSpine({ novel, isLast }: { novel: ShelfNovel; isLast: boolean }) {
 
                         {/* vertical title */}
                         <div className="absolute inset-x-0 top-1.5 bottom-8 z-10 flex items-center justify-center">
-                            <span className="inline-block max-w-[150px] -rotate-90 whitespace-nowrap overflow-hidden text-ellipsis font-display font-semibold text-[13px] tracking-tight text-white/90">
+                            <span className="inline-block max-w-[200px] -rotate-90 whitespace-nowrap overflow-hidden text-ellipsis font-display font-semibold text-[15px] tracking-tight text-white/90">
                                 {novel.title}
                             </span>
                         </div>
@@ -129,6 +129,10 @@ function BookSpine({ novel, isLast }: { novel: ShelfNovel; isLast: boolean }) {
             <div className="absolute top-1 right-0.5 z-20 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                 <NovelActions novelId={novel.id} novelTitle={novel.title} />
             </div>
+
+            {opening && (
+                <BookOpenOverlay from={opening} title={novel.title} binding={binding} headband={status.color} />
+            )}
 
             {isLast && (
                 <span

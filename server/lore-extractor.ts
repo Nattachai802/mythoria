@@ -211,7 +211,7 @@ Lore Content:
         }
 
         // 6. Cache revalidation to ensure the UI gets updated
-        revalidateTag(CACHE_TAGS.ideas(novelId), "default");
+        revalidateTag(CACHE_TAGS.ideas(novelId), { expire: 0 });
         revalidatePath(`/dashboard/project/${novelId}/worldbuilding`);
         revalidatePath(`/dashboard/project/${novelId}/idea`);
 

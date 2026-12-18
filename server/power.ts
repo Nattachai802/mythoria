@@ -1,7 +1,7 @@
 'use server';
 
 import { db } from "@/db/drizzle";
-import { powers, powerLevels, powerCombinations, Power, PowerLevel, PowerCombination } from "@/db/schema";
+import { powers, powerLevels, powerCombinations, powerSystems, powerSchools, Power, PowerLevel, PowerCombination } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { addReference, removeReferenceEdge } from "./references"; // Context Fabric dual-write (P4)
@@ -109,6 +109,11 @@ export async function updatePower(
         access: string;
         accessNote: string;
         baseline: string;
+        systemId: string | null;
+        schoolId: string | null;
+        risk: string | null;
+        afterDeath: string | null;
+        revealedChapterId: string | null;
     }>
 ) {
     try {
@@ -117,6 +122,20 @@ export async function updatePower(
             return { success: false, error: "Power not found" };
         }
         await requireNovelAccess(owner.novelId);
+
+        // ระบบ/สายต้องอยู่ในเรื่องเดียวกัน และสายต้องเป็นของระบบที่พลังอยู่ (ไม่งั้นต้นไม้แสดงผิดที่)
+        if (data.systemId) {
+            const [sys] = await db.select({ id: powerSystems.id }).from(powerSystems)
+                .where(and(eq(powerSystems.id, data.systemId), eq(powerSystems.novelId, owner.novelId))).limit(1);
+            if (!sys) return { success: false, error: "ไม่พบระบบนี้ในเรื่อง" };
+        }
+        if (data.schoolId) {
+            const [cur] = await db.select({ systemId: powers.systemId }).from(powers).where(eq(powers.id, powerId)).limit(1);
+            const systemId = data.systemId !== undefined ? data.systemId : cur?.systemId;
+            const [sc] = await db.select({ systemId: powerSchools.systemId }).from(powerSchools)
+                .where(and(eq(powerSchools.id, data.schoolId), eq(powerSchools.novelId, owner.novelId))).limit(1);
+            if (!sc || sc.systemId !== systemId) return { success: false, error: "สายนี้ไม่ได้อยู่ในระบบของพลัง" };
+        }
 
         const [updatedPower] = await db
             .update(powers)
@@ -129,6 +148,7 @@ export async function updatePower(
         }
 
         revalidatePath(`/dashboard/project/${updatedPower.novelId}/powers`);
+        revalidatePath(`/dashboard/project/${updatedPower.novelId}/worldbuilding`);
 
         return { success: true, data: updatedPower };
     } catch (error) {

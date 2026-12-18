@@ -74,7 +74,7 @@ export function GlobalSearch() {
             { label: "คลังไอเดีย (Ideas)", keywords: "idea ไอเดีย คลัง โน้ต จดไว้ vault", icon: MessageSquareText, href: `${base}/idea` },
             { label: "ตัวละคร (Characters)", keywords: "character ตัวละคร cast", icon: Users, href: `${base}/characters` },
             { label: "สร้างโลก (World Building)", keywords: "world building lore สถานที่ ของวิเศษ ก๊ก", icon: Globe, href: `${base}/worldbuilding` },
-            { label: "พลัง (Powers)", keywords: "power พลัง ความสามารถ", icon: Zap, href: `${base}/powers` },
+            { label: "พลัง (Powers)", keywords: "power พลัง ความสามารถ", icon: Zap, href: `${base}/worldbuilding?open=powers` },
             { label: "World Graph", keywords: "graph กราฟ ความเชื่อมโยง librarian", icon: Share2, href: `${base}/graph` },
             { label: "วิเคราะห์ (Analytics)", keywords: "analytics วิเคราะห์ สถิติ stylometry", icon: BarChart3, href: `${base}/analytics` },
             { label: "ตั้งค่า (Settings)", keywords: "settings ตั้งค่า", icon: Settings, href: `${base}/settings` },

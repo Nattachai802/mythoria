@@ -76,10 +76,10 @@ export function AnalyticsView({
   const maxBookWords = rankedBooks[0]?.wordCount || 1
 
   return (
-    <div className="max-w-6xl mx-auto px-4 md:px-6 py-4 md:py-6 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 md:py-8 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="font-display font-medium text-[28px] leading-[1.2] tracking-[-0.01em] text-foreground">
+        <h1 className="font-display font-medium text-[32px] leading-[1.2] tracking-[-0.01em] text-foreground">
           สถิติการเขียน
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
@@ -95,7 +95,7 @@ export function AnalyticsView({
       <div className="rounded-xl border border-border bg-card grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-border">
         <div className="p-5">
           <div className="text-[13px] text-muted-foreground">คำทั้งหมด</div>
-          <div className="mt-2 font-display font-medium text-[28px] leading-[1.1]">
+          <div className="mt-2 font-display font-medium text-[32px] leading-[1.1]">
             <CountNumber value={totals.words} />
           </div>
           {monthDeltaPct !== null && (
@@ -116,7 +116,7 @@ export function AnalyticsView({
 
         <div className="p-5">
           <div className="text-[13px] text-muted-foreground">นิยาย</div>
-          <div className="mt-2 font-display font-medium text-[28px] leading-[1.1]">
+          <div className="mt-2 font-display font-medium text-[32px] leading-[1.1]">
             <CountNumber value={totals.novels} />
           </div>
           <div className="mt-1.5 text-xs text-muted-foreground">
@@ -127,7 +127,7 @@ export function AnalyticsView({
 
         <div className="p-5">
           <div className="text-[13px] text-muted-foreground">วันที่ลงมือเขียน</div>
-          <div className="mt-2 font-display font-medium text-[28px] leading-[1.1]">
+          <div className="mt-2 font-display font-medium text-[32px] leading-[1.1]">
             <CountNumber value={totals.activeDays} />
           </div>
           <div className="mt-1.5 text-xs text-muted-foreground">จาก 90 วันล่าสุด</div>
@@ -135,7 +135,7 @@ export function AnalyticsView({
 
         <div className="p-5">
           <div className="text-[13px] text-muted-foreground">เขียนต่อเนื่อง</div>
-          <div className="mt-2 font-display font-medium text-[28px] leading-[1.1] text-[var(--forge-gold)]">
+          <div className="mt-2 font-display font-medium text-[32px] leading-[1.1] text-[var(--forge-gold)]">
             <CountNumber value={streak.current} />
             <span className="ml-1.5 text-sm font-normal text-muted-foreground">
               วัน

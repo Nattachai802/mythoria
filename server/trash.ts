@@ -72,9 +72,9 @@ export const restoreFromTrash = async (kind: TrashEntry["kind"], id: string) => 
         const table = kind === "novel" ? novels : kind === "chapter" ? chapters : notes;
         await db.update(table).set({ deletedAt: null }).where(eq(table.id, id));
 
-        revalidateTag(CACHE_TAGS.novel(novelId), "default");
-        revalidateTag(CACHE_TAGS.notes(novelId), "default");
-        revalidateTag(CACHE_TAGS.chapters(novelId), "default");
+        revalidateTag(CACHE_TAGS.novel(novelId), { expire: 0 });
+        revalidateTag(CACHE_TAGS.notes(novelId), { expire: 0 });
+        revalidateTag(CACHE_TAGS.chapters(novelId), { expire: 0 });
         return { success: true, message: "กู้คืนแล้ว" };
     } catch (error) {
         console.error("Restore error:", error);
@@ -96,9 +96,9 @@ export const purgeFromTrash = async (kind: TrashEntry["kind"], id: string) => {
         // ต้องอยู่ในถังขยะอยู่แล้วเท่านั้น — กัน bug ที่ไหนก็ตามเรียกฟังก์ชันนี้กับของที่ยังใช้งานอยู่
         await db.delete(table).where(and(eq(table.id, id), isNotNull(table.deletedAt)));
 
-        revalidateTag(CACHE_TAGS.novel(novelId), "default");
-        revalidateTag(CACHE_TAGS.notes(novelId), "default");
-        revalidateTag(CACHE_TAGS.chapters(novelId), "default");
+        revalidateTag(CACHE_TAGS.novel(novelId), { expire: 0 });
+        revalidateTag(CACHE_TAGS.notes(novelId), { expire: 0 });
+        revalidateTag(CACHE_TAGS.chapters(novelId), { expire: 0 });
         return { success: true, message: "ลบถาวรแล้ว" };
     } catch (error) {
         console.error("Purge error:", error);

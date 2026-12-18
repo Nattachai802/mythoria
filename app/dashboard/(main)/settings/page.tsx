@@ -16,9 +16,9 @@ export default async function SettingsPage() {
         { label: "ตั้งค่า", href: "/dashboard/settings" },
       ]}
     >
-      <div className="max-w-5xl mx-auto w-full px-4 md:px-6 py-4 md:py-6">
+      <div className="max-w-7xl mx-auto w-full px-4 md:px-8 py-4 md:py-8">
         <div>
-          <h1 className="font-display font-medium text-[28px] leading-[1.2] tracking-[-0.01em] text-foreground">
+          <h1 className="font-display font-medium text-[32px] leading-[1.2] tracking-[-0.01em] text-foreground">
             ตั้งค่า
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">

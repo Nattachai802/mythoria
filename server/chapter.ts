@@ -24,8 +24,8 @@ export const createChapter = async (novelId: string, title: string) => {
         }).returning();
 
         // Invalidate cache to show new chapter in UI immediately
-        revalidateTag(CACHE_TAGS.chapters(novelId), "default");
-        revalidateTag(CACHE_TAGS.novel(novelId), "default");
+        revalidateTag(CACHE_TAGS.chapters(novelId), { expire: 0 });
+        revalidateTag(CACHE_TAGS.novel(novelId), { expire: 0 });
 
         return { success: true, message: "Chapter created successfully", chapter };
     } catch (error) {
@@ -129,6 +129,10 @@ export const updateChapter = async (
             await recalculateNovelWordCount(updatedChapter.novelId);
         }
 
+        if (updatedChapter) {
+            revalidateTag(CACHE_TAGS.chapters(updatedChapter.novelId), { expire: 0 });
+            revalidateTag(CACHE_TAGS.novel(updatedChapter.novelId), { expire: 0 });
+        }
         return { success: true, message: "Chapter updated successfully", chapter: updatedChapter };
     } catch (error) {
         console.error("Update chapter error:", error);
@@ -155,6 +159,8 @@ export const deleteChapter = async (chapterId: string) => {
 
         // Recalculate novel word count after deletion
         await recalculateNovelWordCount(novelId);
+        revalidateTag(CACHE_TAGS.chapters(novelId), { expire: 0 });
+        revalidateTag(CACHE_TAGS.novel(novelId), { expire: 0 });
 
         return { success: true, message: "Chapter deleted successfully" };
     } catch (error) {

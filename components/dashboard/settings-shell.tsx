@@ -103,7 +103,7 @@ export function SettingsShell({ initialPresets, externalAi }: SettingsShellProps
   ];
 
   return (
-    <div className="mt-8 grid grid-cols-1 md:grid-cols-[200px_1fr] gap-8 md:gap-12 max-w-5xl">
+    <div className="mt-8 grid grid-cols-1 md:grid-cols-[220px_1fr] gap-8 md:gap-12">
       <nav
         aria-label="สารบัญการตั้งค่า"
         className="md:sticky md:top-8 self-start flex md:flex-col gap-1 overflow-x-auto"

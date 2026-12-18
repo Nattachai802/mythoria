@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Bug, Languages, Maximize2, Network, Package, ScrollText } from "lucide-react"
+import { Bug, Languages, Maximize2, Network, Package, ScrollText, Zap } from "lucide-react"
 import {
     Collapsible,
     CollapsibleChevron,
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
 
 export type PickKind = "item" | "lore" | "entity" | "culture"
 export type Picked = { kind: PickKind; id: string } | null
-export type FullView = "items" | "lore" | "entities" | "systems"
+export type FullView = "items" | "lore" | "entities" | "systems" | "powers"
 
 type Row = { id: string; name: string; tag?: string }
 
@@ -100,6 +100,18 @@ export function WorldIndex({ items, lore, entities, cultures, systemCount, picke
                     </section>
                 )
             })}
+            <section className="border-b border-border">
+                <button
+                    type="button"
+                    onClick={() => onOpenFull("powers")}
+                    className="group flex h-8 w-full items-center gap-2 px-2 text-left text-sm font-medium outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                    <span className="size-3.5 shrink-0" aria-hidden />
+                    <Zap className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">ระบบพลัง</span>
+                    <Maximize2 className="size-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity" aria-hidden />
+                </button>
+            </section>
             <section>
                 <button
                     type="button"

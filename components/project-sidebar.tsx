@@ -78,7 +78,7 @@ export function ProjectSidebar({ projectId, projectTitle, chapters = [], hasCont
             items: [
                 { title: "ตัวละครและฝ่าย", href: `/dashboard/project/${projectId}/characters`, icon: Users },
                 { title: "สร้างโลก", href: `/dashboard/project/${projectId}/worldbuilding`, icon: Globe },
-                { title: "ระบบพลัง", href: `/dashboard/project/${projectId}/powers`, icon: Zap },
+                { title: "ระบบพลัง", href: `/dashboard/project/${projectId}/worldbuilding?open=powers`, icon: Zap },
                 { title: "แผนผังโลก", href: `/dashboard/project/${projectId}/graph`, icon: Share2 },
                 { title: "นำเข้าไบเบิล", href: `/dashboard/project/${projectId}/import-bible`, icon: FileInput },
             ],
