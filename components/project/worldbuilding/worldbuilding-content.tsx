@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import {
     AlertTriangle,
     ChevronDown,
+    Map as MapIcon,
+    Zap,
     ChevronRight,
     Download,
     FileSpreadsheet,
@@ -80,9 +82,10 @@ interface WorldBuildingContentProps {
     mappedLocationIds?: string[];
     mapProps: Awaited<ReturnType<typeof loadRealMapProps>>;
     focus?: string | null;
-    /** ?open=powers[&pick=power:<id>] — มาจากเมนู "ระบบพลัง" เดิม */
-    initialFull?: FullView | null;
+    /** ?view=powers[&pick=power:<id>] — เปิดหน้าระบบพลังแทนแผนที่ */
+    initialView?: "map" | "powers";
     initialPowerPick?: { kind: "system" | "school" | "power"; id: string } | null;
+    powerSummary: { systems: { id: string; name: string; hardness: number; schools: number; powers: number }[]; powerCount: number };
 }
 
 export function WorldBuildingContent({
@@ -98,8 +101,9 @@ export function WorldBuildingContent({
     mappedLocationIds = [],
     mapProps,
     focus = null,
-    initialFull = null,
+    initialView = "map",
     initialPowerPick = null,
+    powerSummary,
 }: WorldBuildingContentProps) {
     const router = useRouter();
     const characters = (novel as any).characters || [];
@@ -110,7 +114,19 @@ export function WorldBuildingContent({
     const [jump, setJump] = useState<{ id: string; n: number } | null>(null);
     const [newPlace, setNewPlace] = useState<{ name: string; n: number } | null>(null);
     const [cmdOpen, setCmdOpen] = useState(false);
-    const [full, setFull] = useState<FullView | null>(initialFull); // มุมมองเต็มเดิม (ตาราง/ไทม์ไลน์/ระบบ) เปิดเป็นหน้าต่างซ้อน
+    const [full, setFull] = useState<FullView | null>(null);
+    // แผนที่ | ระบบพลัง — ระบบพลังได้พื้นที่เต็มเท่าแผนที่ (ไม่ใช่หน้าต่างซ้อน) · จำใน URL ให้ลิงก์ตรงได้
+    const [view, setViewState] = useState<"map" | "powers">(initialView);
+    const [powerPick, setPowerPick] = useState(initialPowerPick);
+    const setView = (v: "map" | "powers", pick: typeof initialPowerPick = null) => {
+        setPowerPick(pick);
+        setViewState(v);
+        const url = new URL(window.location.href);
+        url.searchParams.delete("open"); url.searchParams.delete("pick");
+        if (v === "powers") url.searchParams.set("view", "powers"); else url.searchParams.delete("view");
+        if (pick) url.searchParams.set("pick", `${pick.kind}:${pick.id}`);
+        window.history.replaceState(null, "", url); // ไม่ให้ server render ซ้ำ
+    }; // มุมมองเต็มเดิม (ตาราง/ไทม์ไลน์/ระบบ) เปิดเป็นหน้าต่างซ้อน
     const [editItem, setEditItem] = useState<any>(null);
     const [editEntity, setEditEntity] = useState<any>(null);
     const [editLore, setEditLore] = useState<any>(null);
@@ -216,7 +232,7 @@ export function WorldBuildingContent({
             {/* Header: แถบบนเดียว */}
             <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2 min-w-0">
-                    <Button
+                    {view === "map" && <Button
                         size="icon"
                         variant="ghost"
                         className="size-8 shrink-0 text-muted-foreground"
@@ -225,7 +241,7 @@ export function WorldBuildingContent({
                         onClick={() => setIndexOpen((o) => !o)}
                     >
                         <PanelLeft className="size-4" />
-                    </Button>
+                    </Button>}
                     <nav aria-label="เส้นทาง" className="flex items-center gap-1.5 text-sm text-muted-foreground min-w-0">
                         <Link
                             href={`/dashboard/project/${novelId}`}
@@ -238,6 +254,16 @@ export function WorldBuildingContent({
                             สร้างโลก
                         </h1>
                     </nav>
+                    <div role="group" aria-label="มุมมอง" className="ml-2 inline-flex rounded-[10px] border border-border bg-background p-[3px]">
+                        {([["map", "แผนที่", MapIcon], ["powers", "ระบบพลัง", Zap]] as const).map(([v, label, Icon]) => (
+                            <button key={v} type="button" aria-pressed={view === v} onClick={() => view !== v && setView(v)}
+                                className={`inline-flex h-8 items-center gap-2 rounded-[7px] px-3.5 text-sm font-medium transition-colors ${view === v ? "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--border)]" : "text-muted-foreground hover:text-foreground"}`}>
+                                <Icon className={`size-4 ${view === v && v === "powers" ? "text-primary" : ""}`} aria-hidden />
+                                {label}
+                                {v === "powers" && powerSummary.systems.length > 0 && <span className="font-mono text-[11px] text-muted-foreground">{powerSummary.systems.length}</span>}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
                 <button
@@ -319,7 +345,7 @@ export function WorldBuildingContent({
                         </div>
                     )}
 
-                    <Button
+                    {view === "map" && <Button
                         size="icon"
                         variant="ghost"
                         className="size-8 text-muted-foreground"
@@ -328,7 +354,7 @@ export function WorldBuildingContent({
                         onClick={() => setDetailOpen((o) => !o)}
                     >
                         <PanelRight className="size-4" />
-                    </Button>
+                    </Button>}
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -360,6 +386,11 @@ export function WorldBuildingContent({
 
             {/* พื้นที่ทำงานเดียว: ต้นไม้สถานที่ + ดัชนีของโลก | แผนที่ | แผงรายละเอียด */}
             <div className="flex h-[calc(100dvh-7.5rem)] min-h-[560px] flex-col overflow-hidden rounded-lg border border-border bg-background">
+                {view === "powers" ? (
+                    <div className="h-full min-h-0 animate-fade p-3">
+                        <PowerWorkspace key={powerPick ? `${powerPick.kind}:${powerPick.id}` : "all"} novelId={novelId} characters={characters} worldSystems={worldSystems} initialPick={powerPick} />
+                    </div>
+                ) : (
                 <RealMapView
                     novelId={novelId}
                     {...mapProps}
@@ -382,6 +413,9 @@ export function WorldBuildingContent({
                                 entities={entities.map(x => ({ id: x.id, name: x.name, tag: x.type ?? undefined }))}
                                 cultures={mapProps.story.cultures.map(x => ({ id: x.id, name: x.name, tag: ({ language: "ภาษา", culture: "วัฒนธรรม", religion: "ศาสนา" } as Record<string, string>)[x.kind] }))}
                                 systemCount={worldSystems.length}
+                                powerSystems={powerSummary.systems}
+                                powerCount={powerSummary.powerCount}
+                                onOpenPowers={(id) => setView("powers", id ? { kind: "system", id } : null)}
                                 picked={picked}
                                 onPick={(p) => {
                                     setPicked(p);
@@ -410,6 +444,7 @@ export function WorldBuildingContent({
                         ) : null,
                     }}
                 />
+                )}
             </div>
             {legacyLocations && (
                 <div className="mt-4 space-y-3">
@@ -446,7 +481,6 @@ export function WorldBuildingContent({
                     {full === "items" && <ItemsView items={items} novelId={novelId} characters={characters} locations={locations} onRefresh={handleRefresh} />}
                     {full === "lore" && <LoreTimeline entries={loreEntries} groups={loreGroups} eras={eras} novelId={novelId} onRefresh={handleRefresh} characters={characters} locations={locations} items={items} />}
                     {full === "entities" && <EntitiesView entities={entities} novelId={novelId} onRefresh={handleRefresh} />}
-                    {full === "powers" && <div className="h-[calc(90dvh-3rem)]"><PowerWorkspace novelId={novelId} characters={characters} worldSystems={worldSystems} initialPick={initialPowerPick} /></div>}
                     {full === "systems" && <SystemsView systems={worldSystems} novelId={novelId} onRefresh={handleRefresh} />}
                 </DialogContent>
             </Dialog>

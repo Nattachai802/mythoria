@@ -9,10 +9,11 @@ import {
     CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import { cn } from "@/lib/utils"
+import { MiniSpectrum } from "@/components/project/power/power-visuals"
 
 export type PickKind = "item" | "lore" | "entity" | "culture"
 export type Picked = { kind: PickKind; id: string } | null
-export type FullView = "items" | "lore" | "entities" | "systems" | "powers"
+export type FullView = "items" | "lore" | "entities" | "systems"
 
 type Row = { id: string; name: string; tag?: string }
 
@@ -25,10 +26,13 @@ type Props = {
     picked: Picked
     onPick: (p: NonNullable<Picked>) => void
     onOpenFull: (v: FullView) => void
+    powerSystems: { id: string; name: string; hardness: number; schools: number; powers: number }[]
+    powerCount: number
+    onOpenPowers: (systemId?: string) => void
 }
 
 // ดัชนีของโลกที่ไม่ใช่สถานที่ — อยู่ใต้ต้นไม้สถานที่ในแถบซ้ายของแผนที่ (หน้าเดียว ไม่มีแท็บ)
-export function WorldIndex({ items, lore, entities, cultures, systemCount, picked, onPick, onOpenFull }: Props) {
+export function WorldIndex({ items, lore, entities, cultures, systemCount, picked, onPick, onOpenFull, powerSystems, powerCount, onOpenPowers }: Props) {
     const [open, setOpen] = useState<Set<string>>(new Set())
     const groups: { key: string; kind?: PickKind; full?: FullView; title: string; icon: typeof Bug; rows: Row[] }[] = [
         { key: "item", kind: "item", full: "items", title: "ของ", icon: Package, rows: items },
@@ -41,6 +45,35 @@ export function WorldIndex({ items, lore, entities, cultures, systemCount, picke
 
     return (
         <div className="border-t border-border">
+            {/* ระบบพลังอยู่บนสุด — กดแล้วสลับไปหน้าระบบพลังเต็มพื้นที่ */}
+            <section className="border-b border-border pb-1.5">
+                <button type="button" onClick={() => onOpenPowers()}
+                    className="flex h-8 w-full items-center gap-2 px-2 text-left text-sm font-medium outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="size-3.5 shrink-0" aria-hidden />
+                    <Zap className="size-3.5 shrink-0 text-primary" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">ระบบพลัง</span>
+                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{powerSystems.length} ระบบ · {powerCount} พลัง</span>
+                </button>
+                <ul>
+                    {powerSystems.map(s => (
+                        <li key={s.id}>
+                            <button type="button" onClick={() => onOpenPowers(s.id)}
+                                className="flex w-full items-center gap-2 rounded-md py-1.5 pl-4 pr-2 text-left outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring">
+                                <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-sm">{s.name}</span>
+                                    <span className="block text-[11px] text-muted-foreground">{s.schools ? `${s.schools} สาย · ` : ""}{s.powers} พลัง</span>
+                                </span>
+                                <MiniSpectrum value={s.hardness} />
+                            </button>
+                        </li>
+                    ))}
+                    {powerSystems.length === 0 && (
+                        <li><button type="button" onClick={() => onOpenPowers()} className="px-4 py-1 text-xs text-muted-foreground hover:text-foreground">
+                            {powerCount ? `มี ${powerCount} พลังที่ยังไม่จัดระบบ · สร้างระบบแรก →` : "ยังไม่มี · สร้างระบบแรก →"}
+                        </button></li>
+                    )}
+                </ul>
+            </section>
             {groups.map(g => {
                 const Icon = g.icon
                 const expanded = isOpen(g)
@@ -100,18 +133,6 @@ export function WorldIndex({ items, lore, entities, cultures, systemCount, picke
                     </section>
                 )
             })}
-            <section className="border-b border-border">
-                <button
-                    type="button"
-                    onClick={() => onOpenFull("powers")}
-                    className="group flex h-8 w-full items-center gap-2 px-2 text-left text-sm font-medium outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                    <span className="size-3.5 shrink-0" aria-hidden />
-                    <Zap className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                    <span className="min-w-0 flex-1 truncate">ระบบพลัง</span>
-                    <Maximize2 className="size-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity" aria-hidden />
-                </button>
-            </section>
             <section>
                 <button
                     type="button"

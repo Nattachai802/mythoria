@@ -57,7 +57,7 @@ type Props = {
 export function PowerRulesBoard({ novelId, rules, scope, inherited = [], chapters, onChanged }: Props) {
     const mine = ownRules(rules, scope);
     return (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-2.5">
             {KINDS.map((k) => (
                 <KindColumn
                     key={k}
@@ -93,9 +93,12 @@ function KindColumn({ kind, novelId, scope, rules, inherited, chapters, onChange
         onChanged();
     };
     return (
-        <section className="rounded-lg border border-border p-3">
-            <h4 className="text-sm font-medium">{meta.label}</h4>
+        <section className={cn("rounded-xl border p-3", rules.length + inherited.length ? "border-border bg-card" : "border-dashed border-border")}>
+            <h4 className="flex items-baseline justify-between text-sm font-medium">{meta.label}<span className="font-mono text-xs tabular-nums text-muted-foreground">{rules.length + inherited.length}</span></h4>
             <p className="mb-2 text-xs text-muted-foreground">{meta.hint}</p>
+            {kind === "weakness" && !rules.length && !inherited.length && (
+                <p className="mb-2 text-xs text-primary">ยังไม่มีจุดอ่อน ศัตรูจะไม่มีทางรับมือ</p>
+            )}
             <ul className="space-y-1.5">
                 {inherited.map((r) => (
                     <li key={r.id} className="rounded-md bg-muted/40 px-2 py-1.5 text-sm text-muted-foreground" title="กฎจากระบบ/สาย/ทั้งเรื่อง แก้ได้ที่ต้นทาง">
