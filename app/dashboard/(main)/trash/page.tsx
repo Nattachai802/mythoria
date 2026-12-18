@@ -14,9 +14,9 @@ export default async function TrashPage() {
 
     return (
         <PageWrapper breadcrumbs={[{ label: "ชั้นหนังสือ", href: "/dashboard" }, { label: "ถังขยะ", href: "/dashboard/trash" }]}>
-            <div className="max-w-4xl mx-auto w-full px-4 md:px-6 py-4 md:py-6 space-y-6">
+            <div className="max-w-7xl mx-auto w-full px-4 md:px-8 py-4 md:py-8 space-y-6">
                 <div>
-                    <h1 className="font-display font-medium text-[28px] leading-[1.2] tracking-[-0.01em] text-foreground">
+                    <h1 className="font-display font-medium text-[32px] leading-[1.2] tracking-[-0.01em] text-foreground">
                         ถังขยะ
                     </h1>
                     <p className="mt-1.5 text-sm text-muted-foreground">

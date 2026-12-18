@@ -36,7 +36,7 @@ type Result<T> = { success: true; data: T } | { success: false; error: string };
 const MAX_BODY = 200_000; // ponytail: กันวางไฟล์ยักษ์ทั้งก้อน — เกินนี้ให้แบ่งวางหลายโน้ต
 
 function touch(novelId: string) {
-    revalidateTag(CACHE_TAGS.ideas(novelId), "default");
+    revalidateTag(CACHE_TAGS.ideas(novelId), { expire: 0 });
     revalidatePath(`/dashboard/project/${novelId}/idea`);
 }
 

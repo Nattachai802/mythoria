@@ -16,10 +16,13 @@ export default async function WorldBuildingPage({
     searchParams,
 }: {
     params: Promise<{ id: string }>;
-    searchParams: Promise<{ focus?: string }>;
+    searchParams: Promise<{ focus?: string; open?: string; pick?: string }>;
 }) {
     const { id } = await params;
-    const { focus } = await searchParams; // ?focus=location:<id> — เปิดแผนที่แล้วซูมไปที่สถานที่นั้น
+    const { focus, open, pick } = await searchParams;
+    // ?open=powers&pick=power:<id> — ทางลัดจากเมนู "ระบบพลัง" เดิม
+    const [pickKind, pickId] = (pick ?? "").split(":");
+    const powerPick = pickId && (pickKind === "system" || pickKind === "school" || pickKind === "power") ? { kind: pickKind, id: pickId } as const : null; // ?focus=location:<id> — เปิดแผนที่แล้วซูมไปที่สถานที่นั้น
 
     const novelResult = await getNovelForWorldbuilding(id);
     if (!novelResult.success || !novelResult.novel) {
@@ -52,6 +55,8 @@ export default async function WorldBuildingPage({
             mappedLocationIds={mappedLocationIds}
             mapProps={mapProps}
             focus={focus ?? null}
+            initialFull={open === "powers" ? "powers" : null}
+            initialPowerPick={powerPick}
         />
     );
 }

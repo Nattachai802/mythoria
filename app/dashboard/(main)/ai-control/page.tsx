@@ -20,8 +20,8 @@ export default async function AiControlPage() {
                     { label: "ควบคุม AI", href: "/dashboard/ai-control" },
                 ]}
             >
-                <div className="max-w-5xl mx-auto px-4 md:px-6 py-4 md:py-6 space-y-6">
-                    <h1 className="font-display font-medium text-[28px] leading-[1.2] tracking-[-0.01em]">
+                <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 md:py-8 space-y-6">
+                    <h1 className="font-display font-medium text-[32px] leading-[1.2] tracking-[-0.01em]">
                         ควบคุม AI
                     </h1>
                     <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
@@ -45,9 +45,9 @@ export default async function AiControlPage() {
                 { label: "ควบคุม AI", href: "/dashboard/ai-control" },
             ]}
         >
-            <div className="max-w-5xl mx-auto px-4 md:px-6 py-4 md:py-6 space-y-8">
+            <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 md:py-8 space-y-8">
                 <div>
-                    <h1 className="font-display font-medium text-[28px] leading-[1.2] tracking-[-0.01em]">
+                    <h1 className="font-display font-medium text-[32px] leading-[1.2] tracking-[-0.01em]">
                         ควบคุม AI
                     </h1>
                     <p className="mt-1.5 text-sm text-muted-foreground">
@@ -59,7 +59,7 @@ export default async function AiControlPage() {
                 <div className="rounded-xl border border-border bg-card grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
                     <div className="p-5">
                         <div className="text-[13px] text-muted-foreground">เรียกใช้ AI วันนี้</div>
-                        <div className="mt-2 font-display font-medium text-[28px] leading-[1.1] tabular-nums">
+                        <div className="mt-2 font-display font-medium text-[32px] leading-[1.1] tabular-nums">
                             {data.totalsToday.runs.toLocaleString("th-TH")}
                         </div>
                         <div className="mt-1.5 text-xs text-muted-foreground">
@@ -75,7 +75,7 @@ export default async function AiControlPage() {
 
                     <div className="p-5">
                         <div className="text-[13px] text-muted-foreground">โทเค็นวันนี้</div>
-                        <div className="mt-2 font-display font-medium text-[28px] leading-[1.1] tabular-nums">
+                        <div className="mt-2 font-display font-medium text-[32px] leading-[1.1] tabular-nums">
                             {totalTokens.toLocaleString("th-TH")}
                         </div>
                         <div className="mt-1.5 text-xs text-muted-foreground tabular-nums">
@@ -86,7 +86,7 @@ export default async function AiControlPage() {
 
                     <div className="p-5">
                         <div className="text-[13px] text-muted-foreground">ฟีเจอร์ที่เปิดใช้งาน</div>
-                        <div className="mt-2 font-display font-medium text-[28px] leading-[1.1] tabular-nums">
+                        <div className="mt-2 font-display font-medium text-[32px] leading-[1.1] tabular-nums">
                             {enabledCount}
                             <span className="ml-1 text-base font-normal text-muted-foreground">
                                 /{data.features.length}

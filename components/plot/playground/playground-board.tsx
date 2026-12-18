@@ -99,6 +99,12 @@ const laneKindLabel = (k?: LaneKind) => LANE_KINDS.find((x) => x.key === (k ?? '
 // เลนเงียบ: ไม่มีการ์ดต่อเนื่องเท่านี้จังหวะ (ภายในช่วงจังหวะของฉาก) ถึงจะเตือน
 const LANE_GAP_WARN = 3;
 
+// ป้าย "ใช้แล้ว" ของไอเดีย — การ์ดบนกระดานบันทึกผ่าน autosave แยกอยู่แล้ว ตรงนี้แค่แจ้งเมื่อป้ายบันทึกไม่ลง
+const setIdeaUsed = (ideaId: string, isUsed: boolean) =>
+    updateIdea(ideaId, { isUsed }).then(res => {
+        if (!res.success) toast.error("อัปเดตสถานะ \"ใช้แล้ว\" ของไอเดียไม่สำเร็จ");
+    });
+
 interface Lane {
     id: string;
     name: string;
@@ -1159,7 +1165,7 @@ export function PlaygroundBoard({
             laneId: cell.laneId, beatIndex: cell.beatIndex, children: [], links: [],
         }]);
         setCreatingCell(null);
-        updateIdea(idea.id, { isUsed: true });
+        setIdeaUsed(idea.id, true);
         suggestThreadBind(idea.title);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [draftCell, novelId]);
@@ -1833,7 +1839,7 @@ export function PlaygroundBoard({
                 laneId, beatIndex, children: carried, links: [],
             }];
         });
-        updateIdea(idea.id, { isUsed: true });
+        setIdeaUsed(idea.id, true);
         return true;
     };
 
@@ -2192,7 +2198,7 @@ export function PlaygroundBoard({
         const removedItem = items.find(item => item.id === id);
         setItems((prev) => stripLinksTo(prev.filter((item) => item.id !== id), id));
         if (removedItem?.type === 'idea' && removedItem?.referenceId) {
-            await updateIdea(removedItem.referenceId, { isUsed: false });
+            await setIdeaUsed(removedItem.referenceId, false);
         }
     };
 
@@ -3057,7 +3063,7 @@ export function PlaygroundBoard({
                                     links: [],
                                 };
                                 setItems(prev => [...prev, newItem]);
-                                updateIdea(idea.id, { isUsed: true });
+                                setIdeaUsed(idea.id, true);
                             }}
                             trigger={
                                 <Button size="sm" className="h-8 gap-1.5 pointer-coarse:h-11">

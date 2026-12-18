@@ -133,6 +133,13 @@ export function LoreDetailDialog({
     const relItems = items.filter(i => localItems.includes(i.id));
     const relIdeas = ideas.filter(idea => localIdeaIds.includes(idea.id));
 
+    // บันทึกการผูก — ล้มเมื่อไหร่คืนค่าเดิมในหน้าจอ ไม่งั้นติ๊กค้างทั้งที่ DB ไม่มี
+    const saveLinks = async (patch: Parameters<typeof updateLoreEntry>[1], revert: () => void) => {
+        const res = await updateLoreEntry(entry.id, patch);
+        if (!res.success) { revert(); toast.error("บันทึกการเชื่อมโยงไม่สำเร็จ"); return false; }
+        return true;
+    };
+
     // Handle Toggling/Removing entity associations
     const handleToggleChar = async (charId: string) => {
         const isLinked = localChars.includes(charId);
@@ -140,9 +147,9 @@ export function LoreDetailDialog({
             ? localChars.filter(id => id !== charId) 
             : [...localChars, charId];
         
+        const prev = localChars;
         setLocalChars(nextChars);
-        await updateLoreEntry(entry.id, { relatedCharacterIds: nextChars });
-        onSuccess?.();
+        if (await saveLinks({ relatedCharacterIds: nextChars }, () => setLocalChars(prev))) onSuccess?.();
     };
 
     const handleToggleLoc = async (locId: string) => {
@@ -151,9 +158,9 @@ export function LoreDetailDialog({
             ? localLocs.filter(id => id !== locId) 
             : [...localLocs, locId];
         
+        const prev = localLocs;
         setLocalLocs(nextLocs);
-        await updateLoreEntry(entry.id, { relatedLocationIds: nextLocs });
-        onSuccess?.();
+        if (await saveLinks({ relatedLocationIds: nextLocs }, () => setLocalLocs(prev))) onSuccess?.();
     };
 
     const handleToggleItem = async (itemId: string) => {
@@ -162,9 +169,9 @@ export function LoreDetailDialog({
             ? localItems.filter(id => id !== itemId) 
             : [...localItems, itemId];
         
+        const prev = localItems;
         setLocalItems(nextItems);
-        await updateLoreEntry(entry.id, { relatedItemIds: nextItems });
-        onSuccess?.();
+        if (await saveLinks({ relatedItemIds: nextItems }, () => setLocalItems(prev))) onSuccess?.();
     };
 
     const handleToggleIdea = async (ideaId: string) => {
@@ -226,24 +233,27 @@ export function LoreDetailDialog({
                 const matchedCharIds = (data.foundCharacters || []) as string[];
                 const nextChars = Array.from(new Set([...localChars, ...matchedCharIds]));
                 if (matchedCharIds.length > 0) {
+                    const prev = localChars;
                     setLocalChars(nextChars);
-                    await updateLoreEntry(entry.id, { relatedCharacterIds: nextChars });
+                    await saveLinks({ relatedCharacterIds: nextChars }, () => setLocalChars(prev));
                 }
 
                 // Link detected locations
                 const matchedLocIds = (data.foundLocations || []) as string[];
                 const nextLocs = Array.from(new Set([...localLocs, ...matchedLocIds]));
                 if (matchedLocIds.length > 0) {
+                    const prev = localLocs;
                     setLocalLocs(nextLocs);
-                    await updateLoreEntry(entry.id, { relatedLocationIds: nextLocs });
+                    await saveLinks({ relatedLocationIds: nextLocs }, () => setLocalLocs(prev));
                 }
 
                 // Link detected items
                 const matchedItemIds = (data.foundItems || []) as string[];
                 const nextItems = Array.from(new Set([...localItems, ...matchedItemIds]));
                 if (matchedItemIds.length > 0) {
+                    const prev = localItems;
                     setLocalItems(nextItems);
-                    await updateLoreEntry(entry.id, { relatedItemIds: nextItems });
+                    await saveLinks({ relatedItemIds: nextItems }, () => setLocalItems(prev));
                 }
 
                 // Link detected ideas

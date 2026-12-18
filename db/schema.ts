@@ -938,6 +938,49 @@ export type StoryArc = typeof storyArcs.$inferSelect
 // ============================================
 
 // Powers - พลังหลัก
+// ─── ระบบพลัง (ชั้นบนของ powers) ─── ดู docs/power-system-design.md
+// เพิ่มอย่างเดียว: powers เดิมที่ systemId ว่าง = "ยังไม่จัดระบบ" ทำงานเหมือนเดิมทุกอย่าง
+export const powerSystems = pgTable("power_systems", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
+  novelId: text("novel_id").notNull().references(() => novels.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  description: text("description"),
+  color: text("color"),
+  icon: text("icon"),
+  orderIndex: integer("order_index").default(0),
+  hardness: integer("hardness").notNull().default(50), // 0 = soft, 100 = hard (Sanderson's First Law)
+  mechanisms: jsonb("mechanisms").$type<string[]>(),
+  sources: jsonb("sources").$type<string[]>(),
+  access: text("access"), // universal | learnable | restricted | unique — ชุดเดียวกับ powers.access
+  accessNote: text("access_note"),
+  baseline: text("baseline"),
+  secrecy: text("secrecy"),
+  worldImpact: jsonb("world_impact").$type<{ topic: string; text: string }[]>(),
+  // "schoolA|schoolB" (เรียง id) → good | clash · คู่ที่ไม่มี = ปกติ
+  compatibility: jsonb("compatibility").$type<Record<string, "good" | "clash">>(),
+  cosmologyIds: jsonb("cosmology_ids").$type<string[]>(),
+  revealedChapterId: text("revealed_chapter_id").references(() => chapters.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
+}, (table) => ({
+  novelIdIdx: index("power_systems_novel_id_idx").on(table.novelId),
+}));
+
+export const powerSchools = pgTable("power_schools", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
+  systemId: text("system_id").notNull().references(() => powerSystems.id, { onDelete: "cascade" }),
+  novelId: text("novel_id").notNull().references(() => novels.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  description: text("description"),
+  color: text("color"),
+  orderIndex: integer("order_index").default(0), // ตำแหน่งบนวงล้อ
+  detection: text("detection"), // วิธีตรวจว่าใครเป็นสายนี้
+  isSpecial: boolean("is_special").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  systemIdIdx: index("power_schools_system_id_idx").on(table.systemId),
+}));
+
 export const powers = pgTable("powers", {
   id: text("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
@@ -955,6 +998,12 @@ export const powers = pgTable("powers", {
   accessNote: text("access_note"), // เงื่อนไขของ restricted: "ต้องเกิดในตระกูลคาเงะ"
   // ระดับที่คนทั่วไปทำได้ (เฉพาะ universal/learnable) — ถ้าไม่รู้เส้นฐาน คนอ่านจะไม่รู้ว่าอะไรน่าทึ่ง
   baseline: text("baseline"),
+
+  systemId: text("system_id").references((): AnyPgColumn => powerSystems.id, { onDelete: "set null" }),
+  schoolId: text("school_id").references((): AnyPgColumn => powerSchools.id, { onDelete: "set null" }),
+  risk: text("risk"), // ความเสี่ยงที่ยอมรับ
+  afterDeath: text("after_death"), // พลังเป็นอย่างไรเมื่อผู้ใช้ตาย
+  revealedChapterId: text("revealed_chapter_id").references(() => chapters.id, { onDelete: "set null" }),
 
   novelId: text("novel_id")
     .notNull()
@@ -1029,11 +1078,20 @@ export const powerRules = pgTable("power_rules", {
   title: text("title").notNull(),        // ตัวกฎสั้น ๆ: "ใช้เวทต้องแลกด้วยอายุขัย"
   description: text("description"),      // ขยายความ/ตัวอย่าง/ข้อยกเว้น
 
-  kind: text("kind").notNull().default("limit"),      // cost | limit | forbidden | condition
+  kind: text("kind").notNull().default("limit"),      // limit | cost | weakness | condition | vow | forbidden
   severity: text("severity").notNull().default("hard"), // hard = ฝ่าฝืนไม่ได้, soft = ฝ่าได้แต่มีราคา
 
   powerIds: jsonb("power_ids"),          // string[] — ว่าง = ทั้งระบบ
   orderIndex: integer("order_index").default(0),
+
+  // ขอบเขตเพิ่ม: ระบบ/สาย (ว่างทั้งคู่ + powerIds ว่าง = ทั้งเรื่อง เหมือนเดิม)
+  systemId: text("system_id").references(() => powerSystems.id, { onDelete: "set null" }),
+  schoolId: text("school_id").references(() => powerSchools.id, { onDelete: "set null" }),
+  weight: text("weight"), // light | medium | heavy — ใช้กับ cost
+  vowBoost: text("vow_boost"),     // kind = vow: ได้อะไรเพิ่ม
+  vowPenalty: text("vow_penalty"), // kind = vow: ผิดคำสาบานแล้วโดนอะไร
+  exceptions: jsonb("exceptions").$type<{ chapterId: string | null; reason: string; explained: boolean }[]>(),
+  revealedChapterId: text("revealed_chapter_id").references(() => chapters.id, { onDelete: "set null" }),
 
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
@@ -1063,12 +1121,29 @@ export const characterPowers = pgTable("character_powers", {
   startChapterId: text("start_chapter_id").references(() => chapters.id, { onDelete: "set null" }),
   endChapterId: text("end_chapter_id").references(() => chapters.id, { onDelete: "set null" }),
 
+  revealedChapterId: text("revealed_chapter_id").references(() => chapters.id, { onDelete: "set null" }), // ผู้อ่านรู้ตั้งแต่บทไหน
+  vows: jsonb("vows").$type<{ text: string; boost?: string; penalty?: string; status: "kept" | "broken"; brokenChapterId?: string | null }[]>(),
+
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
     .$onUpdate(() => new Date())
     .notNull(),
 });
+
+// ใครรู้พลังของใคร ตั้งแต่บทไหน
+export const powerKnowledge = pgTable("power_knowledge", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
+  novelId: text("novel_id").notNull().references(() => novels.id, { onDelete: "cascade" }),
+  characterPowerId: text("character_power_id").notNull().references(() => characterPowers.id, { onDelete: "cascade" }),
+  knowerId: text("knower_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
+  depth: text("depth").notNull().default("exists"), // exists | full
+  learnedChapterId: text("learned_chapter_id").references(() => chapters.id, { onDelete: "set null" }),
+  how: text("how"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  pairUq: uniqueIndex("power_knowledge_pair_uq").on(table.characterPowerId, table.knowerId),
+}));
 
 // Character Design Elements (Moodboard/Design Board)
 export const characterDesignElements = pgTable("character_design_elements", {
@@ -2540,6 +2615,9 @@ export type Power = typeof powers.$inferSelect;
 export type PowerLevel = typeof powerLevels.$inferSelect;
 export type PowerCombination = typeof powerCombinations.$inferSelect;
 export type PowerRule = typeof powerRules.$inferSelect;
+export type PowerSystem = typeof powerSystems.$inferSelect;
+export type PowerSchool = typeof powerSchools.$inferSelect;
+export type PowerKnowledge = typeof powerKnowledge.$inferSelect;
 export type CharacterPower = typeof characterPowers.$inferSelect;
 export type CharacterDesignElement = typeof characterDesignElements.$inferSelect;
 export type InsertPower = typeof powers.$inferInsert;

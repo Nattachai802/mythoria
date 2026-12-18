@@ -120,6 +120,8 @@ export async function updateCharacterPower(
         notes: string;
         startChapterId: string | null;
         endChapterId: string | null;
+        revealedChapterId: string | null;
+        vows: { text: string; boost?: string; penalty?: string; status: "kept" | "broken"; brokenChapterId?: string | null }[] | null;
     }>
 ) {
     try {

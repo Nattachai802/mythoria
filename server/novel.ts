@@ -273,6 +273,7 @@ export const updateNovel = async (id: string, values: Partial<InsertNovel>) => {
             return { success: false, message: "Novel not found" };
         }
 
+        revalidateTag(CACHE_TAGS.novel(id), { expire: 0 });
         return { success: true, message: "Novel updated successfully", novel: updatedNovel };
     } catch (error) {
         console.error("Update novel error:", error);
@@ -289,6 +290,7 @@ export const updateNovelWordCount = async (novelId: string, totalWordCount: numb
             .set({ wordCount: totalWordCount, updatedAt: new Date() })
             .where(and(eq(novels.id, novelId), isNull(novels.deletedAt)));
 
+        revalidateTag(CACHE_TAGS.novel(novelId), { expire: 0 });
         return { success: true, message: "Word count updated successfully" };
     } catch (error) {
         console.error("Update word count error:", error);
@@ -310,6 +312,7 @@ export const updateNovelStatus = async (id: string, status: string) => {
             return { success: false, message: "Novel not found" };
         }
 
+        revalidateTag(CACHE_TAGS.novel(id), { expire: 0 });
         return { success: true, message: "Status updated successfully", novel: updatedNovel };
     } catch (error) {
         console.error("Update status error:", error);
@@ -331,6 +334,7 @@ export const updateNovelVisibility = async (id: string, visibility: string) => {
             return { success: false, message: "Novel not found" };
         }
 
+        revalidateTag(CACHE_TAGS.novel(id), { expire: 0 });
         return { success: true, message: "Visibility updated successfully", novel: updatedNovel };
     } catch (error) {
         console.error("Update visibility error:", error);
@@ -355,6 +359,7 @@ export const deleteNovel = async (id: string) => {
             return { success: false, message: "Novel not found" };
         }
 
+        revalidateTag(CACHE_TAGS.novel(id), { expire: 0 });
         return { success: true, message: "Novel deleted successfully" };
     } catch (error) {
         console.error("Delete novel error:", error);

@@ -895,8 +895,8 @@ export async function syncWorldBuilding(
 
         // Revalidate Cache tags
         try {
-            revalidateTag(CACHE_TAGS.locations(novelId), "default");
-            revalidateTag(CACHE_TAGS.ideas(novelId), "default");
+            revalidateTag(CACHE_TAGS.locations(novelId), { expire: 0 });
+            revalidateTag(CACHE_TAGS.ideas(novelId), { expire: 0 });
             revalidatePath(`/dashboard/project/${novelId}/worldbuilding`);
         } catch (revalidateErr) {
             console.log("[SHEETS_SYNC] Cache revalidation skipped (running outside Next.js request scope)");

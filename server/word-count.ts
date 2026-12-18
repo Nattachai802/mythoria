@@ -3,6 +3,8 @@
 import { db } from "@/db/drizzle";
 import { notes, novels } from "@/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
+import { revalidateTag } from "next/cache";
+import { CACHE_TAGS } from "@/lib/cache-config";
 
 /**
  * Count words in text, supporting Thai language using server-side logic
@@ -67,6 +69,7 @@ export async function recalculateNovelWordCountFromNotes(novelId: string) {
             .update(novels)
             .set({ wordCount: totalWordCount, updatedAt: new Date() })
             .where(and(eq(novels.id, novelId), isNull(novels.deletedAt)));
+        revalidateTag(CACHE_TAGS.novel(novelId), { expire: 0 });
 
         console.log(`[WordCount] Novel ${novelId}: ${totalWordCount} words (from ${allNotes.length} notes)`);
         return { success: true, totalWordCount };

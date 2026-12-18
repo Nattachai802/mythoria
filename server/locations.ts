@@ -5,7 +5,8 @@ import { factions, locations, realMaps, worldMaps } from "@/db/schema";
 import { sanitizeRealMap } from "@/lib/real-map";
 import { sanitizeLinks } from "@/lib/map-links";
 import { eq, and } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { CACHE_TAGS } from "@/lib/cache-config";
 import { requireNovelAccess } from "@/lib/authz";
 
 export async function createLocation(data: {
@@ -43,6 +44,7 @@ export async function createLocation(data: {
 
         revalidatePath(`/dashboard/project/${data.novelId}/locations`);
         revalidatePath(`/dashboard/project/${data.novelId}/worldbuilding`);
+        revalidateTag(CACHE_TAGS.novel(data.novelId), { expire: 0 }); // จำนวนสถานที่ในหน้าภาพรวม
 
         return { success: true, data: newLocation };
     } catch (error) {
@@ -168,6 +170,7 @@ export async function deleteLocation(locationId: string) {
         }
 
         revalidatePath(`/dashboard/project/${deletedLocation.novelId}/locations`);
+        revalidateTag(CACHE_TAGS.novel(deletedLocation.novelId), { expire: 0 });
 
         return { success: true, data: deletedLocation };
     } catch (error) {

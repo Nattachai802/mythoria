@@ -68,7 +68,7 @@ export async function createIdea(data: {
             })
             .returning();
 
-        revalidateTag(CACHE_TAGS.ideas(data.novelId), "default");
+        revalidateTag(CACHE_TAGS.ideas(data.novelId), { expire: 0 });
         revalidatePath(`/dashboard/project/${data.novelId}/idea`);
 
         return { success: true, data: newIdea, isDuplicate: false };
@@ -309,7 +309,7 @@ export async function deleteAllIdeas(novelId: string) {
             .where(eq(ideas.novelId, novelId))
             .returning();
 
-        revalidateTag(CACHE_TAGS.ideas(novelId), "default");
+        revalidateTag(CACHE_TAGS.ideas(novelId), { expire: 0 });
         revalidatePath(`/dashboard/project/${novelId}/idea`);
 
         return {
@@ -341,7 +341,7 @@ export async function acceptMultipleIdeas(ideaIds: string[], novelId: string) {
             )
             .returning();
 
-        revalidateTag(CACHE_TAGS.ideas(novelId), "default");
+        revalidateTag(CACHE_TAGS.ideas(novelId), { expire: 0 });
         revalidatePath(`/dashboard/project/${novelId}/idea`);
 
         return {
@@ -371,7 +371,7 @@ export async function deleteMultipleIdeas(ideaIds: string[], novelId: string) {
             )
             .returning();
 
-        revalidateTag(CACHE_TAGS.ideas(novelId), "default");
+        revalidateTag(CACHE_TAGS.ideas(novelId), { expire: 0 });
         revalidatePath(`/dashboard/project/${novelId}/idea`);
 
         return {

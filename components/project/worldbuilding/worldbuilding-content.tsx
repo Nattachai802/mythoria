@@ -21,6 +21,7 @@ import { ItemsView } from "./items-view";
 import { LoreTimeline } from "./lore-timeline";
 import { EntitiesView } from "./entities-view";
 import { SystemsView } from "./systems-view";
+import { PowerWorkspace } from "@/components/project/power/power-workspace";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ItemDialog } from "./item-dialog";
@@ -79,6 +80,9 @@ interface WorldBuildingContentProps {
     mappedLocationIds?: string[];
     mapProps: Awaited<ReturnType<typeof loadRealMapProps>>;
     focus?: string | null;
+    /** ?open=powers[&pick=power:<id>] — มาจากเมนู "ระบบพลัง" เดิม */
+    initialFull?: FullView | null;
+    initialPowerPick?: { kind: "system" | "school" | "power"; id: string } | null;
 }
 
 export function WorldBuildingContent({
@@ -94,6 +98,8 @@ export function WorldBuildingContent({
     mappedLocationIds = [],
     mapProps,
     focus = null,
+    initialFull = null,
+    initialPowerPick = null,
 }: WorldBuildingContentProps) {
     const router = useRouter();
     const characters = (novel as any).characters || [];
@@ -104,7 +110,7 @@ export function WorldBuildingContent({
     const [jump, setJump] = useState<{ id: string; n: number } | null>(null);
     const [newPlace, setNewPlace] = useState<{ name: string; n: number } | null>(null);
     const [cmdOpen, setCmdOpen] = useState(false);
-    const [full, setFull] = useState<FullView | null>(null); // มุมมองเต็มเดิม (ตาราง/ไทม์ไลน์/ระบบ) เปิดเป็นหน้าต่างซ้อน
+    const [full, setFull] = useState<FullView | null>(initialFull); // มุมมองเต็มเดิม (ตาราง/ไทม์ไลน์/ระบบ) เปิดเป็นหน้าต่างซ้อน
     const [editItem, setEditItem] = useState<any>(null);
     const [editEntity, setEditEntity] = useState<any>(null);
     const [editLore, setEditLore] = useState<any>(null);
@@ -440,6 +446,7 @@ export function WorldBuildingContent({
                     {full === "items" && <ItemsView items={items} novelId={novelId} characters={characters} locations={locations} onRefresh={handleRefresh} />}
                     {full === "lore" && <LoreTimeline entries={loreEntries} groups={loreGroups} eras={eras} novelId={novelId} onRefresh={handleRefresh} characters={characters} locations={locations} items={items} />}
                     {full === "entities" && <EntitiesView entities={entities} novelId={novelId} onRefresh={handleRefresh} />}
+                    {full === "powers" && <div className="h-[calc(90dvh-3rem)]"><PowerWorkspace novelId={novelId} characters={characters} worldSystems={worldSystems} initialPick={initialPowerPick} /></div>}
                     {full === "systems" && <SystemsView systems={worldSystems} novelId={novelId} onRefresh={handleRefresh} />}
                 </DialogContent>
             </Dialog>
