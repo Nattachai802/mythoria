@@ -177,7 +177,7 @@ export function EntityDialog({
                 <form onSubmit={handleSubmit} className="space-y-4 px-4 pb-4">
                     <div className="grid grid-cols-4 gap-4">
                         <div className="col-span-1">
-                            <Label htmlFor="icon">Icon</Label>
+                            <Label htmlFor="icon">ไอคอน</Label>
                             <Input
                                 id="icon"
                                 value={icon}
@@ -278,7 +278,7 @@ export function EntityDialog({
                                 placeholder="พ่นไฟ"
                                 onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAbility())}
                             />
-                            <Button type="button" size="icon" onClick={addAbility}>
+                            <Button aria-label="เพิ่ม" type="button" size="icon" onClick={addAbility}>
                                 <Plus className="h-4 w-4" />
                             </Button>
                         </div>
@@ -302,7 +302,7 @@ export function EntityDialog({
                                 placeholder="น้ำ"
                                 onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addWeakness())}
                             />
-                            <Button type="button" size="icon" onClick={addWeakness}>
+                            <Button aria-label="เพิ่ม" type="button" size="icon" onClick={addWeakness}>
                                 <Plus className="h-4 w-4" />
                             </Button>
                         </div>

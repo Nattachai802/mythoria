@@ -131,7 +131,7 @@ export function AssistantPanel({ novelId, className }: AssistantPanelProps) {
                     </span>
                     <div className="leading-tight">
                         <div className="font-semibold text-sm">ผู้ช่วยจัดการข้อมูล</div>
-                        <div className="text-[10px] text-muted-foreground">ทำตามคำสั่ง · ยืนยันก่อนบันทึกเสมอ</div>
+                        <div className="text-[11px] text-muted-foreground">ทำตามคำสั่ง · ยืนยันก่อนบันทึกเสมอ</div>
                     </div>
                 </div>
                 {items.length > 0 && (
@@ -222,7 +222,7 @@ export function AssistantPanel({ novelId, className }: AssistantPanelProps) {
                         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                     </Button>
                 </div>
-                <p className="text-[10px] text-muted-foreground mt-1.5 px-1">
+                <p className="text-[11px] text-muted-foreground mt-1.5 px-1">
                     สร้าง / แก้ไข / ลบ ข้อมูลในนิยาย · กด Enter เพื่อส่ง
                 </p>
             </div>
@@ -264,7 +264,7 @@ function ProposalCard({
             <div className="flex items-center gap-2 px-3 pt-2.5">
                 <meta.Icon className={cn("w-4 h-4 shrink-0", meta.tone)} />
                 <span className={cn("text-xs font-semibold", meta.tone)}>{meta.text}</span>
-                <Badge variant="secondary" className="text-[10px] font-normal h-5 px-1.5">
+                <Badge variant="secondary" className="text-[11px] font-normal h-5 px-1.5">
                     {item.noun}
                 </Badge>
             </div>
@@ -342,7 +342,7 @@ function EmptyHint({ onPick, disabled }: { onPick: (t: string) => void; disabled
                 บอกสิ่งที่อยากทำ ผู้ช่วยจะร่างให้ดูก่อน แล้วค่อยกดยืนยัน
             </p>
             <div className="flex flex-col gap-1.5 w-full max-w-[280px]">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground/70">ลองพิมพ์</span>
+                <span className="text-[11px] uppercase tracking-wide text-muted-foreground/70">ลองพิมพ์</span>
                 {QUICK_PROMPTS.map((q) => (
                     <button
                         key={q}

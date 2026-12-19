@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { Power, PowerLevel } from "@/db/schema";
 import {
@@ -56,7 +57,7 @@ export function PowerCard({ power, novelId, onEdit, onClick }: PowerCardProps) {
     const router = useRouter();
 
     const handleDelete = async () => {
-        if (!confirm(`ต้องการลบพลัง "${power.name}" ใช่ไหม?`)) {
+        if (!(await confirmAction(`ลบพลัง "${power.name}"?`, "", "ลบ"))) {
             return;
         }
 
@@ -120,10 +121,10 @@ export function PowerCard({ power, novelId, onEdit, onClick }: PowerCardProps) {
                             {power.name}
                         </h3>
                         <div className="flex items-center gap-2 mt-1.5">
-                            <span className={cn("inline-flex items-center chamfered-sm border px-1.5 py-0.5 text-[10px] font-medium", rarity.className)}>
+                            <span className={cn("inline-flex items-center chamfered-sm border px-1.5 py-0.5 text-[11px] font-medium", rarity.className)}>
                                 {rarity.label}
                             </span>
-                            <span className="inline-flex items-center gap-1 font-technical text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+                            <span className="inline-flex items-center gap-1 text-label text-muted-foreground">
                                 <TypeIcon className="w-3 h-3" />
                                 {type.label}
                             </span>
@@ -134,7 +135,7 @@ export function PowerCard({ power, novelId, onEdit, onClick }: PowerCardProps) {
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                         <button
-                            className="h-8 w-8 chamfered-sm flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forge-gold)]/50"
+                            className="h-8 w-8 chamfered-sm flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forge-gold)]/50"
                             aria-label="ตัวเลือกพลัง"
                         >
                             <MoreVertical className="h-4 w-4" />
@@ -184,7 +185,7 @@ export function PowerCard({ power, novelId, onEdit, onClick }: PowerCardProps) {
             {/* Footer: level progress */}
             <div className="mt-4 pt-3 border-t border-border/60">
                 <div className="flex items-center justify-between mb-1.5">
-                    <span className="flex items-center gap-1.5 font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+                    <span className="flex items-center gap-1.5 text-label text-muted-foreground">
                         <Zap className="w-3 h-3" />
                         ระดับพลัง
                     </span>
@@ -192,7 +193,7 @@ export function PowerCard({ power, novelId, onEdit, onClick }: PowerCardProps) {
                         <span className="font-display text-sm font-bold tabular-nums leading-none">
                             {levelCount}<span className="text-muted-foreground font-normal">/{maxLevel}</span>
                         </span>
-                        <ChevronRight className="w-4 h-4 text-muted-foreground -mr-1 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                        <ChevronRight className="w-4 h-4 text-muted-foreground -mr-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 group-hover:translate-x-0.5 transition-all" />
                     </span>
                 </div>
                 <div className="h-1 w-full bg-muted chamfered-sm overflow-hidden">

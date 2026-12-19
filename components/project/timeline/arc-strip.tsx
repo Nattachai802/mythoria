@@ -135,7 +135,7 @@ export function ArcStrip({ novelId, chapters, arcs }: ArcStripProps) {
                     {/* Popover header */}
                     <div className="flex items-center gap-2 px-3 py-2 bg-zinc-900 border-b border-zinc-700/60">
                         <Clapperboard className="h-3.5 w-3.5 text-[var(--forge-amber)]" />
-                        <span className="font-technical text-[10px] uppercase tracking-widest text-zinc-300">เพิ่ม Story Arc</span>
+                        <span className="text-label text-zinc-300">เพิ่ม Story Arc</span>
                     </div>
                     <div className="p-3 space-y-2.5">
                         <Input
@@ -258,7 +258,7 @@ function ArcBand({ arc, novelId, chapters, left, width, onChanged }: {
                     {/* Left splice mark */}
                     <span className="h-3 w-0.5 shrink-0 rounded-full" style={{ background: arc.color }} />
                     <span
-                        className="font-technical text-[9px] uppercase tracking-[0.1em] truncate"
+                        className="text-label truncate"
                         style={{ color: arc.color }}
                     >
                         {arc.title}
@@ -268,7 +268,7 @@ function ArcBand({ arc, novelId, chapters, left, width, onChanged }: {
             <PopoverContent className="w-72 p-0 overflow-hidden" align="start">
                 <div className="flex items-center gap-2 px-3 py-2 bg-zinc-900 border-b border-zinc-700/60">
                     <span className="h-2 w-2 chamfered-sm shrink-0" style={{ background: arc.color }} />
-                    <span className="font-technical text-[10px] uppercase tracking-widest text-zinc-300 truncate">{arc.title}</span>
+                    <span className="text-label text-zinc-300 truncate">{arc.title}</span>
                 </div>
                 <div className="p-3 space-y-2.5">
                     <Input

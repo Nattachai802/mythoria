@@ -13,7 +13,7 @@ export function Logout() {
 
   return (
     <Button variant="outline" onClick={handleLogout}>
-      Logout
+      ออกจากระบบ
     </Button>
   )
 }

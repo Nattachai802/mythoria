@@ -1,4 +1,5 @@
 "use client"
+import { confirmAction } from "@/components/project/choice-dialog";
 
 /**
  * ฟอร์มจดไอเดียหลายช่อง (หน้า /idea)
@@ -114,8 +115,8 @@ export function VaultCapture({ novelId, onSaved, onImport }: {
         titleRef.current?.focus()
     }
 
-    const clear = () => {
-        if (!isEmpty(d) && !window.confirm("ล้างทุกช่องในฟอร์ม?")) return
+    const clear = async () => {
+        if (!isEmpty(d) && !(await confirmAction("ล้างทุกช่องในฟอร์ม?", "", "ล้าง"))) return
         setD(EMPTY); setErr(""); setExpanded(false)
     }
 

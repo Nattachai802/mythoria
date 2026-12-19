@@ -328,19 +328,19 @@ export function LoreDetailDialog({
                             <div className="flex items-center gap-1.5 flex-wrap">
                                 <Badge 
                                     variant="outline" 
-                                    className="text-[9px] uppercase font-bold border-0 px-1.5 py-0.5"
+                                    className="text-[11px] uppercase font-bold border-0 px-1.5 py-0.5"
                                     style={{ color: entryColor, background: `${entryColor}15` }}
                                 >
                                     {typeLabel}
                                 </Badge>
                                 {entry.era && (
-                                    <Badge variant="outline" className="text-[9px] font-bold border-slate-200 dark:border-slate-700 bg-muted/30">
+                                    <Badge variant="outline" className="text-[11px] font-bold border-slate-200 dark:border-slate-700 bg-muted/30">
                                         <Clock className="w-2 h-2 mr-1" />
                                         {entry.era.name}
                                     </Badge>
                                 )}
                                 {entry.group && (
-                                    <Badge variant="outline" className="text-[9px] font-bold border-slate-200 dark:border-slate-700 bg-muted/30">
+                                    <Badge variant="outline" className="text-[11px] font-bold border-slate-200 dark:border-slate-700 bg-muted/30">
                                         <Layers className="w-2 h-2 mr-1" />
                                         {entry.group.name}
                                     </Badge>
@@ -360,7 +360,7 @@ export function LoreDetailDialog({
                             <TabsTrigger value="tags" className="text-xs flex items-center gap-1">
                                 แท็ก & AI 
                                 {(relChars.length + relLocs.length + relItems.length + relIdeas.length) > 0 && (
-                                    <span className="inline-flex items-center justify-center bg-primary/10 text-primary rounded-full px-1.5 py-0.2 text-[10px] font-bold">
+                                    <span className="inline-flex items-center justify-center bg-primary/10 text-primary rounded-full px-1.5 py-0.2 text-[11px] font-bold">
                                         {relChars.length + relLocs.length + relItems.length + relIdeas.length}
                                     </span>
                                 )}
@@ -371,7 +371,7 @@ export function LoreDetailDialog({
                         <TabsContent value="basic" className="space-y-4 mt-4 outline-none">
                             {entry.content ? (
                                 <div className="space-y-1.5">
-                                    <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">เนื้อหาหลัก / รายละเอียด</h4>
+                                    <h4 className="text-[11px] font-bold uppercase text-muted-foreground">เนื้อหาหลัก / รายละเอียด</h4>
                                     <div className="p-3 rounded-lg bg-muted/20 border border-muted/50 leading-relaxed text-xs text-foreground/90 whitespace-pre-wrap max-h-[160px] overflow-y-auto">
                                         {stripHtml(entry.content)}
                                     </div>
@@ -383,7 +383,7 @@ export function LoreDetailDialog({
                             {/* Metadata Grid */}
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1 p-2.5 rounded-lg border bg-muted/5">
-                                    <span className="text-[10px] font-medium text-muted-foreground">ขอบเขต / สถานที่</span>
+                                    <span className="text-[11px] font-medium text-muted-foreground">ขอบเขต / สถานที่</span>
                                     <div className="flex items-center gap-1 mt-0.5 text-xs font-semibold">
                                         {entry.scope === "location" && entry.location ? (
                                             <>
@@ -400,7 +400,7 @@ export function LoreDetailDialog({
                                 </div>
 
                                 <div className="space-y-1 p-2.5 rounded-lg border bg-muted/5">
-                                    <span className="text-[10px] font-medium text-muted-foreground">ระดับความสำคัญ</span>
+                                    <span className="text-[11px] font-medium text-muted-foreground">ระดับความสำคัญ</span>
                                     <div className="flex items-center gap-1 mt-0.5 text-xs font-semibold">
                                         <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                                         <span>ระดับ {entry.importance || 5} / 10</span>
@@ -415,7 +415,7 @@ export function LoreDetailDialog({
                             <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-dashed bg-amber-50/20 dark:bg-amber-950/5">
                                 <div className="min-w-0">
                                     <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200">สกัดแท็กด้วย AI</h5>
-                                    <p className="text-[10px] text-muted-foreground">ใช้ AI ตรวจสอบตัวละคร สถานที่ หรือไอเดียใหม่จากเนื้อหา</p>
+                                    <p className="text-[11px] text-muted-foreground">ใช้ AI ตรวจสอบตัวละคร สถานที่ หรือไอเดียใหม่จากเนื้อหา</p>
                                 </div>
                                 <Button 
                                     size="sm" 
@@ -435,7 +435,7 @@ export function LoreDetailDialog({
 
                             {/* Tag Input Field (Write custom tag) */}
                             <div className="space-y-1.5 relative">
-                                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">เขียนแท็กใหม่ หรือค้นหาในระบบ</label>
+                                <label className="text-[11px] font-bold uppercase text-muted-foreground">เขียนแท็กใหม่ หรือค้นหาในระบบ</label>
                                 <div className="flex gap-2">
                                     <Input
                                         placeholder="พิมพ์ชื่อแท็ก เช่น นักเวท, เมืองหลวง..."
@@ -478,7 +478,7 @@ export function LoreDetailDialog({
                                                 <span>
                                                     {s.type === "character" ? "👤" : s.type === "location" ? "📍" : s.type === "item" ? "📦" : "💡"} {s.name}
                                                 </span>
-                                                <span className="text-[9px] uppercase text-muted-foreground tracking-wider font-semibold">
+                                                <span className="text-[11px] uppercase text-muted-foreground font-semibold">
                                                     {s.type === "character" ? "ตัวละคร" : s.type === "location" ? "สถานที่" : s.type === "item" ? "ไอเทม" : "ไอเดีย/แท็ก"}
                                                 </span>
                                             </button>
@@ -489,7 +489,7 @@ export function LoreDetailDialog({
 
                             {/* Current Tags Display with click to remove */}
                             <div className="space-y-3 pt-1">
-                                <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">แท็กที่ผูกไว้ในตอนนี้</h4>
+                                <h4 className="text-[11px] font-bold uppercase text-muted-foreground">แท็กที่ผูกไว้ในตอนนี้</h4>
                                 
                                 {relChars.length === 0 && relLocs.length === 0 && relItems.length === 0 && relIdeas.length === 0 ? (
                                     <p className="text-xs text-muted-foreground italic">ยังไม่ได้เชื่อมโยงแท็กใดๆ</p>
@@ -498,13 +498,13 @@ export function LoreDetailDialog({
                                         {/* Characters */}
                                         {relChars.length > 0 && (
                                             <div className="space-y-1">
-                                                <span className="text-[9px] text-muted-foreground font-semibold">👤 ตัวละคร</span>
+                                                <span className="text-[11px] text-muted-foreground font-semibold">👤 ตัวละคร</span>
                                                 <div className="flex flex-wrap gap-1">
                                                     {relChars.map(c => (
                                                         <Badge 
                                                             key={c.id} 
                                                             variant="secondary"
-                                                            className="text-[10px] py-0.5 pl-2 pr-1.5 bg-blue-50/50 hover:bg-blue-100/50 border border-blue-200/50 text-blue-700 dark:bg-blue-950/20 dark:text-blue-300 dark:border-blue-900/50 flex items-center gap-1 group"
+                                                            className="text-[11px] py-0.5 pl-2 pr-1.5 bg-blue-50/50 hover:bg-blue-100/50 border border-blue-200/50 text-blue-700 dark:bg-blue-950/20 dark:text-blue-300 dark:border-blue-900/50 flex items-center gap-1 group"
                                                         >
                                                             {c.name}
                                                             <button 
@@ -523,13 +523,13 @@ export function LoreDetailDialog({
                                         {/* Locations */}
                                         {relLocs.length > 0 && (
                                             <div className="space-y-1">
-                                                <span className="text-[9px] text-muted-foreground font-semibold">📍 สถานที่</span>
+                                                <span className="text-[11px] text-muted-foreground font-semibold">📍 สถานที่</span>
                                                 <div className="flex flex-wrap gap-1">
                                                     {relLocs.map(l => (
                                                         <Badge 
                                                             key={l.id} 
                                                             variant="secondary"
-                                                            className="text-[10px] py-0.5 pl-2 pr-1.5 bg-emerald-50/50 hover:bg-emerald-100/50 border border-emerald-200/50 text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-300 dark:border-emerald-900/50 flex items-center gap-1 group"
+                                                            className="text-[11px] py-0.5 pl-2 pr-1.5 bg-emerald-50/50 hover:bg-emerald-100/50 border border-emerald-200/50 text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-300 dark:border-emerald-900/50 flex items-center gap-1 group"
                                                         >
                                                             {l.name}
                                                             <button 
@@ -548,13 +548,13 @@ export function LoreDetailDialog({
                                         {/* Items */}
                                         {relItems.length > 0 && (
                                             <div className="space-y-1">
-                                                <span className="text-[9px] text-muted-foreground font-semibold">📦 ไอเทม</span>
+                                                <span className="text-[11px] text-muted-foreground font-semibold">📦 ไอเทม</span>
                                                 <div className="flex flex-wrap gap-1">
                                                     {relItems.map(i => (
                                                         <Badge 
                                                             key={i.id} 
                                                             variant="secondary"
-                                                            className="text-[10px] py-0.5 pl-2 pr-1.5 bg-amber-50/50 hover:bg-amber-100/50 border border-amber-200/50 text-amber-700 dark:bg-amber-950/20 dark:text-amber-300 dark:border-amber-900/50 flex items-center gap-1 group"
+                                                            className="text-[11px] py-0.5 pl-2 pr-1.5 bg-amber-50/50 hover:bg-amber-100/50 border border-amber-200/50 text-amber-700 dark:bg-amber-950/20 dark:text-amber-300 dark:border-amber-900/50 flex items-center gap-1 group"
                                                         >
                                                             {i.name}
                                                             <button 
@@ -573,13 +573,13 @@ export function LoreDetailDialog({
                                         {/* Ideas */}
                                         {relIdeas.length > 0 && (
                                             <div className="space-y-1">
-                                                <span className="text-[9px] text-muted-foreground font-semibold">💡 ไอเดีย/แท็กเขียนเอง</span>
+                                                <span className="text-[11px] text-muted-foreground font-semibold">💡 ไอเดีย/แท็กเขียนเอง</span>
                                                 <div className="flex flex-wrap gap-1">
                                                     {relIdeas.map(idea => (
                                                         <Badge 
                                                             key={idea.id} 
                                                             variant="secondary"
-                                                            className="text-[10px] py-0.5 pl-2 pr-1.5 bg-purple-50/50 hover:bg-purple-100/50 border border-purple-200/50 text-purple-700 dark:bg-purple-950/20 dark:text-purple-300 dark:border-purple-900/50 flex items-center gap-1 group"
+                                                            className="text-[11px] py-0.5 pl-2 pr-1.5 bg-purple-50/50 hover:bg-purple-100/50 border border-purple-200/50 text-purple-700 dark:bg-purple-950/20 dark:text-purple-300 dark:border-purple-900/50 flex items-center gap-1 group"
                                                         >
                                                             {idea.text}
                                                             <button 

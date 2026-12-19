@@ -103,7 +103,7 @@ export function CreatePowerDialog({ novelId, trigger }: CreatePowerDialogProps) 
         });
 
         if (result.success) {
-            toast.success("Power created successfully");
+            toast.success("สร้างพลังแล้ว");
             setOpen(false);
             form.reset();
         } else {
@@ -126,7 +126,7 @@ export function CreatePowerDialog({ novelId, trigger }: CreatePowerDialogProps) 
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Zap className="w-5 h-5" />
-                        Create New Power
+                        สร้างพลังใหม่
                     </DialogTitle>
                 </DialogHeader>
 
@@ -152,11 +152,11 @@ export function CreatePowerDialog({ novelId, trigger }: CreatePowerDialogProps) 
                                 name="type"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Type</FormLabel>
+                                        <FormLabel>ชนิด</FormLabel>
                                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                                             <FormControl>
                                                 <SelectTrigger>
-                                                    <SelectValue placeholder="Select type" />
+                                                    <SelectValue placeholder="เลือกชนิด" />
                                                 </SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
@@ -177,11 +177,11 @@ export function CreatePowerDialog({ novelId, trigger }: CreatePowerDialogProps) 
                                 name="rarity"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Rarity</FormLabel>
+                                        <FormLabel>ความหายาก</FormLabel>
                                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                                             <FormControl>
                                                 <SelectTrigger>
-                                                    <SelectValue placeholder="Select rarity" />
+                                                    <SelectValue placeholder="เลือกความหายาก" />
                                                 </SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
@@ -204,7 +204,7 @@ export function CreatePowerDialog({ novelId, trigger }: CreatePowerDialogProps) 
                                 name="maxLevel"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Max Level</FormLabel>
+                                        <FormLabel>ขั้นสูงสุด</FormLabel>
                                         <FormControl>
                                             <Input type="number" min={1} max={100} {...field} />
                                         </FormControl>
@@ -218,7 +218,7 @@ export function CreatePowerDialog({ novelId, trigger }: CreatePowerDialogProps) 
                                 name="color"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Theme Color</FormLabel>
+                                        <FormLabel>สีประจำ</FormLabel>
                                         <FormControl>
                                             <div className="flex gap-2">
                                                 <Input
@@ -259,10 +259,10 @@ export function CreatePowerDialog({ novelId, trigger }: CreatePowerDialogProps) 
                             name="description"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Description</FormLabel>
+                                    <FormLabel>คำอธิบาย</FormLabel>
                                     <FormControl>
                                         <Textarea
-                                            placeholder="Describe this power..."
+                                            placeholder="พลังนี้ทำอะไรได้"
                                             className="min-h-[80px]"
                                             {...field}
                                         />
@@ -308,7 +308,7 @@ export function CreatePowerDialog({ novelId, trigger }: CreatePowerDialogProps) 
                                                     }
                                                 }}
                                             />
-                                            <Button
+                                            <Button aria-label="เพิ่ม"
                                                 type="button"
                                                 variant="outline"
                                                 size="icon"
@@ -357,7 +357,7 @@ export function CreatePowerDialog({ novelId, trigger }: CreatePowerDialogProps) 
                                 variant="outline"
                                 onClick={() => setOpen(false)}
                             >
-                                Cancel
+                                ยกเลิก
                             </Button>
                             <Button type="submit" disabled={isSubmitting}>
                                 {isSubmitting ? "Creating..." : "Create Power"}

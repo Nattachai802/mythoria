@@ -16,6 +16,9 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { restoreFromTrash, purgeFromTrash } from "@/server/trash";
+import { deleteNovel } from "@/server/novel";
+import { deleteChapter } from "@/server/chapter";
+import { deleteNote } from "@/server/note";
 import { TRASH_RETENTION_DAYS, type TrashEntry } from "@/lib/trash";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +60,31 @@ export function TrashList({ items }: { items: TrashEntry[] }) {
             } else {
                 toast.error(res.message ?? "ทำรายการไม่สำเร็จ");
             }
+        });
+    };
+
+    // กู้คืนแล้วมีปุ่ม "เลิกทำ" = ย้ายกลับลงถัง (นับ 7 วันใหม่)
+    const backToTrash = (kind: TrashEntry["kind"], id: string): Promise<{ success: boolean }> =>
+        kind === "novel" ? deleteNovel(id) : kind === "chapter" ? deleteChapter(id) : deleteNote(id);
+    const restore = (item: TrashEntry, key: string) => {
+        startTransition(async () => {
+            const res = await restoreFromTrash(item.kind, item.id);
+            if (!res.success) { toast.error(res.message ?? "กู้คืนไม่สำเร็จ"); return; }
+            setRemovedKeys((prev) => new Set(prev).add(key));
+            toast.success(`กู้คืน "${item.title}" แล้ว`, {
+                action: {
+                    label: "เลิกทำ",
+                    onClick: async () => {
+                        const r = await backToTrash(item.kind, item.id);
+                        if (r.success) {
+                            setRemovedKeys((prev) => { const n = new Set(prev); n.delete(key); return n; });
+                            toast.success("ย้ายกลับไปถังขยะแล้ว");
+                            router.refresh();
+                        } else toast.error("ย้ายกลับไม่สำเร็จ");
+                    },
+                },
+            });
+            router.refresh();
         });
     };
 
@@ -108,7 +136,7 @@ export function TrashList({ items }: { items: TrashEntry[] }) {
                                 <span
                                     className={cn(
                                         "font-mono text-[11px] tabular-nums",
-                                        soon ? "text-[var(--forge-gold)]" : "text-muted-foreground"
+                                        soon ? "text-warning" : "text-muted-foreground"
                                     )}
                                 >
                                     เหลือ {item.daysLeft} วัน
@@ -119,7 +147,7 @@ export function TrashList({ items }: { items: TrashEntry[] }) {
                                         style={{
                                             width: `${pct}%`,
                                             background: soon
-                                                ? "var(--forge-gold)"
+                                                ? "var(--warning)"
                                                 : "oklch(0.60 0.02 250)",
                                         }}
                                     />
@@ -131,15 +159,7 @@ export function TrashList({ items }: { items: TrashEntry[] }) {
                                     size="sm"
                                     variant="ghost"
                                     disabled={pending}
-                                    onClick={() =>
-                                        run(
-                                            () => restoreFromTrash(item.kind, item.id),
-                                            () =>
-                                                setRemovedKeys((prev) =>
-                                                    new Set(prev).add(key)
-                                                )
-                                        )
-                                    }
+                                    onClick={() => restore(item, key)}
                                 >
                                     <RotateCcw className="w-3.5 h-3.5 mr-1" />
                                     กู้คืน

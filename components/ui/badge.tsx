@@ -23,7 +23,7 @@ const badgeVariants = cva(
           "text-foreground border-border [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         // Technical: Monospace industrial style
         technical:
-          "border-steel-600 bg-transparent text-muted-foreground font-mono text-[10px] uppercase tracking-wider",
+          "border-steel-600 bg-transparent text-muted-foreground font-mono text-[11px] uppercase",
         // Warning: Hazard style
         warning:
           "border-transparent bg-primary/20 text-primary font-semibold",

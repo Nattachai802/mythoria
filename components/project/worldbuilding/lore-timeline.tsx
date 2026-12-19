@@ -376,7 +376,7 @@ export function LoreTimeline({
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        toast.success('Export สำเร็จ!');
+        toast.success('ส่งออกแล้ว');
     };
 
     const toggleGroup = (groupId: string) => {
@@ -447,12 +447,12 @@ export function LoreTimeline({
                                     {major && <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1">
-                                    {typeLabel && <span className="text-[9px] uppercase tracking-[0.14em]" style={{ color: entryColor }}>{typeLabel}</span>}
-                                    {entry.era && <span className="text-[9px] uppercase tracking-[0.12em] text-muted-foreground inline-flex items-center gap-0.5"><Clock className="h-2.5 w-2.5" />{entry.era.name}</span>}
+                                    {typeLabel && <span className="text-[11px] uppercase" style={{ color: entryColor }}>{typeLabel}</span>}
+                                    {entry.era && <span className="text-[11px] uppercase text-muted-foreground inline-flex items-center gap-0.5"><Clock className="h-2.5 w-2.5" />{entry.era.name}</span>}
                                     {entry.scope === "location" && entry.location && (
-                                        <span className="text-[9px] text-muted-foreground inline-flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5" />{entry.location.name}</span>
+                                        <span className="text-[11px] text-muted-foreground inline-flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5" />{entry.location.name}</span>
                                     )}
-                                    {hasChildren && <span className="text-[9px] uppercase tracking-[0.12em]" style={{ color: entryColor }}>+{children.length} sub</span>}
+                                    {hasChildren && <span className="text-[11px] uppercase" style={{ color: entryColor }}>+{children.length} sub</span>}
                                 </div>
                                 {entry.content && <p className="text-[13px] text-muted-foreground line-clamp-2 mt-2 leading-relaxed">{stripHtml(entry.content)}</p>}
 
@@ -462,7 +462,7 @@ export function LoreTimeline({
                                     const hasTags = relChars.length > 0 || relLocs.length > 0 || relItems.length > 0 || relIdeas.length > 0;
                                     if (!hasTags) return null;
                                     const tag = (key: string, label: string, Icon: typeof MapPin, cls: string) => (
-                                        <span key={key} className={`text-[10px] px-2 py-0.5 rounded-full border inline-flex items-center gap-1 ${cls}`}>
+                                        <span key={key} className={`text-[11px] px-2 py-0.5 rounded-full border inline-flex items-center gap-1 ${cls}`}>
                                             <Icon className="h-2.5 w-2.5" />{label}
                                         </span>
                                     );
@@ -479,7 +479,7 @@ export function LoreTimeline({
                         </div>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}><MoreHorizontal className="h-4 w-4" /></Button>
+                                <Button aria-label="ตัวเลือกเพิ่มเติม" variant="ghost" size="icon" className="h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}><MoreHorizontal className="h-4 w-4" /></Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleEdit(entry); }}><Pencil className="h-4 w-4 mr-2" /> แก้ไข</DropdownMenuItem>
@@ -507,8 +507,8 @@ export function LoreTimeline({
                     ดูบนเส้นเวลา →
                 </Link>
                 <div className="flex border rounded-lg overflow-hidden">
-                    <Button variant={viewMode === "hierarchy" ? "secondary" : "ghost"} size="sm" onClick={() => setViewMode("hierarchy")}>Hierarchy</Button>
-                    <Button variant={viewMode === "groups" ? "secondary" : "ghost"} size="sm" onClick={() => setViewMode("groups")}>Groups</Button>
+                    <Button variant={viewMode === "hierarchy" ? "secondary" : "ghost"} size="sm" onClick={() => setViewMode("hierarchy")}>ลำดับชั้น</Button>
+                    <Button variant={viewMode === "groups" ? "secondary" : "ghost"} size="sm" onClick={() => setViewMode("groups")}>กลุ่ม</Button>
                 </div>
 
                 {/* LOD toggle — แสดงเฉพาะ node สำคัญ */}
@@ -517,7 +517,7 @@ export function LoreTimeline({
                     <span className="text-xs font-medium">สำคัญเท่านั้น</span>
                     <Switch checked={majorOnly} onCheckedChange={setMajorOnly} />
                     {majorOnly && hiddenByLOD > 0 && (
-                        <span className="text-[10px] text-muted-foreground tabular-nums">ซ่อน {hiddenByLOD}</span>
+                        <span className="text-[11px] text-muted-foreground tabular-nums">ซ่อน {hiddenByLOD}</span>
                     )}
                 </label>
             </div>
@@ -534,7 +534,7 @@ export function LoreTimeline({
                         className="pl-9 h-9 bg-white"
                     />
                     {searchQuery && (
-                        <Button
+                        <Button aria-label="ปิด"
                             variant="ghost"
                             size="icon"
                             className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
@@ -888,10 +888,6 @@ function FloatingLoreFab({ onCreateLore, onCreateGroup, onExport }: { onCreateLo
                     />
                 </div>
 
-                {/* Ripple effect */}
-                {open && (
-                    <div className="absolute inset-0 rounded-full bg-primary animate-ping opacity-20" />
-                )}
             </button>
         </div>
     );

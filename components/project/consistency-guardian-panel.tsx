@@ -66,7 +66,7 @@ export function ConsistencyGuardianPanel({ novelId }: { novelId: string }) {
                                 <div className="flex items-center gap-2">
                                     <Skull className="h-4 w-4 text-destructive shrink-0" />
                                     <span className="font-medium">{iss.characterName}</span>
-                                    <Badge variant="outline" className="text-[10px] border-destructive/40 text-destructive">
+                                    <Badge variant="outline" className="text-[11px] border-destructive/40 text-destructive">
                                         ตายแล้วยังปรากฏ
                                     </Badge>
                                 </div>
@@ -93,7 +93,7 @@ export function ConsistencyGuardianPanel({ novelId }: { novelId: string }) {
                                 </div>
                             </div>
                         ))}
-                        <p className="text-[10px] text-muted-foreground pt-1">
+                        <p className="text-[11px] text-muted-foreground pt-1">
                             หมายเหตุ: ตัวละครที่มีสถานะ "ไม่ตาย" ในบทถัดมา (ชุบชีวิต) จะไม่ถูกเตือน
                         </p>
                     </div>

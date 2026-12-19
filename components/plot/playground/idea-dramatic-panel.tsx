@@ -101,7 +101,7 @@ export function IdeaDramaticPanel({ ideaId, sceneType: initialType, sceneTone: i
             <PopoverContent className="w-72 p-0 overflow-hidden" align="end" onPointerDown={(e) => e.stopPropagation()}>
                 <div className="flex items-center gap-2 px-3 py-2 bg-zinc-900 border-b border-zinc-700/60">
                     <Drama className="h-3.5 w-3.5 text-[var(--forge-amber)]" />
-                    <span className="font-technical text-[10px] uppercase tracking-widest text-zinc-300">โครงฉากย่อย (การ์ดนี้)</span>
+                    <span className="text-label text-zinc-300">โครงฉากย่อย (การ์ดนี้)</span>
                 </div>
 
                 <div className="p-3 space-y-4 max-h-[min(70vh,520px)] overflow-y-auto">
@@ -133,7 +133,7 @@ export function IdeaDramaticPanel({ ideaId, sceneType: initialType, sceneTone: i
                             value={[pacing]}
                             onValueChange={([v]) => setPacing(v)}
                         />
-                        <div className="flex justify-between text-[9px] text-muted-foreground/70 font-technical">
+                        <div className="flex justify-between text-[11px] text-muted-foreground/70 font-technical">
                             <span>ผ่อน — เล่าเร็ว</span>
                             <span>เร่ง — ลงรายละเอียด</span>
                         </div>

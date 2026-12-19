@@ -226,11 +226,11 @@ export function PacingLine({ events, novelId, chapterId, chapterTitle }: PacingL
                         <ChevronRight className="h-4 w-4" />
                     </Button>
                 </div>
-                <div className="flex-1 min-w-0 font-technical text-[11px] uppercase tracking-widest text-zinc-400 select-none">
+                <div className="flex-1 min-w-0 text-label tracking-widest text-zinc-400 select-none">
                     ชี้ที่จุดเพื่อดูชื่อฉาก/การ์ด
                 </div>
                 {hasAiData && (
-                    <div className="flex items-center gap-1.5 shrink-0 font-technical text-[10px] uppercase tracking-wider text-zinc-400 select-none">
+                    <div className="flex items-center gap-1.5 shrink-0 text-label text-zinc-400 select-none">
                         <span className="inline-block w-3 h-0.5 bg-[var(--forge-amber)]" />จริง
                         <span className="inline-block w-3 h-0.5 border-t-2 border-dashed border-zinc-400 ml-1.5" />AI
                     </div>
@@ -238,7 +238,7 @@ export function PacingLine({ events, novelId, chapterId, chapterTitle }: PacingL
                 {novelId && event?.id && (
                     <Button variant="outline" size="sm" onClick={handleAiSuggest} disabled={aiLoading}
                         title="ให้ AI ให้คะแนนจังหวะเฉพาะฉากที่เปิดอยู่ — อ่านอิสระ ไม่เห็นค่าที่ตั้งไว้"
-                        className="h-9 gap-1.5 chamfered-sm font-technical text-[9px] uppercase tracking-[0.08em] shrink-0">
+                        className="h-9 gap-1.5 chamfered-sm text-label shrink-0">
                         {aiLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
                         AI คิดจังหวะฉากนี้
                     </Button>
@@ -250,13 +250,13 @@ export function PacingLine({ events, novelId, chapterId, chapterTitle }: PacingL
                     <SelectContent>
                         <SelectItem value="none">ไม่เทียบ</SelectItem>
                         <SelectGroup>
-                            <SelectLabel className="text-[10px] text-zinc-400">ทฤษฎีมีชื่อ (ระดับทั้งเล่ม)</SelectLabel>
+                            <SelectLabel className="text-[11px] text-zinc-400">ทฤษฎีมีชื่อ (ระดับทั้งเล่ม)</SelectLabel>
                             {POSITIONAL_STRUCTURES.map(s => (
                                 <SelectItem key={s.id} value={s.id}>{s.nameTh}</SelectItem>
                             ))}
                         </SelectGroup>
                         <SelectGroup>
-                            <SelectLabel className="text-[10px] text-zinc-400">รูปแบบที่สังเกตทั่วไป (ระดับบทนี้)</SelectLabel>
+                            <SelectLabel className="text-[11px] text-zinc-400">รูปแบบที่สังเกตทั่วไป (ระดับบทนี้)</SelectLabel>
                             {CHAPTER_ARC_TEMPLATES.map(t => (
                                 <SelectItem key={t.id} value={t.id}>{t.label}</SelectItem>
                             ))}
@@ -268,7 +268,7 @@ export function PacingLine({ events, novelId, chapterId, chapterTitle }: PacingL
             <div ref={containerRef} className="relative flex-1 min-h-0 p-4">
                 {!hasAnyData && (
                     <div className="absolute inset-0 flex items-center justify-center z-10">
-                        <span className="font-technical text-[11px] uppercase tracking-widest text-zinc-400">
+                        <span className="text-label tracking-widest text-zinc-400">
                             ตั้งค่า &ldquo;จังหวะการเล่า&rdquo; ในโครงฉากดราม่าเพื่อเริ่มวาด
                         </span>
                     </div>
@@ -379,7 +379,7 @@ export function PacingLine({ events, novelId, chapterId, chapterTitle }: PacingL
                         <div className="font-display font-semibold text-[12px] leading-tight whitespace-nowrap">
                             {truncate(hover.title, 32)}
                         </div>
-                        <div className="font-technical text-[10px] uppercase tracking-wider text-zinc-300 mt-0.5">
+                        <div className="text-label text-zinc-300 mt-0.5">
                             {hover.isAi ? "AI อ่านว่า" : hover.isScene ? "ฉากใหญ่" : "การ์ดไอเดีย"} · {hover.pacing != null ? `${hover.pacing}/10 · ${pacingLabel(hover.pacing)}` : "ยังไม่ตั้งจังหวะ"}
                             {hover.isAi && hover.confidence != null && ` · มั่นใจ ${Math.round(hover.confidence * 100)}%`}
                         </div>

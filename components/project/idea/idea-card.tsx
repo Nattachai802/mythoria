@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { Idea } from "@/db/schema";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -47,7 +48,7 @@ export function IdeaCard({
     const [viewDialogOpen, setViewDialogOpen] = useState(false);
 
     const handleDelete = async () => {
-        if (!confirm(`Are you sure you want to delete "${idea.title}"?`)) {
+        if (!(await confirmAction(`ลบไอเดีย "${idea.title}"?`, "", "ลบ"))) {
             return;
         }
 
@@ -55,7 +56,7 @@ export function IdeaCard({
         const result = await deleteIdea(idea.id);
 
         if (result.success) {
-            toast.success("Idea deleted successfully");
+            toast.success("ลบไอเดียแล้ว");
             router.refresh();
         } else {
             toast.error(result.error || "Failed to delete idea");
@@ -139,14 +140,14 @@ export function IdeaCard({
 
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <Button aria-label="ตัวเลือกเพิ่มเติม" variant="ghost" size="icon" className="h-8 w-8">
                                     <MoreVertical className="h-4 w-4" />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setViewDialogOpen(true); }}>
                                     <Eye className="h-4 w-4 mr-2" />
-                                    View Full
+                                    ดูทั้งหมด
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setEditDialogOpen(true); }}>
                                     <Pencil className="h-4 w-4 mr-2" />
@@ -170,7 +171,7 @@ export function IdeaCard({
                         {getPlainText(idea.content)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-2">
-                        {new Date(idea.createdAt).toLocaleDateString('en-US', {
+                        {new Date(idea.createdAt).toLocaleDateString('th-TH', {
                             year: 'numeric',
                             month: 'short',
                             day: 'numeric'
@@ -213,7 +214,7 @@ export function IdeaCard({
 
                     <div className="flex justify-end gap-2 mt-4 pt-4 border-t">
                         <Button variant="outline" onClick={() => setViewDialogOpen(false)}>
-                            Close
+                            ปิด
                         </Button>
                         <Button onClick={() => { setViewDialogOpen(false); setEditDialogOpen(true); }}>
                             <Pencil className="h-4 w-4 mr-2" />

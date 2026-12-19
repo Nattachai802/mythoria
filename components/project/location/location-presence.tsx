@@ -121,7 +121,7 @@ export function LocationPresence({ locationId, novelId }: LocationPresenceProps)
                         </div>
 
                         {/* Note link indicator */}
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
                             <FileText className="h-3 w-3 text-muted-foreground" />
                         </div>
                     </Link>

@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { Location } from "@/db/schema";
 import { Card, CardContent } from "@/components/ui/card";
@@ -40,7 +41,7 @@ export function LocationCard({ location, novelId, onEdit }: LocationCardProps) {
     const typeConfig = TYPE_CONFIG[location.type || ""] || { color: "bg-gray-500", icon: "📍" };
 
     const handleDelete = async () => {
-        if (!confirm(`Are you sure you want to delete "${location.name}"?`)) {
+        if (!(await confirmAction(`ลบสถานที่ "${location.name}"?`, "", "ลบ"))) {
             return;
         }
 
@@ -48,7 +49,7 @@ export function LocationCard({ location, novelId, onEdit }: LocationCardProps) {
         const result = await deleteLocation(location.id);
 
         if (result.success) {
-            toast.success("Location deleted successfully");
+            toast.success("ลบสถานที่แล้ว");
         } else {
             toast.error(result.error || "Failed to delete location");
             setIsDeleting(false);
@@ -108,14 +109,14 @@ export function LocationCard({ location, novelId, onEdit }: LocationCardProps) {
                     {/* Actions */}
                     <div className="flex items-center gap-1">
                         <Link href={`/dashboard/project/${novelId}/locations/${location.id}`}>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button aria-label="ถัดไป" variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
                                 <ChevronRight className="h-4 w-4" />
                             </Button>
                         </Link>
 
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <Button aria-label="ตัวเลือกเพิ่มเติม" variant="ghost" size="icon" className="h-8 w-8">
                                     <MoreVertical className="h-4 w-4" />
                                 </Button>
                             </DropdownMenuTrigger>

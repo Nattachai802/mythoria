@@ -150,7 +150,7 @@ export function LoginForm({
 
               <div className="my-4 flex items-center gap-3">
                 <span className="h-px flex-1 bg-border" />
-                <span className="font-technical text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                <span className="text-label text-muted-foreground">
                   หรือ
                 </span>
                 <span className="h-px flex-1 bg-border" />

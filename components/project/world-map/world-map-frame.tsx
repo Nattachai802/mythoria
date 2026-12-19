@@ -325,7 +325,7 @@ export function WorldMapFrame({ novelId, hasMap, initialLinks, locations, factio
                             <DropdownMenuCheckboxItem checked={fullMenu} onCheckedChange={toggleFullMenu}>เมนูเต็มของ FMG</DropdownMenuCheckboxItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
-                    <Button size="sm" onClick={save} disabled={saving || !fmg} title="บันทึก (⌘S / Ctrl+S)">
+                    <Button size="sm" onClick={save} disabled={saving || !fmg} title="บันทึก (Ctrl+S)">
                         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                         บันทึก
                     </Button>

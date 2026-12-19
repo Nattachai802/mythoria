@@ -21,7 +21,7 @@ export default async function RelationshipsPage({ params }: RelationshipsPagePro
     if (!charactersResult.success || !relationshipsResult.success) {
         return (
             <div className="p-8">
-                <p className="text-red-500">Error loading data.</p>
+                <p className="text-red-500">โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า</p>
             </div>
         );
     }
@@ -38,14 +38,14 @@ export default async function RelationshipsPage({ params }: RelationshipsPagePro
                 novelTitle={novelTitle}
                 items={[
                     { label: "Characters", href: `/dashboard/project/${novelId}/characters` },
-                    { label: "Relationship Board" }
+                    { label: "กระดานความสัมพันธ์" }
                 ]}
             />
 
             <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold tracking-tight">Relationship Board</h1>
+                <h1 className="font-display text-[32px] font-medium leading-tight [text-wrap:balance]">กระดานความสัมพันธ์</h1>
                 <p className="text-muted-foreground">
-                    Analyze how all your characters relate to one another.
+                    ดูว่าตัวละครแต่ละตัวเกี่ยวข้องกันอย่างไร
                 </p>
             </div>
 

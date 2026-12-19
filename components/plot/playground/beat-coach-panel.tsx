@@ -81,10 +81,10 @@ export function BeatCoachSection({ novelId, sceneId, cards }: Props) {
         <section>
                 <div className="flex items-center gap-2 px-2.5 py-1.5 bg-zinc-900 border-b border-zinc-700/60">
                     <Activity className="h-3 w-3 text-[var(--forge-amber)]" />
-                    <span className="font-technical text-[9px] uppercase tracking-widest text-zinc-300">
+                    <span className="text-label text-zinc-300">
                         จังหวะการเล่าในฉากนี้
                     </span>
-                    <span className="ml-auto font-technical text-[9px] uppercase tracking-wider text-zinc-500">
+                    <span className="ml-auto text-label text-zinc-500">
                         {STATE_LABEL[result.state] ?? result.state}
                     </span>
                 </div>
@@ -141,13 +141,13 @@ export function BeatCoachSection({ novelId, sceneId, cards }: Props) {
                                 <div className="space-y-1.5 border-t pt-2.5">
                                     <div className="flex items-center gap-1.5">
                                         <Sparkles className="h-3 w-3 text-[var(--forge-amber)]" />
-                                        <span className="font-technical text-[9px] uppercase tracking-widest text-muted-foreground">
+                                        <span className="text-label text-muted-foreground">
                                             AI อ่านให้ · เติม {Object.keys(aiBeats).length} การ์ดที่ยังไม่ได้ตั้ง
                                         </span>
                                         {/* ผลเก็บถาวรแล้ว ปุ่มถามครั้งแรกซ่อนไปเมื่อมีผล — ต้องมีทางวิเคราะห์ใหม่หลังแก้ฉาก */}
                                         <button
                                             type="button"
-                                            className="ml-auto flex items-center gap-1 text-[10px] text-muted-foreground hover:text-[var(--forge-amber)] disabled:opacity-50"
+                                            className="ml-auto flex items-center gap-1 text-[11px] text-muted-foreground hover:text-[var(--forge-amber)] disabled:opacity-50"
                                             onClick={handleAsk}
                                             disabled={loading}
                                             title="วิเคราะห์ใหม่ (เขียนทับผลเดิม)"
@@ -166,7 +166,7 @@ export function BeatCoachSection({ novelId, sceneId, cards }: Props) {
                                             )}
                                         </>
                                     )}
-                                    <p className="text-[10px] text-muted-foreground/70 italic">
+                                    <p className="text-[11px] text-muted-foreground/70 italic">
                                         ค่าที่ AI เดาไม่ได้บันทึกลงการ์ด — ปิดหน้าแล้วหาย
                                     </p>
                                 </div>

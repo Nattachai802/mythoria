@@ -58,13 +58,13 @@ export function ChapterOverviewBoard({ novelId, chapterId, chapterTitle, events,
     };
 
     return (
-        <div className="w-full h-full flex flex-col bg-white">
+        <div className="w-full h-full flex flex-col bg-background">
             {/* Header */}
-            <div className="h-16 shrink-0 bg-white border-b border-zinc-200 flex items-center px-6 justify-between">
+            <div className="h-16 shrink-0 bg-background border-b border-border flex items-center px-6 justify-between">
                 <div className="flex items-center gap-3 min-w-0">
                     <Clapperboard className="h-5 w-5 text-[var(--forge-amber)] shrink-0" />
-                    <h2 className="font-display font-semibold text-lg text-zinc-900 truncate">{chapterTitle}</h2>
-                    <span className="font-technical text-[10px] uppercase tracking-widest text-zinc-500 border border-zinc-300 px-2 py-1 rounded-full shrink-0">
+                    <h2 className="font-display font-semibold text-lg text-foreground truncate">{chapterTitle}</h2>
+                    <span className="text-label text-muted-foreground border border-border px-2 py-1 rounded-full shrink-0">
                         {events.length} scenes
                     </span>
                 </div>
@@ -72,7 +72,7 @@ export function ChapterOverviewBoard({ novelId, chapterId, chapterTitle, events,
                     <ChapterRecapButton novelId={novelId} chapterId={chapterId} initialRecap={initialChapterRecap} />
                     <ChapterChecklistPanel novelId={novelId} chapterId={chapterId} />
                     <Button variant="outline" size="sm" onClick={handleExportAll}
-                        className="h-9 gap-1.5 chamfered-sm font-technical text-[9px] uppercase tracking-[0.08em]">
+                        className="h-9 gap-1.5 chamfered-sm text-label">
                         <Download className="h-3.5 w-3.5" />export
                     </Button>
                 </div>
@@ -81,7 +81,7 @@ export function ChapterOverviewBoard({ novelId, chapterId, chapterTitle, events,
             {/* กราฟจังหวะ — เต็มพื้นที่ที่เหลือ */}
             <div className="flex-1 min-h-0">
                 {events.length === 0 ? (
-                    <div className="h-full flex items-center justify-center text-zinc-400 font-technical uppercase tracking-widest text-sm">
+                    <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
                         ยังไม่มีฉากในบทนี้
                     </div>
                 ) : (

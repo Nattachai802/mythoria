@@ -35,7 +35,7 @@ export function AiFeatureCard({ feature }: { feature: AiFeatureView }) {
                         {feature.mode === "jev" && (
                             <Badge
                                 variant="secondary"
-                                className="text-[10px] bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                className="text-[11px] bg-amber-500/15 text-amber-700 dark:text-amber-300"
                                 title="ตัดสินด้วย TypeSafe (คำตอบมีชนิดตายตัว) — ถ้าล้มจะตกไป LLM ตามลำดับเดิม"
                             >
                                 Jev
@@ -43,7 +43,7 @@ export function AiFeatureCard({ feature }: { feature: AiFeatureView }) {
                         )}
                         <Badge
                             variant={feature.enabled ? "default" : "destructive"}
-                            className="text-[10px]"
+                            className="text-[11px]"
                         >
                             {feature.enabled ? "ON" : "OFF"}
                         </Badge>
@@ -53,10 +53,10 @@ export function AiFeatureCard({ feature }: { feature: AiFeatureView }) {
                 <div className="flex flex-wrap gap-1">
                     {feature.steps.map((s, i) => (
                         <span key={i} className="inline-flex items-center gap-1">
-                            {i > 0 && <span className="text-[10px] text-muted-foreground">→</span>}
+                            {i > 0 && <span className="text-[11px] text-muted-foreground">→</span>}
                             <Badge
                                 variant="secondary"
-                                className={`text-[10px] font-mono ${PROVIDER_STYLE[s.provider] ?? ""}`}
+                                className={`text-[11px] font-mono ${PROVIDER_STYLE[s.provider] ?? ""}`}
                                 title={`${s.order}${s.temperature != null ? ` · temp ${s.temperature}` : ""}${
                                     s.maxTokens ? ` · max ${s.maxTokens} tok` : ""
                                 }`}
@@ -76,7 +76,7 @@ export function AiFeatureCard({ feature }: { feature: AiFeatureView }) {
                                 : " ครั้งวันนี้ · ไม่จำกัด"}
                         </span>
                         {feature.activeSince && (
-                            <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400">
+                            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
                                 <span className="size-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" aria-hidden="true" />
                                 กำลังทำงาน · {formatElapsed(feature.activeSince)}
                             </span>
@@ -85,7 +85,7 @@ export function AiFeatureCard({ feature }: { feature: AiFeatureView }) {
                     {feature.isOverridden && (
                         <Badge
                             variant="outline"
-                            className="text-[10px]"
+                            className="text-[11px]"
                             title={`override จาก CLI: ${feature.dailyLimit ?? "ไม่จำกัด"} (ค่า default: ${feature.defaultDailyLimit ?? "ไม่จำกัด"}) — npm run ai reset เพื่อคืน default`}
                         >
                             custom

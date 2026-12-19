@@ -103,8 +103,8 @@ function LocationLinks({ novelId, links, onLinksChange, locations, onLocationCre
                                 <p className="min-w-0 flex-1 truncate text-sm font-medium">{loc.name}</p>
                                 {r.status === "ok" && (
                                     <>
-                                        <Button size="icon" variant="ghost" className="size-7" title="ไปที่เมืองนี้" onClick={() => onGo(r.link.x, r.link.y, 8)}><Crosshair className="size-3.5" /></Button>
-                                        <Button size="icon" variant="ghost" className="size-7" title="เลิกผูก" onClick={() => link(loc.id, undefined)}><Link2Off className="size-3.5" /></Button>
+                                        <Button aria-label="ไปที่เมืองนี้" size="icon" variant="ghost" className="size-7" title="ไปที่เมืองนี้" onClick={() => onGo(r.link.x, r.link.y, 8)}><Crosshair className="size-3.5" /></Button>
+                                        <Button aria-label="เลิกผูก" size="icon" variant="ghost" className="size-7" title="เลิกผูก" onClick={() => link(loc.id, undefined)}><Link2Off className="size-3.5" /></Button>
                                     </>
                                 )}
                             </div>
@@ -176,8 +176,8 @@ function FactionLinks({ novelId, links, onLinksChange, factions, onFactionCreate
                                 <p className="min-w-0 flex-1 truncate text-sm font-medium">{f.name}</p>
                                 {r.status === "ok" && (
                                     <>
-                                        <Button size="icon" variant="ghost" className="size-7" title="ไปที่รัฐนี้" onClick={() => onGo(r.link.x, r.link.y, 3)}><Crosshair className="size-3.5" /></Button>
-                                        <Button size="icon" variant="ghost" className="size-7" title="เลิกผูก" onClick={() => link(f.id, undefined)}><Link2Off className="size-3.5" /></Button>
+                                        <Button aria-label="ไปที่รัฐนี้" size="icon" variant="ghost" className="size-7" title="ไปที่รัฐนี้" onClick={() => onGo(r.link.x, r.link.y, 3)}><Crosshair className="size-3.5" /></Button>
+                                        <Button aria-label="เลิกผูก" size="icon" variant="ghost" className="size-7" title="เลิกผูก" onClick={() => link(f.id, undefined)}><Link2Off className="size-3.5" /></Button>
                                     </>
                                 )}
                             </div>

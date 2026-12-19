@@ -200,7 +200,7 @@ export function WorldTimelineBoard({ novelId, timeline, timelineEpoch, calendar,
     }
 
     const hrefOf = (item: TlItem) =>
-        item.kind === "scene" || item.kind === "appear" ? `/dashboard/project/${novelId}/plot` : null
+        item.kind === "scene" ? `/dashboard/project/${novelId}/plot/${item.sourceId}` : item.kind === "appear" ? `/dashboard/project/${novelId}/plot` : null
 
     // ── ของบนเส้นเดียว: ฉากงอกขึ้น หมวดอื่นงอกลง · คำเตือนงอกลงที่ตำแหน่งของฉาก/lore ที่มันชี้ ──
     const renderItem = (it: TlItem, canDrag: boolean) => {

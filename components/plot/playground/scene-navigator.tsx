@@ -145,7 +145,7 @@ export function SceneNavigator({
 
     return (
         <div className="flex min-w-0 flex-1 items-center gap-1">
-            <Button variant="ghost" size="icon" asChild className="mr-1 shrink-0 text-muted-foreground transition-transform active:scale-90">
+            <Button aria-label="ผูก" variant="ghost" size="icon" asChild className="mr-1 shrink-0 text-muted-foreground transition-transform active:scale-90">
                 <Link href={`/dashboard/project/${novelId}/plot`} aria-label="กลับกระดานพล็อต" title="กลับกระดานพล็อต">
                     <ArrowLeft className="w-4 h-4" />
                 </Link>
@@ -252,7 +252,7 @@ export function SceneNavigator({
                     <span className="mr-2 hidden max-w-[16rem] truncate text-xs text-muted-foreground lg:inline" title={novelTitle}>{novelTitle}</span>
                 )}
 
-                <Button variant="ghost" size="icon" asChild className="hidden text-muted-foreground pointer-coarse:h-11 pointer-coarse:w-11 md:inline-flex">
+                <Button aria-label="ผูก" variant="ghost" size="icon" asChild className="hidden text-muted-foreground pointer-coarse:h-11 pointer-coarse:w-11 md:inline-flex">
                     <Link
                         href={`/dashboard/project/${novelId}/timeline?focus=${encodeURIComponent(`scene:${currentEvent.id}`)}`}
                         aria-label="ดูฉากนี้บนเส้นเวลา"

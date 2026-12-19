@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { useState } from "react";
 import { Power, PowerLevel } from "@/db/schema";
@@ -68,11 +69,11 @@ export function PowerDetailView({ power, novelId, ideas = [] }: PowerDetailViewP
     };
 
     const handleDeleteLevel = async (levelId: string) => {
-        if (!confirm("Are you sure you want to delete this level?")) return;
+        if (!(await confirmAction("ลบขั้นพลังนี้?", "", "ลบ"))) return;
 
         const result = await deletePowerLevel(levelId);
         if (result.success) {
-            toast.success("Level deleted");
+            toast.success("ลบขั้นแล้ว");
             router.refresh();
         } else {
             toast.error(result.error || "Failed to delete level");
@@ -86,7 +87,7 @@ export function PowerDetailView({ power, novelId, ideas = [] }: PowerDetailViewP
     return (
         <div className="space-y-6">
             {/* Power Header */}
-            <Card style={{ borderLeftColor: power.color || "#3b82f6", borderLeftWidth: "4px" }}>
+            <Card>
                 <CardHeader>
                     <div className="flex items-start justify-between">
                         <div className="flex items-start gap-4">
@@ -118,7 +119,7 @@ export function PowerDetailView({ power, novelId, ideas = [] }: PowerDetailViewP
                         </div>
                         <Button variant="outline" onClick={() => setEditPowerOpen(true)}>
                             <Pencil className="w-4 h-4 mr-2" />
-                            Edit Power
+                            แก้ไขพลัง
                         </Button>
                     </div>
                 </CardHeader>
@@ -162,11 +163,11 @@ export function PowerDetailView({ power, novelId, ideas = [] }: PowerDetailViewP
                 <TabsList className="bg-muted/50 p-1">
                     <TabsTrigger value="overview" className="gap-2">
                         <BookOpen className="w-4 h-4" />
-                        Overview
+                        ภาพรวม
                     </TabsTrigger>
                     <TabsTrigger value="ideas" className="gap-2">
                         <Lightbulb className="w-4 h-4" />
-                        Ideas
+                        ไอเดีย
                     </TabsTrigger>
                 </TabsList>
 

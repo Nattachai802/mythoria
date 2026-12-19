@@ -78,13 +78,19 @@ export function ProjectSidebar({ projectId, projectTitle, chapters = [], hasCont
                 { title: "ตัวละครและฝ่าย", href: `/dashboard/project/${projectId}/characters`, icon: Users },
                 { title: "สร้างโลก", href: `/dashboard/project/${projectId}/worldbuilding`, icon: Globe },
                 { title: "แผนผังโลก", href: `/dashboard/project/${projectId}/graph`, icon: Share2 },
-                { title: "นำเข้าไบเบิล", href: `/dashboard/project/${projectId}/import-bible`, icon: FileInput },
+                { title: "นำเข้า Story Bible", href: `/dashboard/project/${projectId}/import-bible`, icon: FileInput },
             ],
         },
         {
             label: "วิเคราะห์",
             items: [
                 { title: "สถิติ", href: `/dashboard/project/${projectId}/analytics`, icon: BarChart3 },
+            ],
+        },
+        {
+            label: "นิยาย",
+            items: [
+                { title: "ตั้งค่านิยาย", href: `/dashboard/project/${projectId}/settings`, icon: Settings },
             ],
         },
     ]
@@ -99,7 +105,6 @@ export function ProjectSidebar({ projectId, projectTitle, chapters = [], hasCont
         "hover:[&>svg]:text-muted-foreground",
         "data-[active=true]:bg-[var(--forge-gold)]/12",
         "data-[active=true]:text-foreground",
-        "data-[active=true]:border-l-2 data-[active=true]:border-[var(--forge-gold)]",
         "data-[active=true]:shadow-none",
         "data-[active=true]:[&>svg]:text-[var(--forge-gold)]",
     )
@@ -122,7 +127,7 @@ export function ProjectSidebar({ projectId, projectTitle, chapters = [], hasCont
                                     <ArrowLeft className="size-4" />
                                 </div>
                                 <div className="flex flex-col gap-0.5 leading-none overflow-hidden">
-                                    <span className="font-technical text-[10px] tracking-[0.05em] text-muted-foreground">กลับไปชั้นหนังสือ</span>
+                                    <span className="font-technical text-[11px] text-muted-foreground">กลับไปชั้นหนังสือ</span>
                                     <span className="font-display font-semibold text-sm truncate">{projectTitle || "Project"}</span>
                                 </div>
                             </Link>
@@ -135,7 +140,7 @@ export function ProjectSidebar({ projectId, projectTitle, chapters = [], hasCont
             <SidebarContent>
                 {navGroups.map((group) => (
                     <SidebarGroup key={group.label}>
-                        <SidebarGroupLabel className="font-technical text-[10px] tracking-[0.05em] text-muted-foreground/70">{group.label}</SidebarGroupLabel>
+                        <SidebarGroupLabel className="font-technical text-[11px] text-muted-foreground/70">{group.label}</SidebarGroupLabel>
                         <SidebarMenu>
                             {group.items.map((item) => (
                                 <SidebarMenuItem key={item.title}>
@@ -163,7 +168,7 @@ export function ProjectSidebar({ projectId, projectTitle, chapters = [], hasCont
                 {/* Chapters Section */}
                 {chapters.length > 0 && (
                     <SidebarGroup>
-                        <SidebarGroupLabel className="font-technical text-[10px] tracking-[0.05em] text-muted-foreground/70">ตอน</SidebarGroupLabel>
+                        <SidebarGroupLabel className="font-technical text-[11px] text-muted-foreground/70">ตอน</SidebarGroupLabel>
                         <SidebarMenu>
                             {publishedChapters.length > 0 && (
                                 <Collapsible defaultOpen className="group/collapsible">
@@ -230,7 +235,7 @@ export function ProjectSidebar({ projectId, projectTitle, chapters = [], hasCont
                         <SidebarMenuButton onClick={openHelp} tooltip="คีย์ลัด (?)" className={navButton}>
                             <Keyboard />
                             <span>คีย์ลัด</span>
-                            <kbd className="ml-auto px-1.5 py-0.5 text-[10px] bg-muted rounded border border-border font-mono">?</kbd>
+                            <kbd className="ml-auto px-1.5 py-0.5 text-[11px] bg-muted rounded border border-border font-mono">?</kbd>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>

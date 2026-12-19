@@ -60,14 +60,14 @@ export function LocationCharacters({ locationId, novelId }: LocationCharactersPr
         <Card>
             <CardHeader>
                 <div className="flex items-center justify-between">
-                    <CardTitle>Characters Present</CardTitle>
+                    <CardTitle>ตัวละครที่อยู่ในฉาก</CardTitle>
                     {chapters.length > 0 && (
                         <Select value={selectedChapter} onValueChange={setSelectedChapter}>
                             <SelectTrigger className="w-[200px]">
-                                <SelectValue placeholder="Select chapter" />
+                                <SelectValue placeholder="เลือกบท" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">Select a chapter</SelectItem>
+                                <SelectItem value="all">เลือกบท</SelectItem>
                                 {chapters.map((chapter) => (
                                     <SelectItem key={chapter.id} value={chapter.id}>
                                         Ch. {chapter.orderIndex}: {chapter.title}
@@ -81,17 +81,17 @@ export function LocationCharacters({ locationId, novelId }: LocationCharactersPr
             <CardContent>
                 {chapters.length === 0 ? (
                     <p className="text-muted-foreground text-sm">
-                        No chapters created yet.
+                        ยังไม่มีบท
                     </p>
                 ) : selectedChapter === "all" ? (
                     <p className="text-muted-foreground text-sm">
-                        Select a chapter to see which characters are present in this location.
+                        เลือกบทเพื่อดูว่าตัวละครไหนอยู่ที่นี่
                     </p>
                 ) : isLoading ? (
-                    <p className="text-muted-foreground text-sm">Loading...</p>
+                    <p className="text-muted-foreground text-sm">กำลังโหลด…</p>
                 ) : charactersInChapter.length === 0 ? (
                     <p className="text-muted-foreground text-sm">
-                        No characters appear in this chapter.
+                        บทนี้ยังไม่มีตัวละคร
                     </p>
                 ) : (
                     <div className="space-y-3">

@@ -116,6 +116,7 @@ export function CharacterIdentityCard({
                                 folder="characters"
                                 trigger={
                                     <Button
+                                        aria-label="เปลี่ยนรูปตัวละคร"
                                         size="icon"
                                         variant="secondary"
                                         className="h-8 w-8 rounded-full shadow-md"

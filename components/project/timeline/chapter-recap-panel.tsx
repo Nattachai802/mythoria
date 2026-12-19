@@ -40,14 +40,14 @@ export function ChapterRecapButton({ novelId, chapterId, initialRecap }: Chapter
                 <Button
                     variant="outline"
                     size="sm"
-                    className="h-8 gap-1.5 chamfered-sm font-technical text-[9px] uppercase tracking-[0.08em] bg-transparent border-zinc-700 text-zinc-300 hover:text-zinc-100"
+                    className="h-8 gap-1.5 chamfered-sm text-label bg-transparent border-zinc-700 text-zinc-300 hover:text-zinc-100"
                 >
                     <FileText className="h-3.5 w-3.5" />สรุปบท
                 </Button>
             </PopoverTrigger>
             <PopoverContent side="bottom" align="end" className="w-96 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-4">
-                    <p className="font-technical text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <p className="text-label tracking-wide text-muted-foreground">
                         สรุปบท (จากโครงพล็อต)
                     </p>
                     <Button

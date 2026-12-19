@@ -104,7 +104,7 @@ function MinimalStateRow({
                         {state.character?.name}
                     </span>
                     {state.isManuallyEdited && (
-                        <span className="text-[10px] text-muted-foreground">✎</span>
+                        <span className="text-[11px] text-muted-foreground">✎</span>
                     )}
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -126,10 +126,10 @@ function MinimalStateRow({
             {/* Edit Popover */}
             <Popover open={isEditing} onOpenChange={setIsEditing}>
                 <PopoverTrigger asChild>
-                    <Button
+                    <Button aria-label="กางออก"
                         variant="ghost"
                         size="icon"
-                        className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="h-6 w-6 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity"
                     >
                         <ChevronDown className="h-3 w-3" />
                     </Button>
@@ -138,7 +138,7 @@ function MinimalStateRow({
                     <div className="space-y-3">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-medium">แก้ไขสถานะ</span>
-                            <Button
+                            <Button aria-label="ปิด"
                                 variant="ghost"
                                 size="icon"
                                 className="h-5 w-5"
@@ -150,7 +150,7 @@ function MinimalStateRow({
 
                         <div className="space-y-2">
                             <div>
-                                <label className="text-[10px] uppercase tracking-wider text-muted-foreground">สถานะ</label>
+                                <label className="text-[11px] uppercase text-muted-foreground">สถานะ</label>
                                 <Select
                                     value={editData.status}
                                     onValueChange={(v) => setEditData({ ...editData, status: v })}
@@ -169,7 +169,7 @@ function MinimalStateRow({
                             </div>
 
                             <div>
-                                <label className="text-[10px] uppercase tracking-wider text-muted-foreground">สถานที่</label>
+                                <label className="text-[11px] uppercase text-muted-foreground">สถานที่</label>
                                 <Input
                                     value={editData.locationName}
                                     onChange={(e) => setEditData({ ...editData, locationName: e.target.value })}
@@ -180,7 +180,7 @@ function MinimalStateRow({
 
                             <div className="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label className="text-[10px] uppercase tracking-wider text-muted-foreground">HP</label>
+                                    <label className="text-[11px] uppercase text-muted-foreground">HP</label>
                                     <Input
                                         type="number"
                                         min={0}
@@ -191,7 +191,7 @@ function MinimalStateRow({
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-[10px] uppercase tracking-wider text-muted-foreground">พลังงาน</label>
+                                    <label className="text-[11px] uppercase text-muted-foreground">พลังงาน</label>
                                     <Select
                                         value={editData.energy}
                                         onValueChange={(v) => setEditData({ ...editData, energy: v })}

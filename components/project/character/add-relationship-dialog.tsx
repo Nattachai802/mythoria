@@ -92,7 +92,7 @@ export function AddRelationshipDialog({
         });
 
         if (result.success) {
-            toast.success("Relationship added successfully");
+            toast.success("เพิ่มความสัมพันธ์แล้ว");
             onOpenChange(false);
             onSuccess?.();
         } else {
@@ -105,7 +105,7 @@ export function AddRelationshipDialog({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent className="w-full sm:max-w-md overflow-y-auto">
                 <SheetHeader>
-                    <SheetTitle>Add Relationship</SheetTitle>
+                    <SheetTitle>เพิ่มความสัมพันธ์</SheetTitle>
                 </SheetHeader>
 
                 <Form {...form}>
@@ -115,16 +115,16 @@ export function AddRelationshipDialog({
                             name="targetCharacterId"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Related Character</FormLabel>
+                                    <FormLabel>ตัวละครที่เกี่ยวข้อง</FormLabel>
                                     <Select onValueChange={field.onChange} value={field.value}>
                                         <FormControl>
                                             <SelectTrigger>
-                                                <SelectValue placeholder="Select a character" />
+                                                <SelectValue placeholder="เลือกตัวละคร" />
                                             </SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
                                             {characters.length === 0 ? (
-                                                <div className="p-2 text-sm text-muted-foreground text-center">No other characters found</div>
+                                                <div className="p-2 text-sm text-muted-foreground text-center">ไม่มีตัวละครอื่น</div>
                                             ) : (
                                                 characters.map((char) => (
                                                     <SelectItem key={char.id} value={char.id}>
@@ -144,11 +144,11 @@ export function AddRelationshipDialog({
                             name="type"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Relationship Type</FormLabel>
+                                    <FormLabel>ชนิดความสัมพันธ์</FormLabel>
                                     <Select onValueChange={field.onChange} value={field.value}>
                                         <FormControl>
                                             <SelectTrigger>
-                                                <SelectValue placeholder="Select type" />
+                                                <SelectValue placeholder="เลือกชนิด" />
                                             </SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
@@ -184,10 +184,10 @@ export function AddRelationshipDialog({
                                 variant="outline"
                                 onClick={() => onOpenChange(false)}
                             >
-                                Cancel
+                                ยกเลิก
                             </Button>
                             <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting ? "Adding..." : "Add Relationship"}
+                                {isSubmitting ? "Adding..." : "เพิ่มความสัมพันธ์"}
                             </Button>
                         </div>
                     </form>

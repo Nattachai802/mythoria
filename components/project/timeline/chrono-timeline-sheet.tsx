@@ -168,7 +168,7 @@ export function ChronoTimelineSheet({ novelId, events, chapters, onEventPatched,
                     <CalendarClock className="h-3.5 w-3.5" />
                     เส้นเวลาจริง
                     {flashbackIds.size > 0 && (
-                        <span className="ml-0.5 inline-flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-amber-500 text-[10px] font-bold tabular-nums text-black">
+                        <span className="ml-0.5 inline-flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-amber-500 text-[11px] font-bold tabular-nums text-black">
                             {flashbackIds.size}
                         </span>
                     )}
@@ -190,14 +190,14 @@ export function ChronoTimelineSheet({ novelId, events, chapters, onEventPatched,
                     </Link>
                 </SheetHeader>
 
-                <div className="flex items-center gap-2 px-4 py-2 border-b bg-muted/20 text-[10px] text-muted-foreground">
+                <div className="flex items-center gap-2 px-4 py-2 border-b bg-muted/20 text-[11px] text-muted-foreground">
                     <span className="shrink-0" id="epoch-label">Day 1 =</span>
                     <input
                         type="date"
                         aria-labelledby="epoch-label"
                         value={epoch ? toDateInputValue(epoch) : ""}
                         onChange={(ev) => handleEpochChange(ev.target.value ? fromDateInputValue(ev.target.value) : null)}
-                        className="h-6 text-[10px] rounded border border-border/60 bg-background px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="h-6 text-[11px] rounded border border-border/60 bg-background px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                     <span className="text-muted-foreground/70">— ตั้งไว้จะแปลงวันของแต่ละฉากเป็น พ.ศ. จริง</span>
                 </div>
@@ -207,10 +207,10 @@ export function ChronoTimelineSheet({ novelId, events, chapters, onEventPatched,
                     {eras.length > 0 && (
                         <div className="space-y-3">
                             <div className="flex items-baseline justify-between gap-2">
-                                <span className="text-[10px] uppercase tracking-wide text-muted-foreground font-technical font-semibold">
+                                <span className="text-[11px] uppercase tracking-wide text-muted-foreground font-technical font-semibold">
                                     ประวัติศาสตร์โลก
                                 </span>
-                                <span className="text-[9px] text-muted-foreground">/worldbuilding</span>
+                                <span className="text-[11px] text-muted-foreground">/worldbuilding</span>
                             </div>
                             {eras.map(era => (
                                 <div key={era.id} className="pl-3 border-l-2 border-dashed" style={{ borderColor: era.color ?? undefined }}>
@@ -218,13 +218,13 @@ export function ChronoTimelineSheet({ novelId, events, chapters, onEventPatched,
                                     {era.loreEntries.map(lore => (
                                         <div key={lore.id} className="text-[11px] text-muted-foreground py-0.5 flex items-baseline gap-1.5">
                                             <span style={{ color: era.color ?? undefined }}>•</span>
-                                            <span className="text-[9px] uppercase tracking-wide shrink-0" style={{ color: era.color ?? undefined }}>{lore.type}</span>
+                                            <span className="text-[11px] uppercase tracking-wide shrink-0" style={{ color: era.color ?? undefined }}>{lore.type}</span>
                                             <span className="truncate">{lore.title}</span>
                                         </div>
                                     ))}
                                 </div>
                             ))}
-                            <div className="flex items-center gap-2 text-[10px] font-semibold text-[var(--forge-amber)]">
+                            <div className="flex items-center gap-2 text-[11px] font-semibold text-[var(--forge-amber)]">
                                 <span className="flex-1 h-px bg-border" />
                                 🚩 เรื่องเริ่มต้น
                                 <span className="flex-1 h-px bg-border" />
@@ -248,7 +248,7 @@ export function ChronoTimelineSheet({ novelId, events, chapters, onEventPatched,
                                             <Fragment key={e.id}>
                                                 {gap != null && (
                                                     <div className={cn(
-                                                        "pl-7 pb-0.5 text-[10px] font-technical tabular-nums",
+                                                        "pl-7 pb-0.5 text-[11px] font-technical tabular-nums",
                                                         gap < 0 ? "text-red-500 font-semibold" : gap > 14 ? "text-[var(--forge-amber)] font-semibold" : "text-muted-foreground"
                                                     )}>
                                                         {gap < 0 ? `⚠ ย้อนเวลา ${Math.abs(gap)} วัน` : gap > 14 ? `⏳ timeskip +${gap} วัน` : `+${gap} วัน`}
@@ -276,17 +276,17 @@ export function ChronoTimelineSheet({ novelId, events, chapters, onEventPatched,
                     {/* ยังไม่จัด */}
                     {unordered.length > 0 && (
                         <div className="space-y-1.5">
-                            <span className="text-[10px] uppercase tracking-wide text-muted-foreground font-technical font-semibold">
+                            <span className="text-[11px] uppercase tracking-wide text-muted-foreground font-technical font-semibold">
                                 ยังไม่จัดลำดับ ({unordered.length})
                             </span>
                             {unordered.map(e => (
                                 <div key={e.id} className="flex items-center gap-2 p-2 rounded border border-dashed border-border/50 text-xs">
                                     <span className="text-muted-foreground tabular-nums shrink-0">({narrativeOrder.get(e.id)})</span>
                                     <span className="truncate flex-1">{e.title}</span>
-                                    {e.eventDate && <span className="text-[10px] text-muted-foreground truncate max-w-[90px]">{e.eventDate}</span>}
+                                    {e.eventDate && <span className="text-[11px] text-muted-foreground truncate max-w-[90px]">{e.eventDate}</span>}
                                     <Button
                                         variant="ghost" size="sm"
-                                        className="h-6 px-1.5 text-[10px] shrink-0"
+                                        className="h-6 px-1.5 text-[11px] shrink-0"
                                         onClick={() => handleAddToTimeline(e)}
                                         disabled={isPending}
                                     >
@@ -332,13 +332,13 @@ function ChronoRow({ event, chronoIndex, narrativeIndex, isFlashback, onRemove, 
             >
                 <GripVertical className="w-3.5 h-3.5" />
             </button>
-            <span className="font-technical text-[10px] text-muted-foreground tabular-nums w-5 shrink-0 mt-0.5">{chronoIndex}.</span>
+            <span className="font-technical text-[11px] text-muted-foreground tabular-nums w-5 shrink-0 mt-0.5">{chronoIndex}.</span>
             <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">
                     <span className="truncate font-medium">{event.title}</span>
                     {isFlashback && <History className="w-3 h-3 text-amber-500 shrink-0" />}
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                     <span className="tabular-nums">เล่าเป็นลำดับที่ {narrativeIndex}</span>
                     {event.eventDate && <span className="truncate">· {event.eventDate}</span>}
                 </div>
@@ -360,16 +360,16 @@ function ChronoRow({ event, chronoIndex, narrativeIndex, isFlashback, onRemove, 
                             const n = Number(raw)
                             onStoryDateCommit(Number.isFinite(n) ? clampStoryDate(n) : null)
                         }}
-                        className="w-14 h-5 px-1 text-[10px] rounded border border-border/50 bg-background tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="w-14 h-5 px-1 text-[11px] rounded border border-border/50 bg-background tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
-                    {dayText && <span className="text-[9px] text-muted-foreground font-technical shrink-0">{dayText}</span>}
+                    {dayText && <span className="text-[11px] text-muted-foreground font-technical shrink-0">{dayText}</span>}
                     {eras.length > 0 && (
                         <select
                             value={event.eraId ?? ""}
                             onChange={(ev) => onEraChange(ev.target.value || null)}
                             aria-label={`ยุคของฉาก ${event.title}`}
                             className={cn(
-                                "h-5 text-[9px] max-w-[104px] shrink-0 rounded border-0 bg-transparent px-0.5 cursor-pointer",
+                                "h-5 text-[11px] max-w-[104px] shrink-0 rounded border-0 bg-transparent px-0.5 cursor-pointer",
                                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                 event.eraId ? "text-muted-foreground hover:text-foreground" : "text-muted-foreground/50 hover:text-muted-foreground"
                             )}
@@ -384,7 +384,7 @@ function ChronoRow({ event, chronoIndex, narrativeIndex, isFlashback, onRemove, 
             <button
                 onClick={onRemove}
                 aria-label={`เอา "${event.title}" ออกจากเส้นเวลา`}
-                className="text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-[10px] shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 transition-opacity text-[11px] shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
                 ✕
             </button>

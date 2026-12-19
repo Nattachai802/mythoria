@@ -98,7 +98,7 @@ export function TonePresetsCard({
                 <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={saveEdit} disabled={pending}>
                   {pending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
                 </Button>
-                <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => setEditingId(null)}>
+                <Button aria-label="ปิด" size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => setEditingId(null)}>
                   <X className="w-3 h-3" />
                 </Button>
               </>
@@ -106,10 +106,10 @@ export function TonePresetsCard({
               <>
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: p.color }} />
                 <span className="flex-1 text-sm">{p.label}</span>
-                <Button size="icon" variant="ghost" className="h-7 w-7 opacity-50 hover:opacity-100" onClick={() => startEdit(p)}>
+                <Button aria-label="แก้ไข" size="icon" variant="ghost" className="h-7 w-7 opacity-50 hover:opacity-100" onClick={() => startEdit(p)}>
                   <Pencil className="w-3 h-3" />
                 </Button>
-                <Button size="icon" variant="ghost" className="h-7 w-7 opacity-50 hover:opacity-100 hover:text-destructive" onClick={() => remove(p.id)} disabled={pending}>
+                <Button aria-label="ลบ" size="icon" variant="ghost" className="h-7 w-7 opacity-50 hover:opacity-100 hover:text-destructive" onClick={() => remove(p.id)} disabled={pending}>
                   <Trash2 className="w-3 h-3" />
                 </Button>
               </>
@@ -132,7 +132,7 @@ export function TonePresetsCard({
             <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={add} disabled={pending || !newLabel.trim()}>
               {pending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
             </Button>
-            <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => setShowAdd(false)}>
+            <Button aria-label="ปิด" size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => setShowAdd(false)}>
               <X className="w-3 h-3" />
             </Button>
           </div>

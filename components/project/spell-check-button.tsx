@@ -52,7 +52,7 @@ export function SpellCheckButton({ novelId, noteId, getPlainText, onComplete }: 
       size="sm"
       onClick={handleSpellCheck}
       disabled={isChecking}
-      className="h-7 text-[10px] font-mono tracking-wide border-steel-700 hover:border-primary/50 hover:text-primary gap-1.5"
+      className="h-7 text-[11px] font-mono tracking-wide border-steel-700 hover:border-primary/50 hover:text-primary gap-1.5"
     >
       {isChecking ? (
         <>

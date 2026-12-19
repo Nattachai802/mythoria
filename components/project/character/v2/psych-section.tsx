@@ -55,7 +55,7 @@ function Radar({ v }: { v: BigFive }) {
                 return (
                     <g key={d.key}>
                         <line x1={c} y1={c} x2={x} y2={y} className="stroke-border" strokeWidth={0.75} />
-                        <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" className="fill-muted-foreground text-[10px] font-technical">
+                        <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" className="fill-muted-foreground text-[11px] font-technical">
                             {d.key}{v[d.key] ? ` ${v[d.key]}` : ""}
                         </text>
                     </g>
@@ -132,7 +132,7 @@ export function PsychSection({ character, after }: { character: Character; after
                         <input aria-label="ชื่อลักษณะ" placeholder="เช่น ไม่ไว้ใจใคร" value={f.name}
                             onChange={(e) => setFacet(i, { name: e.target.value })}
                             className="bg-transparent text-sm font-medium outline-none border-b border-transparent hover:border-border focus:border-[var(--forge-gold)]" />
-                        <div className="flex text-[10px]" role="radiogroup" aria-label="ทิศทาง">
+                        <div className="flex text-[11px]" role="radiogroup" aria-label="ทิศทาง">
                             {(["low", "high"] as const).map((dir) => (
                                 <button key={dir} type="button" role="radio" aria-checked={f.direction === dir}
                                     onClick={() => setFacet(i, { direction: f.direction === dir ? undefined : dir })}

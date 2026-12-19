@@ -32,10 +32,10 @@ export function CanvasToolbar({ active, disabled, canUndo, canRedo, onPick, onUn
                 )
             })}
             <div className="mx-1 my-0.5 border-t" />
-            <button type="button" disabled={disabled || !canUndo} onClick={onUndo} aria-label="ย้อนกลับ (⌘Z)" title="ย้อนกลับ (⌘Z)" className={ITEM}>
+            <button type="button" disabled={disabled || !canUndo} onClick={onUndo} aria-label="ย้อนกลับ (Ctrl+Z)" title="ย้อนกลับ (Ctrl+Z)" className={ITEM}>
                 <Undo2 className="size-4" />
             </button>
-            <button type="button" disabled={disabled || !canRedo} onClick={onRedo} aria-label="ทำซ้ำ (⌘⇧Z)" title="ทำซ้ำ (⌘⇧Z)" className={ITEM}>
+            <button type="button" disabled={disabled || !canRedo} onClick={onRedo} aria-label="ทำซ้ำ (Ctrl+Shift+Z)" title="ทำซ้ำ (Ctrl+Shift+Z)" className={ITEM}>
                 <Redo2 className="size-4" />
             </button>
         </div>

@@ -224,7 +224,7 @@ export function CharacterSheet({
                                 />
                                 <Pencil className="h-4 w-4 text-muted-foreground" />
                                 <Label htmlFor="edit-mode" className="sr-only">
-                                    Toggle Edit Mode
+                                    สลับโหมดแก้ไข
                                 </Label>
                             </div>
                         )}

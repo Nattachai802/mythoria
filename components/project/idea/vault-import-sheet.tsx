@@ -1,4 +1,5 @@
 "use client"
+import { confirmAction } from "@/components/project/choice-dialog";
 
 /**
  * แผงนำเข้าเอกสารเข้าคลังไอเดีย — อ่านไฟล์ใน browser (ไฟล์ไม่ถูกอัปโหลด/ไม่ถูกเก็บ) เหลือแค่ข้อความดิบลง idea_vault.body
@@ -109,9 +110,9 @@ export function VaultImportSheet({ novelId, open, onClose, initialText, initialF
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
     const dirty = body.trim() !== "" || summary.trim() !== ""
-    const tryClose = () => {
+    const tryClose = async () => {
         if (saving) return
-        if (dirty && !window.confirm("ทิ้งเอกสารนี้? ข้อความที่ยังไม่บันทึกจะหาย")) return
+        if (dirty && !(await confirmAction("ทิ้งเอกสารนี้?", "ข้อความที่ยังไม่บันทึกจะหาย", "ทิ้ง"))) return
         onClose()
     }
 

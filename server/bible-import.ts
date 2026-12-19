@@ -215,13 +215,16 @@ export interface ImportResult {
     created: number;
     failed: number;
     errors: string[];
+    /** ตำแหน่งใน proposals ที่ส่งมาซึ่งสร้างสำเร็จ — ให้หน้าจอตัดออก กดซ้ำแล้วไม่สร้างซ้ำ */
+    okIndexes: number[];
 }
 
 /** Phase 2→เขียนจริง: loop applyProposal เฉพาะที่ผู้ใช้ยืนยัน */
 export async function applyBibleProposals(novelId: string, proposals: Proposal[]): Promise<ImportResult> {
     let created = 0, failed = 0;
     const errors: string[] = [];
-    for (const p of proposals) {
+    const okIndexes: number[] = [];
+    for (const [i, p] of proposals.entries()) {
         // worldSystem: เขียนผ่าน createWorldSystem ตรงๆ (entries เป็น jsonb เกิน generic CRUD)
         if (p.entityType === "worldSystem") {
             const category = String(p.fields.category ?? "taxonomy");
@@ -234,13 +237,13 @@ export async function applyBibleProposals(novelId: string, proposals: Proposal[]
                 attrKeys: (p.fields.attrKeys as string[]) ?? [],
                 entries: (p.fields.entries as WorldSystemEntry[]) ?? [],
             });
-            if (r.success) created++;
+            if (r.success) { created++; okIndexes.push(i); }
             else { failed++; errors.push(`${p.title}: ${r.error}`); }
             continue;
         }
         const r = await applyProposal(novelId, p);
-        if (r.success) created++;
+        if (r.success) { created++; okIndexes.push(i); }
         else { failed++; errors.push(`${p.title}: ${r.error}`); }
     }
-    return { success: failed === 0, created, failed, errors };
+    return { success: failed === 0, created, failed, errors, okIndexes };
 }

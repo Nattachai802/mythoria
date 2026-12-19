@@ -152,7 +152,7 @@ export function CreateLocationDialog({ novelId, defaultParentId, trigger }: Crea
         } as any);
 
         if (result.success) {
-            toast.success("Location created successfully");
+            toast.success("สร้างสถานที่แล้ว");
             setOpen(false);
             form.reset({
                 name: "",
@@ -183,13 +183,13 @@ export function CreateLocationDialog({ novelId, defaultParentId, trigger }: Crea
                 {trigger || (
                     <Button>
                         <Plus className="h-4 w-4 mr-2" />
-                        Create Location
+                        สร้างสถานที่
                     </Button>
                 )}
             </DialogTrigger>
             <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Create New Location</DialogTitle>
+                    <DialogTitle>สร้างสถานที่ใหม่</DialogTitle>
                 </DialogHeader>
 
                 <Form {...form}>
@@ -210,7 +210,7 @@ export function CreateLocationDialog({ novelId, defaultParentId, trigger }: Crea
                                         <FormItem>
                                             <FormLabel>Name *</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="Location name" {...field} />
+                                                <Input placeholder="ชื่อสถานที่" {...field} />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
@@ -229,11 +229,11 @@ export function CreateLocationDialog({ novelId, defaultParentId, trigger }: Crea
                                             >
                                                 <FormControl>
                                                     <SelectTrigger>
-                                                        <SelectValue placeholder="None (Root location)" />
+                                                        <SelectValue placeholder="ไม่มี (สถานที่ระดับบนสุด)" />
                                                     </SelectTrigger>
                                                 </FormControl>
                                                 <SelectContent>
-                                                    <SelectItem value="none">None (Root location)</SelectItem>
+                                                    <SelectItem value="none">ไม่มี (สถานที่ระดับบนสุด)</SelectItem>
                                                     {validParents.map((loc) => (
                                                         <SelectItem key={loc.id} value={loc.id}>
                                                             {loc.name}
@@ -255,11 +255,11 @@ export function CreateLocationDialog({ novelId, defaultParentId, trigger }: Crea
                                     name="type"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Type</FormLabel>
+                                            <FormLabel>ชนิด</FormLabel>
                                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                                                 <FormControl>
                                                     <SelectTrigger>
-                                                        <SelectValue placeholder="Select type" />
+                                                        <SelectValue placeholder="เลือกชนิด" />
                                                     </SelectTrigger>
                                                 </FormControl>
                                                 <SelectContent>
@@ -286,10 +286,10 @@ export function CreateLocationDialog({ novelId, defaultParentId, trigger }: Crea
                                     name="description"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Description</FormLabel>
+                                            <FormLabel>คำอธิบาย</FormLabel>
                                             <FormControl>
                                                 <Textarea
-                                                    placeholder="Describe this location..."
+                                                    placeholder="บรรยายสถานที่นี้"
                                                     className="min-h-[100px]"
                                                     {...field}
                                                 />
@@ -355,7 +355,7 @@ export function CreateLocationDialog({ novelId, defaultParentId, trigger }: Crea
                                             placeholder="เช่น ต้นไม้ยักษ์พันปี"
                                             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addToList(highlights, setHighlights, newHighlight, setNewHighlight))}
                                         />
-                                        <Button type="button" size="icon" onClick={() => addToList(highlights, setHighlights, newHighlight, setNewHighlight)}>
+                                        <Button aria-label="เพิ่ม" type="button" size="icon" onClick={() => addToList(highlights, setHighlights, newHighlight, setNewHighlight)}>
                                             <Plus className="h-4 w-4" />
                                         </Button>
                                     </div>
@@ -382,7 +382,7 @@ export function CreateLocationDialog({ novelId, defaultParentId, trigger }: Crea
                                             placeholder="เช่น หอคอยโบราณ"
                                             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addToList(landmarks, setLandmarks, newLandmark, setNewLandmark))}
                                         />
-                                        <Button type="button" size="icon" onClick={() => addToList(landmarks, setLandmarks, newLandmark, setNewLandmark)}>
+                                        <Button aria-label="เพิ่ม" type="button" size="icon" onClick={() => addToList(landmarks, setLandmarks, newLandmark, setNewLandmark)}>
                                             <Plus className="h-4 w-4" />
                                         </Button>
                                     </div>
@@ -412,7 +412,7 @@ export function CreateLocationDialog({ novelId, defaultParentId, trigger }: Crea
                                             placeholder="เช่น มอนสเตอร์เร่ร่อน"
                                             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addToList(dangers, setDangers, newDanger, setNewDanger))}
                                         />
-                                        <Button type="button" size="icon" variant="destructive" onClick={() => addToList(dangers, setDangers, newDanger, setNewDanger)}>
+                                        <Button aria-label="เพิ่ม" type="button" size="icon" variant="destructive" onClick={() => addToList(dangers, setDangers, newDanger, setNewDanger)}>
                                             <Plus className="h-4 w-4" />
                                         </Button>
                                     </div>
@@ -455,7 +455,7 @@ export function CreateLocationDialog({ novelId, defaultParentId, trigger }: Crea
                                             placeholder="เช่น แร่หายาก"
                                             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addToList(resources, setResources, newResource, setNewResource))}
                                         />
-                                        <Button type="button" size="icon" onClick={() => addToList(resources, setResources, newResource, setNewResource)}>
+                                        <Button aria-label="เพิ่ม" type="button" size="icon" onClick={() => addToList(resources, setResources, newResource, setNewResource)}>
                                             <Plus className="h-4 w-4" />
                                         </Button>
                                     </div>
@@ -498,10 +498,10 @@ export function CreateLocationDialog({ novelId, defaultParentId, trigger }: Crea
                                 variant="outline"
                                 onClick={() => setOpen(false)}
                             >
-                                Cancel
+                                ยกเลิก
                             </Button>
                             <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting ? "Creating..." : "Create Location"}
+                                {isSubmitting ? "Creating..." : "สร้างสถานที่"}
                             </Button>
                         </div>
                     </form>

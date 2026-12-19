@@ -93,7 +93,7 @@ export function KeyboardShortcutsDialog({ open, onOpenChange }: KeyboardShortcut
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Keyboard className="h-5 w-5" />
-                        Keyboard Shortcuts
+                        คีย์ลัด
                     </DialogTitle>
                 </DialogHeader>
                 <ScrollArea className="max-h-[60vh] pr-2">

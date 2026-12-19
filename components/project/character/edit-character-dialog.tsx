@@ -125,7 +125,7 @@ export function EditCharacterDialog({
     const result = await updateCharacter(character.id, data);
 
     if (result.success) {
-      toast.success("Character updated successfully");
+      toast.success("บันทึกตัวละครแล้ว");
       onOpenChange(false);
       router.refresh();
     } else {
@@ -177,16 +177,16 @@ export function EditCharacterDialog({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>Edit Character</SheetTitle>
+          <SheetTitle>แก้ไขตัวละคร</SheetTitle>
         </SheetHeader>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <Tabs defaultValue="basic">
               <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="basic">Basic Info</TabsTrigger>
-                <TabsTrigger value="description">Description</TabsTrigger>
-                <TabsTrigger value="depth">Character Depth</TabsTrigger>
+                <TabsTrigger value="basic">ข้อมูลพื้นฐาน</TabsTrigger>
+                <TabsTrigger value="description">คำอธิบาย</TabsTrigger>
+                <TabsTrigger value="depth">เชิงลึก</TabsTrigger>
               </TabsList>
 
               {/* Basic Info Tab */}
@@ -200,7 +200,7 @@ export function EditCharacterDialog({
                       <FormControl>
                         <div className="relative">
                           <Input
-                            placeholder="Character name"
+                            placeholder="ชื่อตัวละคร"
                             {...field}
                             onBlur={(e) => {
                               field.onBlur();
@@ -221,10 +221,10 @@ export function EditCharacterDialog({
 
                 {/* Aliases Section */}
                 <div className="space-y-2">
-                  <FormLabel>Aliases / Thai Name</FormLabel>
+                  <FormLabel>ชื่ออื่น / ชื่อเล่น</FormLabel>
                   <div className="flex gap-2">
                     <Input
-                      placeholder="Type alias & Enter (e.g. ชื่อไทย, ชื่อเล่น)"
+                      placeholder="พิมพ์ชื่ออื่นแล้วกด Enter (เช่น ชื่อเล่น, ฉายา)"
                       value={aliasInput}
                       onChange={(e) => setAliasInput(e.target.value)}
                       onKeyDown={(e) => {
@@ -247,7 +247,7 @@ export function EditCharacterDialog({
                     ))}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Auto-detects character mentions using these names.
+                    ระบบจะจับชื่อเหล่านี้ในเนื้อเรื่องเป็นตัวละครนี้
                   </p>
                 </div>
 
@@ -257,7 +257,7 @@ export function EditCharacterDialog({
                     name="age"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Age</FormLabel>
+                        <FormLabel>อายุ</FormLabel>
                         <FormControl>
                           <Input placeholder="e.g., 25" {...field} />
                         </FormControl>
@@ -271,7 +271,7 @@ export function EditCharacterDialog({
                     name="gender"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Gender</FormLabel>
+                        <FormLabel>เพศ</FormLabel>
                         <FormControl>
                           <Input placeholder="e.g., Female" {...field} />
                         </FormControl>
@@ -286,7 +286,7 @@ export function EditCharacterDialog({
                   name="species"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Species</FormLabel>
+                      <FormLabel>เผ่าพันธุ์</FormLabel>
                       <FormControl>
                         <Input placeholder="e.g., Human, Elf, etc." {...field} />
                       </FormControl>
@@ -300,7 +300,7 @@ export function EditCharacterDialog({
                   name="image"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Character Image</FormLabel>
+                      <FormLabel>รูปตัวละคร</FormLabel>
                       <FormControl>
                         <ImageUpload
                           value={field.value}
@@ -321,10 +321,10 @@ export function EditCharacterDialog({
                   name="description"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Description</FormLabel>
+                      <FormLabel>คำอธิบาย</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Brief description of the character..."
+                          placeholder="อธิบายตัวละครสั้น ๆ"
                           className="min-h-[100px]"
                           {...field}
                         />
@@ -339,10 +339,10 @@ export function EditCharacterDialog({
                   name="appearance"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Appearance</FormLabel>
+                      <FormLabel>รูปลักษณ์</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Physical appearance..."
+                          placeholder="หน้าตา รูปร่าง การแต่งกาย"
                           className="min-h-[100px]"
                           {...field}
                         />
@@ -357,10 +357,10 @@ export function EditCharacterDialog({
                   name="personality"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Personality</FormLabel>
+                      <FormLabel>บุคลิก</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Personality traits..."
+                          placeholder="นิสัยใจคอ"
                           className="min-h-[100px]"
                           {...field}
                         />
@@ -375,10 +375,10 @@ export function EditCharacterDialog({
                   name="backstory"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Backstory</FormLabel>
+                      <FormLabel>ภูมิหลัง</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Character's background..."
+                          placeholder="เติบโตมาอย่างไร เคยผ่านอะไรมา"
                           className="min-h-[150px]"
                           {...field}
                         />
@@ -396,10 +396,10 @@ export function EditCharacterDialog({
                   name="goals"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Goals</FormLabel>
+                      <FormLabel>เป้าหมาย</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="What does this character want to achieve?"
+                          placeholder="ตัวละครนี้อยากได้อะไร"
                           className="min-h-[100px]"
                           {...field}
                         />
@@ -414,10 +414,10 @@ export function EditCharacterDialog({
                   name="motivation"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Motivation</FormLabel>
+                      <FormLabel>แรงจูงใจ</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Why do they pursue these goals?"
+                          placeholder="ทำไมถึงอยากได้"
                           className="min-h-[100px]"
                           {...field}
                         />
@@ -432,10 +432,10 @@ export function EditCharacterDialog({
                   name="conflict"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Internal/External Conflict</FormLabel>
+                      <FormLabel>ความขัดแย้งภายใน/ภายนอก</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="What challenges or conflicts do they face?"
+                          placeholder="ต้องเจอความขัดแย้งอะไร"
                           className="min-h-[100px]"
                           {...field}
                         />
@@ -451,10 +451,10 @@ export function EditCharacterDialog({
                     name="strengths"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Strengths</FormLabel>
+                        <FormLabel>จุดแข็ง</FormLabel>
                         <FormControl>
                           <Textarea
-                            placeholder="Character's strengths..."
+                            placeholder="จุดแข็ง"
                             className="min-h-[100px]"
                             {...field}
                           />
@@ -469,10 +469,10 @@ export function EditCharacterDialog({
                     name="weaknesses"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Weaknesses</FormLabel>
+                        <FormLabel>จุดอ่อน</FormLabel>
                         <FormControl>
                           <Textarea
-                            placeholder="Character's weaknesses..."
+                            placeholder="จุดอ่อน"
                             className="min-h-[100px]"
                             {...field}
                           />
@@ -491,10 +491,10 @@ export function EditCharacterDialog({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                Cancel
+                ยกเลิก
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Saving..." : "Save Changes"}
+                {isSubmitting ? "Saving..." : "บันทึก"}
               </Button>
             </div>
           </form>

@@ -56,7 +56,7 @@ export function SceneRecapSection({ novelId, sceneId, initialRecap, onWarningCha
     return (
         <section className="space-y-2">
             <div className="flex items-center gap-2">
-                <span className="font-technical text-[9px] uppercase tracking-widest text-muted-foreground flex-1">
+                <span className="text-label text-muted-foreground flex-1">
                     สรุปฉาก + เหตุ-ผล
                 </span>
                 <Button

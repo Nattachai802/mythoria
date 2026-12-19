@@ -78,7 +78,7 @@ export function LocationDetailContent({
                 <Link href={`/dashboard/project/${novelId}/worldbuilding`}>
                     <Button variant="ghost" className="mb-4">
                         <ArrowLeft className="h-4 w-4 mr-2" />
-                        Back to World Building
+                        กลับไปหน้าสร้างโลก
                     </Button>
                 </Link>
 
@@ -114,7 +114,7 @@ export function LocationDetailContent({
                                                 {location.type || "location"}
                                             </Badge>
                                         </div>
-                                        <h1 className="text-4xl md:text-5xl font-bold tracking-tight">{location.name}</h1>
+                                        <h1 className="font-display text-4xl font-medium leading-tight [text-wrap:balance]">{location.name}</h1>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <MapButton novelId={novelId} locationId={location.id} size="sm" />
@@ -169,11 +169,11 @@ export function LocationDetailContent({
                     <TabsList className="bg-muted/50 p-1">
                         <TabsTrigger value="overview" className="gap-2">
                             <BookOpen className="w-4 h-4" />
-                            Overview
+                            ภาพรวม
                         </TabsTrigger>
                         <TabsTrigger value="ideas" className="gap-2">
                             <Lightbulb className="w-4 h-4" />
-                            Ideas
+                            ไอเดีย
                         </TabsTrigger>
                     </TabsList>
 
@@ -182,7 +182,7 @@ export function LocationDetailContent({
                         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                             {/* Atmosphere Card */}
                             {loc.atmosphere && (
-                                <Card className="md:col-span-2 lg:col-span-1 border-l-4 border-l-purple-500">
+                                <Card className="md:col-span-2 lg:col-span-1">
                                     <CardHeader className="pb-2">
                                         <CardTitle className="flex items-center gap-2 text-lg">
                                             <Sparkles className="h-5 w-5 text-purple-500" />
@@ -199,7 +199,7 @@ export function LocationDetailContent({
 
                             {/* Landmarks Card */}
                             {loc.landmarks && loc.landmarks.length > 0 && (
-                                <Card className="border-l-4 border-l-blue-500">
+                                <Card>
                                     <CardHeader className="pb-2">
                                         <CardTitle className="flex items-center gap-2 text-lg">
                                             <Landmark className="h-5 w-5 text-blue-500" />
@@ -221,7 +221,7 @@ export function LocationDetailContent({
 
                             {/* Resources Card */}
                             {loc.resources && loc.resources.length > 0 && (
-                                <Card className="border-l-4 border-l-emerald-500">
+                                <Card>
                                     <CardHeader className="pb-2">
                                         <CardTitle className="flex items-center gap-2 text-lg">
                                             <Gem className="h-5 w-5 text-emerald-500" />
@@ -242,7 +242,7 @@ export function LocationDetailContent({
 
                             {/* Dangers Card */}
                             {loc.dangers && loc.dangers.length > 0 && (
-                                <Card className="border-l-4 border-l-red-500">
+                                <Card>
                                     <CardHeader className="pb-2">
                                         <CardTitle className="flex items-center gap-2 text-lg">
                                             <AlertTriangle className="h-5 w-5 text-red-500" />
@@ -264,7 +264,7 @@ export function LocationDetailContent({
 
                             {/* Secrets Card */}
                             {loc.secrets && (
-                                <Card className="border-l-4 border-l-purple-500 bg-purple-500/5">
+                                <Card>
                                     <CardHeader className="pb-2">
                                         <CardTitle className="flex items-center gap-2 text-lg">
                                             <Lock className="h-5 w-5 text-purple-500" />
@@ -282,7 +282,7 @@ export function LocationDetailContent({
 
                             {/* History Card */}
                             {loc.history && (
-                                <Card className="md:col-span-2 border-l-4 border-l-amber-500">
+                                <Card className="md:col-span-2">
                                     <CardHeader className="pb-2">
                                         <CardTitle className="flex items-center gap-2 text-lg">
                                             <History className="h-5 w-5 text-amber-500" />
@@ -298,7 +298,7 @@ export function LocationDetailContent({
                             )}
 
                             {/* Sub-locations (พื้นที่รอง) Card */}
-                            <Card className="md:col-span-2 lg:col-span-3 border-l-4 border-l-cyan-500">
+                            <Card className="md:col-span-2 lg:col-span-3">
                                 <CardHeader className="pb-2">
                                     <div className="flex items-center justify-between">
                                         <div>
@@ -376,11 +376,11 @@ export function LocationDetailContent({
                             <CardHeader>
                                 <div className="flex items-center justify-between">
                                     <div>
-                                        <CardTitle>Related Events</CardTitle>
+                                        <CardTitle>เหตุการณ์ที่เกี่ยวข้อง</CardTitle>
                                         <CardDescription>เหตุการณ์ที่เกิดขึ้นในสถานที่นี้</CardDescription>
                                     </div>
                                     <Button variant="outline" size="sm">
-                                        Link Event
+                                        ผูกเหตุการณ์
                                     </Button>
                                 </div>
                             </CardHeader>

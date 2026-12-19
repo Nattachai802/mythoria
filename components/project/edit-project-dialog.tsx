@@ -41,7 +41,7 @@ export function EditProjectDialog({
         e.preventDefault();
 
         if (!title.trim()) {
-            toast.error("Title is required");
+            toast.error("ต้องมีชื่อ");
             return;
         }
 
@@ -54,7 +54,7 @@ export function EditProjectDialog({
             });
 
             if (result.success) {
-                toast.success("Project updated successfully");
+                toast.success("บันทึกนิยายแล้ว");
                 setOpen(false);
                 router.refresh();
             } else {
@@ -62,7 +62,7 @@ export function EditProjectDialog({
             }
         } catch (error) {
             console.error("Update error:", error);
-            toast.error("An error occurred while updating");
+            toast.error("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
         } finally {
             setIsSubmitting(false);
         }
@@ -83,36 +83,36 @@ export function EditProjectDialog({
                 {trigger || (
                     <Button variant="outline">
                         <Pencil className="mr-2 h-4 w-4" />
-                        Edit Details
+                        แก้ไขรายละเอียด
                     </Button>
                 )}
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
-                    <DialogTitle>Edit Project</DialogTitle>
+                    <DialogTitle>แก้ไขนิยาย</DialogTitle>
                     <DialogDescription>
-                        Update your project's title and description
+                        แก้ชื่อเรื่องและคำอธิบาย
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
-                        <Label htmlFor="title">Project Title</Label>
+                        <Label htmlFor="title">ชื่อเรื่อง</Label>
                         <Input
                             id="title"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            placeholder="Enter project title"
+                            placeholder="ชื่อเรื่อง"
                             disabled={isSubmitting}
                         />
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="description">Description</Label>
+                        <Label htmlFor="description">คำอธิบาย</Label>
                         <Textarea
                             id="description"
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Enter project description"
+                            placeholder="เรื่องนี้เกี่ยวกับอะไร"
                             rows={4}
                             disabled={isSubmitting}
                         />
@@ -128,11 +128,11 @@ export function EditProjectDialog({
                             onClick={() => setOpen(false)}
                             disabled={isSubmitting}
                         >
-                            Cancel
+                            ยกเลิก
                         </Button>
                         <Button type="submit" disabled={isSubmitting}>
                             <Save className="h-4 w-4 mr-2" />
-                            {isSubmitting ? "Saving..." : "Save Changes"}
+                            {isSubmitting ? "Saving..." : "บันทึก"}
                         </Button>
                     </div>
                 </form>

@@ -30,7 +30,7 @@ export default async function DashboardPage() {
   })
 
   if (!session) {
-    return <div>Not authenticated</div>
+    return <div>เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่</div>
   }
 
   const { novels } = await getNovelsByUserId(session.user.id)
@@ -81,7 +81,7 @@ export default async function DashboardPage() {
               )}
             </p>
           </div>
-          <CreateProjectButton userId={session.user.id} variant="outline" />
+          {/* ปุ่มสร้างเล่มใหม่อยู่ที่ช่องว่างท้ายชั้นแล้ว — ไม่ซ้ำที่หัว */}
         </div>
 
         {resumeNovel && (

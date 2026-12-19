@@ -75,7 +75,7 @@ export function GlobalSearch() {
             { label: "ตัวละคร (Characters)", keywords: "character ตัวละคร cast", icon: Users, href: `${base}/characters` },
             { label: "สร้างโลก (World Building)", keywords: "world building lore สถานที่ ของวิเศษ ก๊ก", icon: Globe, href: `${base}/worldbuilding` },
             { label: "พลัง (Powers)", keywords: "power พลัง ความสามารถ", icon: Zap, href: `${base}/worldbuilding?view=powers` },
-            { label: "World Graph", keywords: "graph กราฟ ความเชื่อมโยง librarian", icon: Share2, href: `${base}/graph` },
+            { label: "กราฟโลก", keywords: "graph กราฟ ความเชื่อมโยง librarian", icon: Share2, href: `${base}/graph` },
             { label: "วิเคราะห์ (Analytics)", keywords: "analytics วิเคราะห์ สถิติ stylometry", icon: BarChart3, href: `${base}/analytics` },
             { label: "ตั้งค่า (Settings)", keywords: "settings ตั้งค่า", icon: Settings, href: `${base}/settings` },
         ];
@@ -203,7 +203,7 @@ export function GlobalSearch() {
         <CommandDialog
             open={isSearchOpen}
             onOpenChange={setSearchOpen}
-            title="Command Palette"
+            title="ค้นหาคำสั่ง"
             description="ค้นหา หรือ ไปที่หน้าใดก็ได้"
             shouldFilter={false}
         >

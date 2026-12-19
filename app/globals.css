@@ -34,6 +34,9 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  /* เตือน ≠ ทอง (ทองใช้กับ "ทำต่อ/เลือกอยู่" เท่านั้น — Gold Means Go) · สำเร็จ = เขียวหม่นในพาเลต */
+  --color-warning: var(--warning);
+  --color-success: var(--success);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -93,6 +96,8 @@
 
   --destructive: oklch(0.55 0.22 25);
   --destructive-foreground: oklch(0.98 0 0);
+  --warning: oklch(0.56 0.15 50);
+  --success: oklch(0.50 0.11 160);
 
   --border: oklch(0.88 0.02 85);
   --input: oklch(0.92 0.01 85);
@@ -178,6 +183,8 @@
   /* Destructive: Warning Red */
   --destructive: oklch(0.55 0.22 25);
   --destructive-foreground: oklch(0.98 0 0);
+  --warning: oklch(0.74 0.15 55);
+  --success: oklch(0.72 0.12 160);
 
   /* Borders: Subtle steel lines */
   --border: oklch(0.28 0.015 250);
@@ -898,8 +905,27 @@
   .animate-rise,
   .animate-fade,
   .animate-grow,
-  .animate-fillx {
+  .animate-fillx,
+  .animate-forge-pulse,
+  .animate-pulse,
+  .animate-ping {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* ป้ายตัวเล็กที่อ่านภาษาไทยได้ (กฎ Thai Floor ใน DESIGN.md): 11px ไม่ตัวพิมพ์ใหญ่ ไม่เว้นช่องไฟ
+   .text-stamp = ตัวพิมพ์ดีด ใช้กับตัวเลข/รหัสเท่านั้น */
+@utility text-label {
+  font-size: 11px;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility text-stamp {
+  font-family: var(--font-technical);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
 }

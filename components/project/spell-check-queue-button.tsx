@@ -161,24 +161,24 @@ export function SpellCheckQueueButton({ novelId, items, variant = "button" }: {
     return (
         <div className="space-y-2 pt-2">
             <div className="flex items-center justify-between">
-                <span className="font-technical text-[9px] uppercase tracking-[0.2em] text-muted-foreground">ตรวจคำผิด</span>
+                <span className="text-label text-muted-foreground">ตรวจคำผิด</span>
                 {!ov ? null : !anyActive ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                         <Pause className="h-3 w-3" aria-hidden /> ว่าง
                     </span>
                 ) : mode === "gpu" ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
                         <Zap className="h-3 w-3" aria-hidden /> เร่งความเร็ว (GPU)
                     </span>
                 ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
                         <Gauge className="h-3 w-3" aria-hidden /> ปกติ (CPU)
                     </span>
                 )}
             </div>
 
             {cooling && (
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[11px] text-muted-foreground">
                     โควต้า GPU วันนี้หมด · ลองเร่งความเร็วอีกครั้ง {fmtClock(ov!.gpuCooldownUntil!)}
                 </p>
             )}
@@ -193,7 +193,7 @@ export function SpellCheckQueueButton({ novelId, items, variant = "button" }: {
                                     {titles.get(ov.running.noteId) ?? "ตอนจากโปรเจกต์อื่น"}
                                 </span>
                             </div>
-                            <div className="flex justify-between text-[10px] text-muted-foreground">
+                            <div className="flex justify-between text-[11px] text-muted-foreground">
                                 <span>{ov.running.chunks ? `ส่วนที่ ${Math.min(ov.running.chunk + 1, ov.running.chunks)}/${ov.running.chunks}` : "กำลังเริ่ม…"}</span>
                                 <span>{fmtMin(ov.running.elapsed)}</span>
                             </div>
@@ -207,19 +207,19 @@ export function SpellCheckQueueButton({ novelId, items, variant = "button" }: {
                             ) : null}
                         </div>
                     )}
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                         <span>
                             รอคิว {ov.queued.length} ตอน
                             {mineQueued.length !== ov.queued.length && ` (ของโปรเจกต์นี้ ${mineQueued.length})`}
                             {" · "}เหลือราว {fmtMin(ov.etaSeconds)}
                         </span>
                         {mineQueued.length > 0 && (
-                            <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px] gap-1" onClick={stop}>
+                            <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[11px] gap-1" onClick={stop}>
                                 <Square className="h-2.5 w-2.5" aria-hidden /> หยุด
                             </Button>
                         )}
                     </div>
-                    <p className="text-[10px] text-muted-foreground">ปิดหน้านี้ได้ งานยังเดินต่อ</p>
+                    <p className="text-[11px] text-muted-foreground">ปิดหน้านี้ได้ งานยังเดินต่อ</p>
                 </div>
             )}
 
@@ -240,7 +240,7 @@ export function SpellCheckQueueButton({ novelId, items, variant = "button" }: {
                 </span>
             </div>
             {t && t.errors > 0 && (
-                <p className="text-[10px] text-amber-600 dark:text-amber-400" title={t.lastError?.message}>
+                <p className="text-[11px] text-amber-600 dark:text-amber-400" title={t.lastError?.message}>
                     ตรวจไม่สำเร็จวันนี้ {t.errors} ครั้ง
                 </p>
             )}

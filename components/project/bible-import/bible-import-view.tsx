@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import { extractBible, applyBibleProposals } from "@/server/bible-import"
 import type { Proposal } from "@/server/assistant"
+import { useChoiceDialog } from "@/components/project/choice-dialog"
 
 export function BibleImportView({ novelId }: { novelId: string }) {
     const router = useRouter()
@@ -63,21 +64,41 @@ export function BibleImportView({ novelId }: { novelId: string }) {
         toast.success(`สกัดได้ ${res.proposals.length} รายการ จาก ${res.stats?.sections} หัวข้อ`)
     }
 
+    const [importErrors, setImportErrors] = useState<string[]>([])
     const handleImport = async () => {
         if (!proposals) return
-        const picked = proposals.filter((_, i) => selected.has(i))
-        if (picked.length === 0) { toast.error("เลือกอย่างน้อย 1 รายการ"); return }
+        const pickedIdx = proposals.map((_, i) => i).filter((i) => selected.has(i))
+        if (pickedIdx.length === 0) { toast.error("เลือกอย่างน้อย 1 รายการ"); return }
         setImporting(true)
-        const res = await applyBibleProposals(novelId, picked)
+        const res = await applyBibleProposals(novelId, pickedIdx.map((i) => proposals[i]))
         setImporting(false)
-        if (res.created > 0) {
-            toast.success(`สร้างแล้ว ${res.created} รายการ${res.failed ? ` · พลาด ${res.failed}` : ""}`)
-            router.refresh()
-            // เอารายการที่สร้างสำเร็จออก (เก็บที่พลาดไว้ให้เห็น)
-            if (res.failed === 0) { setProposals(null); setMarkdown("") }
-        } else {
-            toast.error(res.errors[0] || "สร้างไม่สำเร็จ")
+        setImportErrors(res.errors)
+        if (res.created > 0) router.refresh()
+        // ตัดรายการที่สร้างสำเร็จออกเสมอ — เดิมพลาดบางส่วนแล้วยังเลือกไว้ทั้งหมด กดซ้ำ = สร้างซ้ำ
+        const done = new Set(res.okIndexes.map((k) => pickedIdx[k]))
+        const rest = proposals.filter((_, i) => !done.has(i))
+        if (rest.length === 0) {
+            setProposals(null); setMarkdown(""); setSelected(new Set())
+            toast.success(`สร้างครบ ${res.created} รายการ`)
+            return
         }
+        const keepSel = new Set<number>()
+        let n = 0
+        proposals.forEach((_, i) => { if (!done.has(i)) { if (selected.has(i)) keepSel.add(n); n++ } })
+        setProposals(rest); setSelected(keepSel)
+        if (res.failed) toast.error(`สร้างแล้ว ${res.created} · ไม่สำเร็จ ${res.failed} รายการ (ดูรายละเอียดด้านบน)`)
+        else toast.success(`สร้างแล้ว ${res.created} รายการ`)
+    }
+
+    const [askChoice, choiceDialog] = useChoiceDialog()
+    const backToEdit = async () => {
+        const v = await askChoice({
+            title: "กลับไปแก้เอกสาร?",
+            description: `ผลที่ AI สกัดไว้ ${proposals?.length ?? 0} รายการจะหายไป ต้องกดสกัดใหม่ (ใช้โควตา AI อีกครั้ง)`,
+            choices: [{ value: "back", label: "ทิ้งผลแล้วกลับไปแก้", primary: true }],
+            cancelLabel: "อยู่ต่อ",
+        })
+        if (v === "back") { setProposals(null); setImportErrors([]) }
     }
 
     const toggle = (i: number) =>
@@ -109,6 +130,10 @@ export function BibleImportView({ novelId }: { novelId: string }) {
                         onDragLeave={() => setIsDragging(false)}
                         onDrop={handleDrop}
                         onClick={() => fileInputRef.current?.click()}
+                        role="button"
+                        tabIndex={0}
+                        aria-label="เลือกไฟล์ Story Bible หรือลากไฟล์มาวาง"
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInputRef.current?.click() } }}
                         className={cn(
                             "relative flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-6 py-8 cursor-pointer transition-colors",
                             isDragging
@@ -170,7 +195,7 @@ export function BibleImportView({ novelId }: { novelId: string }) {
                             <span className="text-muted-foreground"> / {proposals.length} รายการที่จะสร้าง</span>
                         </div>
                         <div className="flex gap-2">
-                            <Button variant="ghost" size="sm" onClick={() => { setProposals(null) }}>
+                            <Button variant="ghost" size="sm" onClick={() => void backToEdit()}>
                                 กลับไปแก้เอกสาร
                             </Button>
                             <Button onClick={handleImport} disabled={importing || selected.size === 0}>
@@ -180,6 +205,15 @@ export function BibleImportView({ novelId }: { novelId: string }) {
                         </div>
                     </div>
 
+                    {importErrors.length > 0 && (
+                        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                            <p className="font-medium text-destructive">สร้างไม่สำเร็จ {importErrors.length} รายการ (ยังอยู่ในรายการด้านล่าง กดสร้างอีกครั้งได้)</p>
+                            <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
+                                {importErrors.map((e, i) => <li key={i}>{e}</li>)}
+                            </ul>
+                        </div>
+                    )}
+
                     <div className="space-y-3">
                         {Object.entries(groups).map(([type, g]) => {
                             const idxs = g.items.map(it => it.idx)
@@ -188,7 +222,7 @@ export function BibleImportView({ novelId }: { novelId: string }) {
                             return (
                                 <div key={type} className="border rounded-lg overflow-hidden">
                                     <div className="flex items-center gap-2 px-3 py-2 bg-muted/40">
-                                        <button onClick={() => setCollapsed(prev => { const n = new Set(prev); n.has(type) ? n.delete(type) : n.add(type); return n })}>
+                                        <button type="button" aria-expanded={!isCollapsed} aria-label={isCollapsed ? `ขยาย${g.noun}` : `พับ${g.noun}`} onClick={() => setCollapsed(prev => { const n = new Set(prev); n.has(type) ? n.delete(type) : n.add(type); return n })}>
                                             {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                                         </button>
                                         <span className="font-medium text-sm flex-1">{g.noun}</span>
@@ -202,6 +236,9 @@ export function BibleImportView({ novelId }: { novelId: string }) {
                                             {g.items.map(({ p, idx }) => (
                                                 <button
                                                     key={idx}
+                                                    type="button"
+                                                    role="checkbox"
+                                                    aria-checked={selected.has(idx)}
                                                     onClick={() => toggle(idx)}
                                                     className="w-full flex items-start gap-3 px-3 py-2 text-left hover:bg-muted/30"
                                                 >
@@ -229,6 +266,7 @@ export function BibleImportView({ novelId }: { novelId: string }) {
                     </div>
                 </>
             )}
+            {choiceDialog}
         </div>
     )
 }

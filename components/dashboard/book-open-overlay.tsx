@@ -32,7 +32,7 @@ export function BookOpenOverlay({
                 className="absolute inset-0 bg-background"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.5, ease: EASE }}
+                transition={{ duration: 0.2, ease: EASE }}
             />
 
             <motion.div
@@ -45,7 +45,7 @@ export function BookOpenOverlay({
                     scaleY: from.height / H,
                 }}
                 animate={{ x: 0, y: 0, scaleX: 1, scaleY: 1 }}
-                transition={{ duration: 0.42, ease: EASE }}
+                transition={{ duration: 0.15, ease: EASE }}
             >
                 {/* first page under the cover */}
                 <div className="absolute inset-0 rounded-[3px] bg-[oklch(0.97_0.008_85)] shadow-[0_24px_60px_rgb(0_0_0/0.35)] flex flex-col items-center justify-center gap-3 px-6 text-center">
@@ -62,14 +62,14 @@ export function BookOpenOverlay({
                     style={{ background: binding, transformOrigin: "left center", backfaceVisibility: "hidden" }}
                     initial={{ rotateY: 0 }}
                     animate={{ rotateY: -165 }}
-                    transition={{ delay: 0.5, duration: 0.5, ease: [0.65, 0, 0.35, 1] }}
+                    transition={{ delay: 0.1, duration: 0.25, ease: [0.65, 0, 0.35, 1] }}
                 >
                     <div className="absolute top-0 inset-x-0 h-2" style={{ background: headband }} />
                     <motion.div
                         className="absolute inset-0 flex items-center justify-center px-6 text-center font-display font-semibold text-xl leading-snug text-white/90 text-balance"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        transition={{ delay: 0.25, duration: 0.2 }}
+                        transition={{ duration: 0.1 }}
                     >
                         {title}
                     </motion.div>

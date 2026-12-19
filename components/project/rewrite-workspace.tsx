@@ -52,6 +52,7 @@ import { GitCompare, BookOpen, ChevronUp, ChevronDown, Plus, ArrowUp, ArrowDown,
 import "react-quill-new/dist/quill.snow.css";
 import { maybeTriggerSpellCheck } from "@/lib/spell-trigger";
 import { useChoiceDialog, askSpellRecheck } from "@/components/project/choice-dialog";
+import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false }) as any;
 
@@ -231,6 +232,8 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
     const lastSavedContent = useRef(initialNote.content?.text || "");
     const lastSavedTitle = useRef(initialNote.title || "");
     const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+    // version อัตโนมัติไม่เกินทุก 10 นาที (เดิมสร้างทุกครั้งที่ autosave 1.5 วิ → ประวัติท่วม)
+    const lastAutoVersionRef = useRef(Date.now());
 
     // Paragraph Rewrite Mode States
     const [isParagraphMode, setIsParagraphMode] = useState(false);
@@ -694,8 +697,11 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                         content: { text: content, bookmarks, proofread }
                     });
                     if (res.success) {
-                        const wordCount = content.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").trim().split(/\s+/).length;
-                        await createNoteVersion(note.id, title, { text: content, bookmarks, proofread }, wordCount, "auto");
+                        if (Date.now() - lastAutoVersionRef.current >= 10 * 60 * 1000) {
+                            const wordCount = content.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").trim().split(/\s+/).length;
+                            await createNoteVersion(note.id, title, { text: content, bookmarks, proofread }, wordCount, "auto");
+                            lastAutoVersionRef.current = Date.now();
+                        }
                         lastSavedContent.current = content;
                         lastSavedTitle.current = title;
                         lastSavedBookmarks.current = bookmarks;
@@ -729,6 +735,17 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
             autoSaveTimerRef.current = null;
         };
     }, [content, title, note.id, bookmarks, proofread]);
+
+    // ออกจากหน้า/ปิดแท็บ ระหว่างยังไม่บันทึก → บันทึกก่อน (เดิมปุ่มกลับพาออกไปเลย งานล่าสุดหาย)
+    useUnsavedGuard(saveStatus === "unsaved" || saveStatus === "error", async () => {
+        if (autoSaveTimerRef.current) { clearTimeout(autoSaveTimerRef.current); autoSaveTimerRef.current = null; }
+        const res = await updateNote(note.id, { title, content: { text: content, bookmarks, proofread } });
+        if (res.success) {
+            lastSavedContent.current = content; lastSavedTitle.current = title;
+            lastSavedBookmarks.current = bookmarks; lastSavedProofread.current = proofread;
+            setSaveStatus("saved");
+        } else setSaveStatus("error");
+    });
 
     // Change note status
     const handleStatusChange = async (newStatus: NoteStatus) => {
@@ -902,14 +919,13 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
     const idx = activeParagraphIndex ?? 0;
 
     return (
-        <div className="flex flex-col h-[calc(100vh-6rem)] bg-background border border-steel-800 rounded-lg overflow-hidden mt-2 shadow-md noise-texture relative">
+        <div className="flex flex-col h-[calc(100vh-6rem)] bg-background border border-steel-800 rounded-lg overflow-hidden mt-2 shadow-md relative">
             {choiceDialog}
             {/* Header section */}
             <div className="flex items-center justify-between border-b border-steel-800 px-4 py-3 bg-muted/20 shrink-0 relative">
                 {/* Tech line indicator */}
-                <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-primary via-forge-amber to-transparent" />
                 <div className="flex items-center gap-3">
-                    <Button variant="ghost" size="icon" asChild className="h-8 w-8">
+                    <Button aria-label="ผูก" variant="ghost" size="icon" asChild className="h-8 w-8">
                         <Link href={`/dashboard/project/${novelId}`}>
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
@@ -921,14 +937,14 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                             setSaveStatus("unsaved");
                         }}
                         className="text-sm font-semibold font-display border border-transparent shadow-none focus-visible:ring-0 px-3 py-1 h-8 bg-transparent hover:bg-muted/30 hover:border-steel-800/40 focus:bg-background focus:border-steel-800 rounded-md transition-all duration-200 max-w-[240px]"
-                        placeholder="Note Title"
+                        placeholder="ชื่อโน้ต"
                     />
                 </div>
 
                 <div className="flex items-center gap-2">
                     {/* Status Dropdown */}
                     <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground hidden sm:inline">สถานะ:</span>
+                        <span className="text-[11px] font-mono uppercase text-muted-foreground hidden sm:inline">สถานะ:</span>
                         <Select value={status} onValueChange={(val) => handleStatusChange(val as NoteStatus)}>
                             <SelectTrigger className="w-[120px] h-8 text-xs border-steel-800 bg-background/50">
                                 <SelectValue />
@@ -977,7 +993,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                             title={showDiff ? "ซ่อนการเปรียบเทียบคำ" : "แสดงการเปรียบเทียบคำ"}
                         >
                             {showDiff ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5 text-amber-500" />}
-                            <span className="hidden sm:inline">{showDiff ? "ซ่อน Diff" : "แสดง Diff"}</span>
+                            <span className="hidden sm:inline">{showDiff ? "ซ่อนส่วนที่เปลี่ยน" : "แสดงส่วนที่เปลี่ยน"}</span>
                         </Button>
                     )}
 
@@ -1000,7 +1016,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                     </Button>
 
                     {/* Find & Replace Toggle */}
-                    <Button
+                    <Button aria-label="ค้นหา"
                         variant={showSearchPanel ? "secondary" : "outline"}
                         size="icon"
                         className="h-8 w-8 border-steel-800"
@@ -1025,10 +1041,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                         onClick={handleSaveNote}
                         size="sm"
                         variant={saveStatus === "unsaved" ? "forge" : "default"}
-                        className={cn(
-                            "h-8 text-xs gap-1.5 transition-all duration-200",
-                            saveStatus === "unsaved" && "animate-forge-pulse"
-                        )}
+                        className="h-8 text-xs gap-1.5 transition-colors duration-200"
                     >
                         {saveStatus === "saving" ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1063,7 +1076,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                             />
                         </div>
                         {findText && (
-                            <span className="text-[10px] font-mono bg-steel-900 border border-steel-800 text-muted-foreground px-2 py-1 rounded">
+                            <span className="text-[11px] font-mono bg-steel-900 border border-steel-800 text-muted-foreground px-2 py-1 rounded">
                                 พบ {getMatchCount} จุด
                             </span>
                         )}
@@ -1078,7 +1091,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                             แทนที่ทั้งหมด
                         </Button>
                     </div>
-                    <Button
+                    <Button aria-label="ปิด"
                         size="icon"
                         variant="ghost"
                         className="h-8 w-8 text-muted-foreground hover:text-foreground"
@@ -1128,7 +1141,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                     <div className="flex-1 h-full flex flex-col overflow-hidden bg-background relative">
                         {/* Visual Progress Bar at the top of workspace */}
                         <div className="h-[2.5px] bg-steel-800/80 w-full shrink-0 relative overflow-hidden">
-                            <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-amber-500 to-forge-amber transition-all duration-300"
+                            <div className="absolute top-0 left-0 h-full bg-primary transition-[width] duration-300"
                                 style={{ width: `${(((activeParagraphIndex ?? 0) + 1) / (editingParagraphs.length || 1)) * 100}%` }}
                             />
                         </div>
@@ -1152,7 +1165,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                             </SelectItem>
                                             {noteVersions.map((v) => (
                                                 <SelectItem key={v.id} value={v.id} className="text-xs">
-                                                    Version {v.versionNumber} ({v.saveType === 'manual' ? 'Manual' : 'Auto'})
+                                                    เวอร์ชัน {v.versionNumber} · {v.saveType === 'manual' ? 'บันทึกเอง' : 'อัตโนมัติ'} · {new Date(v.createdAt).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -1160,8 +1173,8 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                 </div>
 
                                 <div className="flex-1 overflow-y-auto p-8 max-w-2xl mx-auto w-full relative">
-                                    <div className="absolute top-4 left-6 text-xs font-mono text-muted-foreground/35 select-none font-bold">
-                                        ORIGINAL CONTEXT PANEL
+                                    <div className="absolute top-4 left-6 text-xs text-muted-foreground select-none">
+                                        ต้นฉบับ
                                     </div>
                                     <div className="space-y-4 pt-6 w-full pb-32">
                                         {originalParagraphs.map((para, i) => {
@@ -1180,7 +1193,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                 >
                                                     {isActive ? (
                                                         <div className="space-y-2 w-full">
-                                                            <div className="text-[10px] font-mono text-amber-500/70 font-bold uppercase select-none">
+                                                            <div className="text-[11px] font-mono text-amber-500/70 font-bold uppercase select-none">
                                                                 ย่อหน้าที่ {i + 1} (ดั้งเดิม)
                                                             </div>
                                                             {loadingCompareVersion ? (
@@ -1261,12 +1274,12 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                         {/* Text/Editing Card Column */}
                                                         <div className="flex-1 min-w-0">
                                                             {isActive ? (
-                                                                <div className="space-y-2 w-full border-l-2 border-amber-500/70 pl-4 py-1 flex flex-col justify-between">
+                                                                <div className="space-y-2 w-full border-l-2 border-border pl-4 py-1 flex flex-col justify-between">
                                                                     <div className="flex justify-between items-center opacity-60 select-none mb-1">
-                                                                        <label className="text-[10px] font-mono font-bold tracking-wider text-muted-foreground uppercase">
+                                                                        <label className="text-[11px] font-mono font-bold text-muted-foreground uppercase">
                                                                             พิมพ์เกลาข้อความในกล่องนี้:
                                                                         </label>
-                                                                        <span className="text-[10px] font-mono text-muted-foreground/50">
+                                                                        <span className="text-[11px] font-mono text-muted-foreground/50">
                                                                             (ย่อหน้าที่ {i + 1})
                                                                         </span>
                                                                     </div>
@@ -1298,7 +1311,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                                     {/* Word Diff Box inside active card */}
                                                                     {showDiff && originalParagraphs[i] !== editingParagraphs[i] && (
                                                                         <div className="space-y-1.5 mt-4 pt-3 border-t border-steel-800/40 w-full">
-                                                                            <label className="text-[10px] font-mono font-bold tracking-wider text-muted-foreground/60 uppercase">
+                                                                            <label className="text-[11px] font-mono font-bold text-muted-foreground/60 uppercase">
                                                                                 เปรียบเทียบการเปลี่ยนแปลง (Word Diff):
                                                                             </label>
                                                                             <div className="p-4 rounded-xl border border-steel-800/60 bg-muted/5 text-[15px] leading-relaxed tracking-wide whitespace-pre-wrap min-h-[80px] shadow-xs">
@@ -1317,11 +1330,11 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                                     {/* Mini Navigation & Actions in bottom-right corner */}
                                                                     <div className="flex justify-end items-center select-none pt-1">
                                                                         <div className="flex items-center gap-1.5 bg-muted/60 border border-steel-800/80 px-2 py-0.5 rounded shadow-sm">
-                                                                            <span className="text-[10px] font-mono text-muted-foreground font-semibold mr-1">
+                                                                            <span className="text-[11px] font-mono text-muted-foreground font-semibold mr-1">
                                                                                 ย่อหน้าที่ {i + 1}
                                                                             </span>
                                                                             {/* Navigation section */}
-                                                                            <Button
+                                                                            <Button aria-label="หุบ"
                                                                                 size="icon"
                                                                                 variant="ghost"
                                                                                 disabled={i === 0}
@@ -1340,12 +1353,12 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                                                         setActiveParagraphIndex(null);
                                                                                         toast.success("เกลาเนื้อหาครบทุกย่อหน้าแล้ว");
                                                                                     }}
-                                                                                    className="h-5 text-[9px] px-1.5 font-semibold font-mono tracking-wider ml-0.5"
+                                                                                    className="h-5 text-[11px] px-1.5 font-semibold font-mono ml-0.5"
                                                                                 >
                                                                                     เสร็จสิ้น
                                                                                 </Button>
                                                                             ) : (
-                                                                                <Button
+                                                                                <Button aria-label="กางออก"
                                                                                     size="icon"
                                                                                     variant="ghost"
                                                                                     onClick={() => navigateParagraph(i + 1)}
@@ -1360,6 +1373,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                                                 size="icon"
                                                                                 variant="ghost"
                                                                                 onClick={() => toggleBookmark(i)}
+                                                                                aria-label={bookmarks.includes(i) ? "ยกเลิกที่คั่นหน้า" : "คั่นหน้านี้"}
                                                                                 className={cn(
                                                                                     "h-5 w-5 rounded hover:bg-steel-800 transition-colors",
                                                                                     bookmarks.includes(i) ? "text-amber-500 hover:text-amber-400" : "text-muted-foreground hover:text-foreground"
@@ -1373,6 +1387,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                                                 size="icon"
                                                                                 variant="ghost"
                                                                                 onClick={() => toggleProofread(i)}
+                                                                                aria-label="ทำเครื่องหมายว่าตรวจแล้ว"
                                                                                 className={cn(
                                                                                     "h-5 w-5 rounded hover:bg-steel-800 transition-colors",
                                                                                     proofread.includes(i) ? "text-emerald-500 hover:text-emerald-400" : "text-muted-foreground hover:text-foreground"
@@ -1400,7 +1415,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                                             <div className="w-[1px] h-3.5 bg-steel-800/80 mx-1" />
 
                                                                             {/* Add / Delete Operations */}
-                                                                            <Button
+                                                                            <Button aria-label="เพิ่ม"
                                                                                 size="icon"
                                                                                 variant="ghost"
                                                                                 onClick={() => handleInsertParagraph(i)}
@@ -1409,7 +1424,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                                             >
                                                                                 <Plus className="h-3 w-3 text-emerald-500" />
                                                                             </Button>
-                                                                            <Button
+                                                                            <Button aria-label="ลบ"
                                                                                 size="icon"
                                                                                 variant="ghost"
                                                                                 disabled={editingParagraphs.length <= 1}
@@ -1433,9 +1448,9 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                         {/* Vertical Swap Position Arrows Stack on the Right (Visible always for active, on hover for inactive) */}
                                                         <div className={cn(
                                                             "flex flex-col gap-1 items-center justify-center pt-2 select-none shrink-0 transition-opacity duration-200",
-                                                            isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                                                            isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
                                                         )}>
-                                                            <Button
+                                                            <Button aria-label="เลื่อนขึ้น"
                                                                 size="icon"
                                                                 variant="outline"
                                                                 disabled={i === 0}
@@ -1448,7 +1463,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                             >
                                                                 <ArrowUp className="h-4 w-4" />
                                                             </Button>
-                                                            <Button
+                                                            <Button aria-label="เลื่อนลง"
                                                                 size="icon"
                                                                 variant="outline"
                                                                 disabled={i === editingParagraphs.length - 1}
@@ -1479,7 +1494,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                 <span className="text-xs font-mono text-muted-foreground/80">
                                     ย่อหน้าที่ <strong className="text-foreground">{(activeParagraphIndex ?? 0) + 1}</strong> จาก <strong className="text-foreground">{editingParagraphs.length}</strong>
                                 </span>
-                                <span className="hidden md:inline text-[10px] font-mono text-muted-foreground/50">
+                                <span className="hidden md:inline text-[11px] font-mono text-muted-foreground/50">
                                     • กดยืนยันบันทึกด้วย Ctrl + Enter
                                 </span>
                                 <span className="inline-flex items-center gap-1 text-xs font-mono text-emerald-600 dark:text-emerald-400">
@@ -1504,7 +1519,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                 variant="outline"
                                                 onClick={() => navigateParagraph(bIdx)}
                                                 className={cn(
-                                                    "cursor-pointer hover:bg-steel-800 text-[10px] font-mono border-amber-500/30 text-amber-500 hover:text-amber-400 gap-1 px-1.5 py-0.5 transition-colors shrink-0",
+                                                    "cursor-pointer hover:bg-steel-800 text-[11px] font-mono border-amber-500/30 text-amber-500 hover:text-amber-400 gap-1 px-1.5 py-0.5 transition-colors shrink-0",
                                                     bIdx === activeParagraphIndex && "bg-amber-500/10 border-amber-500/60"
                                                 )}
                                             >
@@ -1548,18 +1563,18 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                 {/* Column 3: Right Auditor Panel */}
                 {showAuditor && !isParagraphMode && (
                     <div
-                        className="shrink-0 bg-card/40 flex flex-col h-full relative noise-texture-strong"
+                        className="shrink-0 bg-card/40 flex flex-col h-full relative"
                         style={{ width: auditorWidth }}
                     >
                         {/* Header of Auditor */}
                         <div className="p-4 border-b border-steel-800 bg-muted/30 flex flex-col gap-3 shrink-0">
                             <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-mono font-bold tracking-widest text-primary uppercase flex items-center gap-1.5">
-                                    <PenTool className="h-3.5 w-3.5 text-amber-500 animate-forge-pulse" />
+                                <span className="text-[11px] font-mono font-bold text-primary uppercase flex items-center gap-1.5">
+                                    <PenTool className="h-3.5 w-3.5 text-muted-foreground" />
                                     มาร์คกิ้งจุดที่ผิด
                                 </span>
                                 {issues.length > 0 && (
-                                    <Badge variant="outline" className="text-[10px] border-steel-600 font-mono">
+                                    <Badge variant="outline" className="text-[11px] border-steel-600 font-mono">
                                         {issues.length} รายการ
                                     </Badge>
                                 )}
@@ -1582,7 +1597,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                         key={f}
                                         onClick={() => setLevelFilter(f)}
                                         className={cn(
-                                            "text-[9px] font-mono tracking-wide py-1 px-1 rounded-sm transition-all uppercase font-medium",
+                                            "text-[11px] font-mono tracking-wide py-1 px-1 rounded-sm transition-all uppercase font-medium",
                                             levelFilter === f
                                                 ? "bg-primary text-primary-foreground shadow-sm font-semibold"
                                                 : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -1608,19 +1623,19 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                             <PlusCircle className="h-4 w-4 text-primary" />
                                             มาร์กประเด็นคำแนะนำ
                                         </span>
-                                        <Button variant="ghost" size="icon" onClick={() => { setSelectedText(""); setSelectionRange(null); }} className="h-6 w-6 rounded-md hover:bg-muted">
+                                        <Button aria-label="ปิด" variant="ghost" size="icon" onClick={() => { setSelectedText(""); setSelectionRange(null); }} className="h-6 w-6 rounded-md hover:bg-muted">
                                             <X className="h-3.5 w-3.5" />
                                         </Button>
                                     </div>
                                     <div className="space-y-3">
                                         <div>
-                                            <label className="text-[9px] font-mono tracking-wider text-muted-foreground block mb-1 uppercase">ข้อความที่เลือก</label>
+                                            <label className="text-[11px] font-mono text-muted-foreground block mb-1 uppercase">ข้อความที่เลือก</label>
                                             <div className="text-xs p-2.5 bg-muted/60 dark:bg-zinc-900/60 rounded-md border border-steel-800 font-mono italic max-h-[80px] overflow-y-auto break-all text-amber-500/90 leading-relaxed">
                                                 "{selectedText}"
                                             </div>
                                         </div>
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-mono tracking-wider text-muted-foreground block mb-1 uppercase">ระดับความสำคัญ</label>
+                                            <label className="text-[11px] font-mono text-muted-foreground block mb-1 uppercase">ระดับความสำคัญ</label>
                                             <Select value={newLevel} onValueChange={(val: any) => {
                                                 setNewLevel(val);
                                                 if (val === "proofreading") setNewCategory("spelling");
@@ -1640,7 +1655,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
 
                                         {newLevel === "proofreading" ? (
                                             <div className="space-y-1">
-                                                <label className="text-[9px] font-mono tracking-wider text-muted-foreground block mb-1">คำที่ต้องการเปลี่ยนแทนที่ (Auto-fix)</label>
+                                                <label className="text-[11px] font-mono text-muted-foreground block mb-1">คำที่ต้องการเปลี่ยนแทนที่ (Auto-fix)</label>
                                                 <Input
                                                     value={newSuggestedText}
                                                     onChange={(e) => setNewSuggestedText(e.target.value)}
@@ -1650,7 +1665,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                             </div>
                                         ) : (
                                             <div className="space-y-1">
-                                                <label className="text-[9px] font-mono tracking-wider text-muted-foreground block mb-1">คำแนะนำแนวทางแก้ไข</label>
+                                                <label className="text-[11px] font-mono text-muted-foreground block mb-1">คำแนะนำแนวทางแก้ไข</label>
                                                 <Input
                                                     value={newSuggestionNotes}
                                                     onChange={(e) => setNewSuggestionNotes(e.target.value)}
@@ -1661,7 +1676,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                         )}
 
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-mono tracking-wider text-muted-foreground block mb-1">รายละเอียดข้อบกพร่อง</label>
+                                            <label className="text-[11px] font-mono text-muted-foreground block mb-1">รายละเอียดข้อบกพร่อง</label>
                                             <Textarea
                                                 value={newDescription}
                                                 onChange={(e) => setNewDescription(e.target.value)}
@@ -1714,7 +1729,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                     <div className="flex flex-wrap gap-1">
                                                         <span
                                                             className={cn(
-                                                                "text-[9px] font-mono tracking-wider px-2 py-0.5 rounded font-bold uppercase",
+                                                                "text-[11px] font-mono px-2 py-0.5 rounded font-bold uppercase",
                                                                 isDev && "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20",
                                                                 isLine && "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20",
                                                                 isProof && "bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20"
@@ -1723,14 +1738,14 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                             {isDev ? "ร้ายแรง" : isLine ? "กลาง" : "น้อย"}
                                                         </span>
                                                     </div>
-                                                    <Button
+                                                    <Button aria-label="ลบ"
                                                         variant="ghost"
                                                         size="icon"
                                                         onClick={(e) => {
                                                             e.stopPropagation();
                                                             handleDeleteIssue(issue.id);
                                                         }}
-                                                        className="h-5 w-5 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                                                        className="h-5 w-5 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity"
                                                     >
                                                         <Trash2 className="h-3 w-3" />
                                                     </Button>
@@ -1746,19 +1761,19 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                 </p>
 
                                                 {isLine && issue.suggestionNotes && (
-                                                    <div className="text-[10px] leading-normal text-amber-600 dark:text-amber-400 bg-amber-500/5 p-2 rounded border border-amber-500/10 font-sans">
+                                                    <div className="text-[11px] leading-normal text-amber-600 dark:text-amber-400 bg-amber-500/5 p-2 rounded border border-amber-500/10 font-sans">
                                                         <span className="font-semibold">แนะนำเกลา:</span> {issue.suggestionNotes}
                                                     </div>
                                                 )}
                                                 {isDev && issue.suggestionNotes && (
-                                                    <div className="text-[10px] leading-normal text-red-600 dark:text-red-400 bg-red-500/5 p-2 rounded border border-red-500/10 font-sans">
+                                                    <div className="text-[11px] leading-normal text-red-600 dark:text-red-400 bg-red-500/5 p-2 rounded border border-red-500/10 font-sans">
                                                         <span className="font-semibold">แนะนำแก้ตรรกะ:</span> {issue.suggestionNotes}
                                                     </div>
                                                 )}
 
                                                 {isProof && (
                                                     <div className="flex items-center justify-between gap-2 pt-1 px-1">
-                                                        <div className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                                                        <div className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                                                             <span>แก้เป็น:</span>
                                                             <span className="font-mono bg-emerald-500/10 dark:bg-emerald-500/20 px-1.5 py-0.5 border border-emerald-500/20 rounded text-[11px]">
                                                                 {issue.suggestedText === "" ? "[ลบออก]" : issue.suggestedText}
@@ -1771,7 +1786,7 @@ export function RewriteWorkspace({ initialNote, novelId }: RewriteWorkspaceProps
                                                                 e.stopPropagation();
                                                                 handleAutoFix(issue);
                                                             }}
-                                                            className="h-6 text-[10px] font-bold border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/20 hover:border-emerald-500/50 text-emerald-600 dark:text-emerald-400 rounded-md"
+                                                            className="h-6 text-[11px] font-bold border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/20 hover:border-emerald-500/50 text-emerald-600 dark:text-emerald-400 rounded-md"
                                                         >
                                                             <Check className="h-3 w-3 mr-1" />
                                                             Auto-fix

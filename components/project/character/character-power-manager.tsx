@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { useState, useEffect } from "react";
 import { Power, PowerLevel, CharacterPower } from "@/db/schema";
@@ -83,7 +84,7 @@ export function CharacterPowerManager({ characterId, novelId }: CharacterPowerMa
 
     const handleAddPower = async () => {
         if (!selectedPowerId) {
-            toast.error("Please select a power");
+            toast.error("เลือกพลังก่อน");
             return;
         }
 
@@ -95,7 +96,7 @@ export function CharacterPowerManager({ characterId, novelId }: CharacterPowerMa
         });
 
         if (result.success) {
-            toast.success("Power assigned successfully");
+            toast.success("ให้พลังแล้ว");
             setAddDialogOpen(false);
             setSelectedPowerId("");
             setAcquiredMethod("");
@@ -107,11 +108,11 @@ export function CharacterPowerManager({ characterId, novelId }: CharacterPowerMa
     };
 
     const handleRemovePower = async (characterPowerId: string, powerName: string) => {
-        if (!confirm(`Remove "${powerName}" from this character?`)) return;
+        if (!(await confirmAction(`เอาพลัง "${powerName}" ออกจากตัวละครนี้?`, "ตัวพลังยังอยู่ในระบบพลัง", "เอาออก"))) return;
 
         const result = await removePowerFromCharacter(characterPowerId);
         if (result.success) {
-            toast.success("Power removed");
+            toast.success("เอาพลังออกแล้ว");
             loadData();
         } else {
             toast.error(result.error || "Failed to remove power");
@@ -123,7 +124,7 @@ export function CharacterPowerManager({ characterId, novelId }: CharacterPowerMa
         if (result.success) {
             loadData();
         } else {
-            toast.error("Failed to update level");
+            toast.error("บันทึกขั้นไม่สำเร็จ");
         }
     };
 
@@ -140,7 +141,7 @@ export function CharacterPowerManager({ characterId, novelId }: CharacterPowerMa
         <div className="space-y-4">
             {/* Toolbar */}
             <div className="flex items-center justify-between gap-3">
-                <span className="font-technical text-[10px] uppercase tracking-[0.15em] text-muted-foreground tabular-nums">
+                <span className="text-label text-muted-foreground tabular-nums">
                     {characterPowers.length} พลังที่ถือครอง
                 </span>
                 <Sheet open={addDialogOpen} onOpenChange={setAddDialogOpen}>
@@ -249,7 +250,7 @@ export function CharacterPowerManager({ characterId, novelId }: CharacterPowerMa
                                         <div className="min-w-0">
                                             <h4 className="font-display font-bold leading-tight truncate">{cp.power.name}</h4>
                                             <div className="flex items-center gap-2 mt-1">
-                                                <span className="font-technical text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+                                                <span className="text-label text-muted-foreground">
                                                     {cp.power.type}
                                                 </span>
                                                 {cp.acquiredMethod && (
@@ -262,7 +263,7 @@ export function CharacterPowerManager({ characterId, novelId }: CharacterPowerMa
                                     <div className="flex items-center gap-2 shrink-0">
                                         {/* Level Controls */}
                                         <div className="flex items-center gap-1 bg-muted chamfered-sm p-1">
-                                            <Button
+                                            <Button aria-label="กางออก"
                                                 size="icon"
                                                 variant="ghost"
                                                 className="h-6 w-6"
@@ -285,7 +286,7 @@ export function CharacterPowerManager({ characterId, novelId }: CharacterPowerMa
                                             </Button>
                                         </div>
 
-                                        <Button
+                                        <Button aria-label="ลบ"
                                             size="icon"
                                             variant="ghost"
                                             className="h-8 w-8 text-red-500 hover:text-red-600"
@@ -314,7 +315,7 @@ export function CharacterPowerManager({ characterId, novelId }: CharacterPowerMa
             {/* Possible Combinations */}
             {possibleCombinations.length > 0 && (
                 <div className="chamfered border border-[var(--forge-gold)]/40 bg-[var(--forge-gold)]/[0.06] p-4">
-                    <div className="flex items-center gap-2 mb-2.5 font-technical text-[10px] uppercase tracking-[0.15em] text-[var(--forge-amber)]">
+                    <div className="flex items-center gap-2 mb-2.5 text-label text-[var(--forge-amber)]">
                         <Sparkles className="w-3.5 h-3.5" />
                         การผสานพลังที่เป็นไปได้
                     </div>

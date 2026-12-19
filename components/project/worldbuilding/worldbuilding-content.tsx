@@ -18,7 +18,6 @@ import {
     Search,
     Upload,
 } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ItemsView } from "./items-view";
 import { LoreTimeline } from "./lore-timeline";
 import { EntitiesView } from "./entities-view";
@@ -126,7 +125,7 @@ export function WorldBuildingContent({
         if (v === "powers") url.searchParams.set("view", "powers"); else url.searchParams.delete("view");
         if (pick) url.searchParams.set("pick", `${pick.kind}:${pick.id}`);
         window.history.replaceState(null, "", url); // ไม่ให้ server render ซ้ำ
-    }; // มุมมองเต็มเดิม (ตาราง/ไทม์ไลน์/ระบบ) เปิดเป็นหน้าต่างซ้อน
+    }; 
     const [editItem, setEditItem] = useState<any>(null);
     const [editEntity, setEditEntity] = useState<any>(null);
     const [editLore, setEditLore] = useState<any>(null);
@@ -256,8 +255,8 @@ export function WorldBuildingContent({
                     </nav>
                     <div role="group" aria-label="มุมมอง" className="ml-2 inline-flex rounded-[10px] border border-border bg-background p-[3px]">
                         {([["map", "แผนที่", MapIcon], ["powers", "ระบบพลัง", Zap]] as const).map(([v, label, Icon]) => (
-                            <button key={v} type="button" aria-pressed={view === v} onClick={() => view !== v && setView(v)}
-                                className={`inline-flex h-8 items-center gap-2 rounded-[7px] px-3.5 text-sm font-medium transition-colors ${view === v ? "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--border)]" : "text-muted-foreground hover:text-foreground"}`}>
+                            <button key={v} type="button" aria-pressed={!full && view === v} onClick={() => { setFull(null); if (view !== v) setView(v); }}
+                                className={`inline-flex h-8 items-center gap-2 rounded-[7px] px-3.5 text-sm font-medium transition-colors ${!full && view === v ? "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--border)]" : "text-muted-foreground hover:text-foreground"}`}>
                                 <Icon className={`size-4 ${view === v && v === "powers" ? "text-primary" : ""}`} aria-hidden />
                                 {label}
                                 {v === "powers" && powerSummary.systems.length > 0 && <span className="font-mono text-[11px] text-muted-foreground">{powerSummary.systems.length}</span>}
@@ -386,7 +385,19 @@ export function WorldBuildingContent({
 
             {/* พื้นที่ทำงานเดียว: ต้นไม้สถานที่ + ดัชนีของโลก | แผนที่ | แผงรายละเอียด */}
             <div className="flex h-[calc(100dvh-7.5rem)] min-h-[560px] flex-col overflow-hidden rounded-lg border border-border bg-background">
-                {view === "powers" ? (
+                {full ? (
+                    // มุมมองเต็มของหมวด เปิดในพื้นที่หลักเหมือนระบบพลัง (เดิมเป็นหน้าต่างซ้อน 90dvh)
+                    <div className="h-full min-h-0 overflow-y-auto animate-fade p-4">
+                        <button type="button" onClick={() => { setFull(null); handleRefresh(); }}
+                            className="mb-3 inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <ChevronRight className="size-4 rotate-180" aria-hidden /> กลับไปแผนที่
+                        </button>
+                        {full === "items" && <ItemsView items={items} novelId={novelId} characters={characters} locations={locations} onRefresh={handleRefresh} />}
+                        {full === "lore" && <LoreTimeline entries={loreEntries} groups={loreGroups} eras={eras} novelId={novelId} onRefresh={handleRefresh} characters={characters} locations={locations} items={items} />}
+                        {full === "entities" && <EntitiesView entities={entities} novelId={novelId} onRefresh={handleRefresh} />}
+                        {full === "systems" && <SystemsView systems={worldSystems} novelId={novelId} onRefresh={handleRefresh} />}
+                    </div>
+                ) : view === "powers" ? (
                     <div className="h-full min-h-0 animate-fade p-3">
                         <PowerWorkspace key={powerPick ? `${powerPick.kind}:${powerPick.id}` : "all"} novelId={novelId} characters={characters} worldSystems={worldSystems} initialPick={powerPick} />
                     </div>
@@ -473,17 +484,6 @@ export function WorldBuildingContent({
                 onCreated={handleRefresh}
             />
 
-            {/* มุมมองเต็มเดิม — เก็บไว้ครบ (ตาราง ไทม์ไลน์ ลบ จัดกลุ่ม ระบบ) เปิดจากปุ่มขยายในดัชนี */}
-            <Dialog open={full !== null} onOpenChange={o => { if (!o) { setFull(null); handleRefresh(); } }}>
-                <DialogContent className="h-[90dvh] w-[min(96vw,1200px)] max-w-none overflow-y-auto sm:max-w-none">
-                    <DialogTitle className="sr-only">มุมมองเต็ม</DialogTitle>
-                    <DialogDescription className="sr-only">จัดการรายการทั้งหมดของหมวดนี้</DialogDescription>
-                    {full === "items" && <ItemsView items={items} novelId={novelId} characters={characters} locations={locations} onRefresh={handleRefresh} />}
-                    {full === "lore" && <LoreTimeline entries={loreEntries} groups={loreGroups} eras={eras} novelId={novelId} onRefresh={handleRefresh} characters={characters} locations={locations} items={items} />}
-                    {full === "entities" && <EntitiesView entities={entities} novelId={novelId} onRefresh={handleRefresh} />}
-                    {full === "systems" && <SystemsView systems={worldSystems} novelId={novelId} onRefresh={handleRefresh} />}
-                </DialogContent>
-            </Dialog>
 
             {editItem && <ItemDialog key={editItem.id} open onOpenChange={o => { if (!o) setEditItem(null); }} novelId={novelId} characters={characters} locations={locations} editItem={editItem} onSuccess={handleRefresh} />}
             {editEntity && <EntityDialog key={editEntity.id} open onOpenChange={o => { if (!o) setEditEntity(null); }} novelId={novelId} editEntity={editEntity} onSuccess={handleRefresh} />}

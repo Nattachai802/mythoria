@@ -79,7 +79,7 @@ export function FacetExtractCard({ characterId, room, onAdd, trigger }: {
                         {detail && <span className="block text-xs text-muted-foreground">{detail}</span>}
                         {proof.length
                             ? proof.map((q) => <span key={q} className="block text-[11px] text-muted-foreground/80 italic">“{q}”</span>)
-                            : <span className="inline-block mt-0.5 text-[10px] px-1.5 border border-amber-500/40 text-amber-600 dark:text-amber-400">AI อนุมาน — ไม่มีประโยคยืนยัน</span>}
+                            : <span className="inline-block mt-0.5 text-[11px] px-1.5 border border-amber-500/40 text-amber-600 dark:text-amber-400">AI อนุมาน — ไม่มีประโยคยืนยัน</span>}
                     </span>
                 </button>
             </li>
@@ -103,7 +103,7 @@ export function FacetExtractCard({ characterId, room, onAdd, trigger }: {
             </div>
             {draft.facets.length > 0 && (
                 <>
-                    <div className="px-3 pt-2 font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground">นิสัยเด่น</div>
+                    <div className="px-3 pt-2 text-label text-muted-foreground">นิสัยเด่น</div>
                     <ul>{draft.facets.map((f, i) =>
                         row(`f${i}`, `${f.name} · ${f.direction === "high" ? "สูง" : "ต่ำ"} ${f.strength}`, [f.quote], f.scene),
                     )}</ul>
@@ -111,7 +111,7 @@ export function FacetExtractCard({ characterId, room, onAdd, trigger }: {
             )}
             {draft.contradictions.length > 0 && (
                 <>
-                    <div className="px-3 pt-2 font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground border-t border-border/60">นิสัยที่ขัดกันเอง</div>
+                    <div className="px-3 pt-2 text-label text-muted-foreground border-t border-border/60">นิสัยที่ขัดกันเอง</div>
                     <ul>{draft.contradictions.map((c, i) =>
                         row(`c${i}`, c.text, [c.quoteA, c.quoteB]),
                     )}</ul>

@@ -65,7 +65,7 @@ export function AuthShell({
                 </div>
 
                 <ul
-                    className="relative flex flex-wrap gap-x-5 gap-y-2 font-technical text-[11px] uppercase tracking-[0.14em]"
+                    className="relative flex flex-wrap gap-x-5 gap-y-2 text-label tracking-[0.14em]"
                     style={{ color: "oklch(0.62 0.02 250)" }}
                 >
                     {["ตัวละคร", "ไทม์ไลน์", "โลกและตำนาน", "พล็อต"].map((item) => (

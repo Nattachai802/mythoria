@@ -114,11 +114,11 @@ export function RelationshipBoard({
     // Relationship handlers
     const handleCreateRelationship = async () => {
         if (!sourceId || !targetId) {
-            toast.error("Please select both characters");
+            toast.error("เลือกตัวละครให้ครบทั้งสองตัว");
             return;
         }
         if (sourceId === targetId) {
-            toast.error("Cannot create relationship with self");
+            toast.error("ตัวละครมีความสัมพันธ์กับตัวเองไม่ได้");
             return;
         }
 
@@ -132,7 +132,7 @@ export function RelationshipBoard({
         });
 
         if (result.success) {
-            toast.success("Relationship created");
+            toast.success("สร้างความสัมพันธ์แล้ว");
             await refreshData();
             setIsAddRelOpen(false);
             resetRelForm();
@@ -148,10 +148,10 @@ export function RelationshipBoard({
         setIsLoading(true);
         const result = await deleteCharacterRelationship(selectedRelationship.id);
         if (result.success) {
-            toast.success("Relationship deleted");
+            toast.success("ลบความสัมพันธ์แล้ว");
             await refreshData();
         } else {
-            toast.error("Failed to delete relationship");
+            toast.error("ลบความสัมพันธ์ไม่สำเร็จ");
         }
         setIsDeleteRelOpen(false);
         setSelectedRelationship(null);
@@ -161,7 +161,7 @@ export function RelationshipBoard({
     // Faction handlers
     const handleCreateFaction = async () => {
         if (!factionName.trim()) {
-            toast.error("Please enter a faction name");
+            toast.error("ใส่ชื่อฝ่ายก่อน");
             return;
         }
 
@@ -174,7 +174,7 @@ export function RelationshipBoard({
         });
 
         if (result.success) {
-            toast.success("Faction created");
+            toast.success("สร้างฝ่ายแล้ว");
             await refreshData();
             setIsCreateFactionOpen(false);
             resetFactionForm();
@@ -186,7 +186,7 @@ export function RelationshipBoard({
 
     const handleAssignToFaction = async () => {
         if (!assignCharId || !assignFactionId) {
-            toast.error("Please select character and faction");
+            toast.error("เลือกตัวละครและฝ่ายก่อน");
             return;
         }
 
@@ -199,7 +199,7 @@ export function RelationshipBoard({
         });
 
         if (result.success) {
-            toast.success("Character assigned to faction");
+            toast.success("ใส่ตัวละครเข้าฝ่ายแล้ว");
             await refreshData();
             setIsAssignFactionOpen(false);
             resetAssignForm();
@@ -215,10 +215,10 @@ export function RelationshipBoard({
         setIsLoading(true);
         const result = await deleteFaction(selectedFaction.id);
         if (result.success) {
-            toast.success("Faction deleted");
+            toast.success("ลบฝ่ายแล้ว");
             await refreshData();
         } else {
-            toast.error("Failed to delete faction");
+            toast.error("ลบฝ่ายไม่สำเร็จ");
         }
         setIsDeleteFactionOpen(false);
         setSelectedFaction(null);
@@ -252,7 +252,7 @@ export function RelationshipBoard({
                     {/* Relationship Actions */}
                     <Button onClick={() => setIsAddRelOpen(true)} size="sm">
                         <Plus className="w-4 h-4 mr-2" />
-                        Add Relationship
+                        เพิ่มความสัมพันธ์
                     </Button>
 
                     {relationships.length > 0 && (
@@ -260,11 +260,11 @@ export function RelationshipBoard({
                             <DropdownMenuTrigger asChild>
                                 <Button variant="outline" size="sm">
                                     <Trash2 className="w-4 h-4 mr-2" />
-                                    Delete Relationship
+                                    ลบความสัมพันธ์
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start" className="w-64 max-h-80 overflow-y-auto">
-                                <DropdownMenuLabel>Select to Delete</DropdownMenuLabel>
+                                <DropdownMenuLabel>เลือกเพื่อลบ</DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 {relationships.map((rel) => {
                                     const source = initialCharacters.find(c => c.id === rel.sourceCharacterId);
@@ -298,12 +298,12 @@ export function RelationshipBoard({
                     {/* Faction Actions */}
                     <Button onClick={() => setIsCreateFactionOpen(true)} size="sm" variant="secondary">
                         <Users className="w-4 h-4 mr-2" />
-                        Create Faction
+                        สร้างฝ่าย
                     </Button>
 
                     <Button onClick={() => setIsAssignFactionOpen(true)} size="sm" variant="secondary">
                         <UserPlus className="w-4 h-4 mr-2" />
-                        Assign to Faction
+                        ใส่เข้าฝ่าย
                     </Button>
 
                     {factions.length > 0 && (
@@ -311,11 +311,11 @@ export function RelationshipBoard({
                             <DropdownMenuTrigger asChild>
                                 <Button variant="outline" size="sm">
                                     <Trash2 className="w-4 h-4 mr-2" />
-                                    Delete Faction
+                                    ลบฝ่าย
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start" className="w-48">
-                                <DropdownMenuLabel>Select Faction</DropdownMenuLabel>
+                                <DropdownMenuLabel>เลือกฝ่าย</DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 {factions.map((fac) => (
                                     <DropdownMenuItem
@@ -342,7 +342,7 @@ export function RelationshipBoard({
 
                 <Button variant="ghost" size="sm" onClick={refreshData} disabled={isLoading}>
                     <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-                    Refresh
+                    รีเฟรช
                 </Button>
             </div>
 
@@ -359,19 +359,19 @@ export function RelationshipBoard({
             <Dialog open={isAddRelOpen} onOpenChange={setIsAddRelOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Create Relationship</DialogTitle>
+                        <DialogTitle>สร้างความสัมพันธ์</DialogTitle>
                         <DialogDescription>
-                            Define a new relationship between two characters.
+                            กำหนดความสัมพันธ์ระหว่างตัวละครสองตัว
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="space-y-4 py-4">
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label>Source Character</Label>
+                                <Label>ตัวละครต้นทาง</Label>
                                 <Select value={sourceId} onValueChange={setSourceId}>
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Select character" />
+                                        <SelectValue placeholder="เลือกตัวละคร" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {initialCharacters.map((char) => (
@@ -383,10 +383,10 @@ export function RelationshipBoard({
                                 </Select>
                             </div>
                             <div className="space-y-2">
-                                <Label>Target Character</Label>
+                                <Label>ตัวละครปลายทาง</Label>
                                 <Select value={targetId} onValueChange={setTargetId}>
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Select character" />
+                                        <SelectValue placeholder="เลือกตัวละคร" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {initialCharacters
@@ -402,7 +402,7 @@ export function RelationshipBoard({
                         </div>
 
                         <div className="space-y-2">
-                            <Label>Relationship Type</Label>
+                            <Label>ชนิดความสัมพันธ์</Label>
                             <Select value={relType} onValueChange={setRelType}>
                                 <SelectTrigger>
                                     <SelectValue />
@@ -422,7 +422,7 @@ export function RelationshipBoard({
                             <Textarea
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Describe the relationship..."
+                                placeholder="ทั้งคู่เกี่ยวข้องกันอย่างไร"
                                 rows={2}
                             />
                         </div>
@@ -430,7 +430,7 @@ export function RelationshipBoard({
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsAddRelOpen(false)}>
-                            Cancel
+                            ยกเลิก
                         </Button>
                         <Button onClick={handleCreateRelationship} disabled={isLoading}>
                             {isLoading ? "Creating..." : "Create"}
@@ -443,9 +443,9 @@ export function RelationshipBoard({
             <Dialog open={isCreateFactionOpen} onOpenChange={setIsCreateFactionOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Create Faction</DialogTitle>
+                        <DialogTitle>สร้างฝ่าย</DialogTitle>
                         <DialogDescription>
-                            Create a new faction or group for characters.
+                            สร้างฝ่ายหรือกลุ่มใหม่ให้ตัวละคร
                         </DialogDescription>
                     </DialogHeader>
 
@@ -469,7 +469,7 @@ export function RelationshipBoard({
                         </div>
 
                         <div className="space-y-2">
-                            <Label>Color</Label>
+                            <Label>สี</Label>
                             <div className="flex items-center gap-2">
                                 <Input
                                     type="color"
@@ -489,10 +489,10 @@ export function RelationshipBoard({
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsCreateFactionOpen(false)}>
-                            Cancel
+                            ยกเลิก
                         </Button>
                         <Button onClick={handleCreateFaction} disabled={isLoading}>
-                            {isLoading ? "Creating..." : "Create Faction"}
+                            {isLoading ? "Creating..." : "สร้างฝ่าย"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -502,18 +502,18 @@ export function RelationshipBoard({
             <Dialog open={isAssignFactionOpen} onOpenChange={setIsAssignFactionOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Assign Character to Faction</DialogTitle>
+                        <DialogTitle>ใส่ตัวละครเข้าฝ่าย</DialogTitle>
                         <DialogDescription>
-                            Add a character to an existing faction.
+                            เพิ่มตัวละครเข้าฝ่ายที่มีอยู่
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="space-y-4 py-4">
                         <div className="space-y-2">
-                            <Label>Character</Label>
+                            <Label>ตัวละคร</Label>
                             <Select value={assignCharId} onValueChange={setAssignCharId}>
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Select character" />
+                                    <SelectValue placeholder="เลือกตัวละคร" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {initialCharacters.map((char) => (
@@ -526,15 +526,15 @@ export function RelationshipBoard({
                         </div>
 
                         <div className="space-y-2">
-                            <Label>Faction</Label>
+                            <Label>ฝ่าย</Label>
                             <Select value={assignFactionId} onValueChange={setAssignFactionId}>
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Select faction" />
+                                    <SelectValue placeholder="เลือกฝ่าย" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {factions.length === 0 ? (
                                         <div className="p-2 text-sm text-muted-foreground text-center">
-                                            No factions yet. Create one first!
+                                            ยังไม่มีฝ่าย สร้างก่อนนะ
                                         </div>
                                     ) : (
                                         factions.map((fac) => (
@@ -554,7 +554,7 @@ export function RelationshipBoard({
                         </div>
 
                         <div className="space-y-2">
-                            <Label>Role in Faction</Label>
+                            <Label>บทบาทในฝ่าย</Label>
                             <Input
                                 value={assignRole}
                                 onChange={(e) => setAssignRole(e.target.value)}
@@ -565,7 +565,7 @@ export function RelationshipBoard({
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsAssignFactionOpen(false)}>
-                            Cancel
+                            ยกเลิก
                         </Button>
                         <Button onClick={handleAssignToFaction} disabled={isLoading || factions.length === 0}>
                             {isLoading ? "Assigning..." : "Assign"}
@@ -578,19 +578,19 @@ export function RelationshipBoard({
             <AlertDialog open={isDeleteRelOpen} onOpenChange={setIsDeleteRelOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Relationship</AlertDialogTitle>
+                        <AlertDialogTitle>ลบความสัมพันธ์</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to delete this relationship? This action cannot be undone.
+                            ลบความสัมพันธ์นี้? ย้อนกลับไม่ได้
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={handleDeleteRelationship}
                             className="bg-red-600 hover:bg-red-700"
                             disabled={isLoading}
                         >
-                            Delete
+                            ลบ
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
@@ -600,20 +600,20 @@ export function RelationshipBoard({
             <AlertDialog open={isDeleteFactionOpen} onOpenChange={setIsDeleteFactionOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Faction</AlertDialogTitle>
+                        <AlertDialogTitle>ลบฝ่าย</AlertDialogTitle>
                         <AlertDialogDescription>
                             Are you sure you want to delete "{selectedFaction?.name}"?
-                            All members will be removed from this faction.
+                            สมาชิกทั้งหมดจะถูกเอาออกจากฝ่ายนี้
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={handleDeleteFaction}
                             className="bg-red-600 hover:bg-red-700"
                             disabled={isLoading}
                         >
-                            Delete Faction
+                            ลบฝ่าย
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

@@ -56,7 +56,7 @@ export function StructureOverlay({ structureId, chapters }: Props) {
             {[0, 25, 50, 75, 100].map(pct => (
                 <span
                     key={pct}
-                    className="absolute top-[42px] font-technical text-[8px] text-muted-foreground tabular-nums -translate-x-1/2"
+                    className="absolute top-[42px] font-technical text-[11px] text-muted-foreground tabular-nums -translate-x-1/2"
                     style={{ left: (pct / 100) * totalWidth }}
                 >
                     {pct}%
@@ -70,7 +70,7 @@ export function StructureOverlay({ structureId, chapters }: Props) {
                     className="absolute flex flex-col items-start"
                     style={{ left, top: row === 0 ? 16 : 0, maxWidth: 150 }}
                 >
-                    <span className="font-technical text-[9px] uppercase tracking-[0.06em] text-[var(--forge-amber)] truncate leading-tight">
+                    <span className="text-label text-[var(--forge-amber)] truncate leading-tight">
                         {stage.nameTh ?? stage.name}
                     </span>
                     {/* ก้านชี้ลงเส้น */}

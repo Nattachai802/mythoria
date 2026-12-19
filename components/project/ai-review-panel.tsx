@@ -134,7 +134,7 @@ export function AIReviewPanel({ noteId, novelId }: Props) {
                             <RefreshCw className={cn("h-3 w-3 mr-1", generating && "animate-spin")} />
                             อ่านใหม่
                         </Button>
-                        <span className="text-[10px] text-muted-foreground/70 ml-auto">{data.model}</span>
+                        <span className="text-[11px] text-muted-foreground/70 ml-auto">{data.model}</span>
                     </div>
                 </div>
             )}

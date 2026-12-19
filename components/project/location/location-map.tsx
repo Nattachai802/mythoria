@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -264,7 +265,7 @@ export function LocationMap({ locations, connections, novelId }: LocationMapProp
         });
 
         if (result.success) {
-            toast.success("Connection created");
+            toast.success("สร้างเส้นทางแล้ว");
             setConnectionDialogOpen(false);
             // Reset form
             setConnectionType("adjacent");
@@ -277,14 +278,14 @@ export function LocationMap({ locations, connections, novelId }: LocationMapProp
     };
 
     const handleDeleteConnection = async (connectionId: string) => {
-        if (!confirm("Delete this connection?")) return;
+        if (!(await confirmAction("ลบเส้นทางเชื่อมนี้?", "", "ลบ"))) return;
 
         const result = await deleteLocationConnection(connectionId, novelId);
         if (result.success) {
-            toast.success("Connection deleted");
+            toast.success("ลบเส้นทางแล้ว");
             setEdges(edges.filter(e => e.id !== connectionId));
         } else {
-            toast.error(result.error || "Failed to delete");
+            toast.error(result.error || "ลบไม่สำเร็จ");
         }
     };
 
@@ -307,11 +308,11 @@ export function LocationMap({ locations, connections, novelId }: LocationMapProp
     const handleDeleteEdge = async (connectionId: string) => {
         const result = await deleteLocationConnection(connectionId, novelId);
         if (result.success) {
-            toast.success("Connection deleted");
+            toast.success("ลบเส้นทางแล้ว");
             setEdges(edges.filter(e => e.id !== connectionId));
             setTravelTimeEditorOpen(false);
         } else {
-            toast.error(result.error || "Failed to delete");
+            toast.error(result.error || "ลบไม่สำเร็จ");
         }
     };
 
@@ -325,7 +326,7 @@ export function LocationMap({ locations, connections, novelId }: LocationMapProp
 
         const result = await saveMapLayout(novelId, positions);
         if (result.success) {
-            toast.success("Layout saved!");
+            toast.success("บันทึกการจัดวางแล้ว");
         } else {
             toast.error(result.error || "Failed to save layout");
         }
@@ -339,7 +340,7 @@ export function LocationMap({ locations, connections, novelId }: LocationMapProp
                     <div className="flex items-center justify-between">
                         <CardTitle className="flex items-center gap-2">
                             <MapPin className="w-5 h-5" />
-                            Location Map
+                            แผนผังสถานที่
                         </CardTitle>
                         <div className="flex items-center gap-4 text-xs">
                             <div className="flex items-center gap-2">
@@ -351,7 +352,7 @@ export function LocationMap({ locations, connections, novelId }: LocationMapProp
                                 <span>ติดกับ</span>
                             </div>
                             <div className="flex items-center gap-2">
-                                <div className="w-4 h-1 bg-emerald-500 rounded animate-pulse" />
+                                <div className="w-4 h-1 bg-emerald-500 rounded" />
                                 <span>ทางลัด</span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -370,7 +371,7 @@ export function LocationMap({ locations, connections, novelId }: LocationMapProp
                         </Button>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        Drag locations to arrange. Connect by dragging from one location to another.
+                        ลากเพื่อจัดตำแหน่ง ลากจากสถานที่หนึ่งไปอีกที่เพื่อเชื่อมเส้นทาง
                     </p>
                 </CardHeader>
                 <CardContent className="h-[500px] p-0">
@@ -396,7 +397,7 @@ export function LocationMap({ locations, connections, novelId }: LocationMapProp
             <Dialog open={connectionDialogOpen} onOpenChange={setConnectionDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Create Connection</DialogTitle>
+                        <DialogTitle>สร้างเส้นทาง</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4">
                         <div className="text-sm text-muted-foreground">
@@ -406,7 +407,7 @@ export function LocationMap({ locations, connections, novelId }: LocationMapProp
                         </div>
 
                         <div className="space-y-2">
-                            <Label>Connection Type</Label>
+                            <Label>ชนิดเส้นทาง</Label>
                             <Select value={connectionType} onValueChange={setConnectionType}>
                                 <SelectTrigger>
                                     <SelectValue />
@@ -423,17 +424,17 @@ export function LocationMap({ locations, connections, novelId }: LocationMapProp
 
                         {connectionType === 'custom' && (
                             <div className="space-y-2">
-                                <Label>Custom Label</Label>
+                                <Label>ชื่อเรียกเอง</Label>
                                 <Input
                                     value={customLabel}
                                     onChange={(e) => setCustomLabel(e.target.value)}
-                                    placeholder="Enter custom label..."
+                                    placeholder="พิมพ์ชื่อเรียก"
                                 />
                             </div>
                         )}
 
                         <div className="flex items-center justify-between">
-                            <Label>Two-way connection</Label>
+                            <Label>เชื่อมสองทาง</Label>
                             <Switch
                                 checked={isBidirectional}
                                 onCheckedChange={setIsBidirectional}
@@ -447,7 +448,7 @@ export function LocationMap({ locations, connections, novelId }: LocationMapProp
 
                         <div className="flex justify-end gap-2">
                             <Button variant="outline" onClick={() => setConnectionDialogOpen(false)}>
-                                Cancel
+                                ยกเลิก
                             </Button>
                             <Button onClick={handleCreateConnection} disabled={isSubmitting}>
                                 {isSubmitting ? "Creating..." : "Create"}

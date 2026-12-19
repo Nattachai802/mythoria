@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation"
 import Link from "next/link"
-import { format } from "date-fns"
 import {
     BookOpen,
     FileText,
@@ -111,7 +110,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
     // Filtering for Stylometry dashboard selection
     const filterableNotes = notes.filter(n => {
         // Must have title and not be "Untitled Note"
-        const hasTitle = n.title && n.title.toLowerCase() !== "untitled note" && n.title.trim() !== ""
+        const hasTitle = n.title && !["untitled note", "ตอนไม่มีชื่อ"].includes(n.title.toLowerCase()) && n.title.trim() !== ""
         // Must be linked to a chapter
         const isLinked = !!n.linkedToChapterId
         // Must not be already analyzed
@@ -127,20 +126,20 @@ export default async function ProjectOverviewPage({ params }: Props) {
         .sort((a, b) => QUEUE_ORDER.indexOf(a.status ?? "") - QUEUE_ORDER.indexOf(b.status ?? ""))
     const queueItems = needsRewriteNotes.map((n) => ({
         id: n.id,
-        title: n.title || "Untitled Note",
+        title: n.title || "ตอนไม่มีชื่อ",
         checked: (spellCounts[n.id]?.total ?? 0) > 0,
     }))
 
     // Calculate stats
     const totalWords = novel.wordCount || 0
-    const targetWords = novel.targetWordCount || 50000
+    const targetWords = novel.targetWordCount || 0 // 0 = ยังไม่ตั้งเป้า (เดิมใส่ 50,000 ปลอมให้)
     const progress = targetWords > 0 ? Math.min((totalWords / targetWords) * 100, 100) : 0
     const totalChapters = novel.chapters.length
     // earned disclosure: ซ่อนสถิติ/AI tools จนกว่าจะเริ่มเขียนจริง
     const hasContent = totalChapters > 0 || totalWords > 0
     const publishedChapters = novel.chapters.filter((c: any) => c.status === "published")
     const draftChapters = novel.chapters.filter((c: any) => c.status === "draft")
-    const lastUpdated = novel.updatedAt ? format(new Date(novel.updatedAt), "PP") : "Never"
+    const lastUpdated = novel.updatedAt ? new Date(novel.updatedAt).toLocaleDateString("th-TH", { dateStyle: "medium" }) : "ยังไม่เคยแก้"
 
     // Sort chapters by orderIndex
     const sortedDrafts = [...draftChapters].sort((a: any, b: any) => a.orderIndex - b.orderIndex)
@@ -164,7 +163,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
                     {/* Project Card - Minimal */}
                     <div className="space-y-3">
                         <div className="flex items-start justify-between gap-2">
-                            <h1 className="text-lg font-semibold tracking-tight line-clamp-2">{novel.title}</h1>
+                            <h1 className="font-display text-xl font-medium leading-tight line-clamp-2">{novel.title}</h1>
                             <ProjectHeaderActions
                                 novelId={id}
                                 novelTitle={novel.title}
@@ -179,7 +178,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
                         )}
 
                         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                            <span>{format(new Date(novel.createdAt), "PP")}</span>
+                            <span>{new Date(novel.createdAt).toLocaleDateString("th-TH", { dateStyle: "medium" })}</span>
                             <span>•</span>
                             <span>{lastUpdated}</span>
                         </div>
@@ -208,7 +207,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
                                 เป้าหมายวันนี้: <span className="font-bold tabular-nums">{analytics.todayGoal.toLocaleString()} คำ</span>
                             </span>
                             {analytics.daysRemaining !== null && (
-                                <span className="text-[10px] opacity-70">เหลือ {analytics.daysRemaining} วัน</span>
+                                <span className="text-[11px] opacity-70">เหลือ {analytics.daysRemaining} วัน</span>
                             )}
                         </div>
                     )}
@@ -217,17 +216,23 @@ export default async function ProjectOverviewPage({ params }: Props) {
                     <div className="space-y-2 pt-2 border-t">
                         <div className="flex justify-between text-xs">
                             <span className="text-muted-foreground">ความคืบหน้า</span>
-                            <span className="font-semibold tabular-nums">{totalWords.toLocaleString()} <span className="font-normal text-muted-foreground">/ {targetWords.toLocaleString()} คำ</span></span>
+                            <span className="font-semibold tabular-nums">{totalWords.toLocaleString()} {targetWords > 0 && <span className="font-normal text-muted-foreground">/ {targetWords.toLocaleString()}</span>} <span className="font-normal text-muted-foreground">คำ</span></span>
                         </div>
-                        <Progress value={progress} className="h-1.5" />
-                        <p className="text-[10px] text-muted-foreground text-right">{Math.round(progress)}%</p>
+                        {targetWords > 0 ? (
+                            <>
+                                <Progress value={progress} className="h-1.5" />
+                                <p className="text-[11px] text-muted-foreground text-right">{Math.round(progress)}%</p>
+                            </>
+                        ) : (
+                            <Link href={`/dashboard/project/${id}/settings`} className="block text-right text-xs text-primary hover:underline">ตั้งเป้าหมายจำนวนคำ →</Link>
+                        )}
                     </div>
 
                     {/* Mini Activity Calendar - Last 14 days */}
                     <div className="space-y-2 pt-2">
                         <div className="flex items-center justify-between">
-                            <span className="font-technical text-[9px] uppercase tracking-[0.2em] text-muted-foreground">กิจกรรม 14 วัน</span>
-                            <Link href={`/dashboard/project/${id}/analytics`} className="text-[10px] text-primary hover:underline">
+                            <span className="text-label text-muted-foreground">กิจกรรม 14 วัน</span>
+                            <Link href={`/dashboard/project/${id}/analytics`} className="text-[11px] text-primary hover:underline">
                                 สถิติทั้งหมด
                             </Link>
                         </div>
@@ -253,7 +258,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
                     <div className="pt-4 border-t space-y-2">
                         <div className="flex items-center gap-1.5 mb-3">
                             <Sparkles className="h-3 w-3 text-primary" />
-                            <span className="font-technical text-[9px] uppercase tracking-[0.2em] text-muted-foreground">เครื่องมือ AI</span>
+                            <span className="text-label text-muted-foreground">เครื่องมือ AI</span>
                         </div>
 
                         <div className="border border-border chamfered-sm divide-y divide-border/60">
@@ -284,15 +289,15 @@ export default async function ProjectOverviewPage({ params }: Props) {
                             </p>
                             <ol className="space-y-2 text-xs">
                                 <li className="flex items-center gap-2">
-                                    <span className="flex h-5 w-5 items-center justify-center chamfered-sm bg-[var(--forge-gold)]/15 text-[var(--forge-gold)] text-[10px] font-semibold shrink-0">1</span>
+                                    <span className="flex h-5 w-5 items-center justify-center chamfered-sm bg-[var(--forge-gold)]/15 text-[var(--forge-gold)] text-[11px] font-semibold shrink-0">1</span>
                                     เขียนตอนแรก
                                 </li>
                                 <li className="flex items-center gap-2 text-muted-foreground">
-                                    <span className="flex h-5 w-5 items-center justify-center chamfered-sm bg-muted/50 text-[10px] font-semibold shrink-0">2</span>
+                                    <span className="flex h-5 w-5 items-center justify-center chamfered-sm bg-muted/50 text-[11px] font-semibold shrink-0">2</span>
                                     <Link href={`/dashboard/project/${id}/characters`} className="hover:text-foreground hover:underline">เพิ่มตัวละคร</Link>
                                 </li>
                                 <li className="flex items-center gap-2 text-muted-foreground">
-                                    <span className="flex h-5 w-5 items-center justify-center chamfered-sm bg-muted/50 text-[10px] font-semibold shrink-0">3</span>
+                                    <span className="flex h-5 w-5 items-center justify-center chamfered-sm bg-muted/50 text-[11px] font-semibold shrink-0">3</span>
                                     <Link href={`/dashboard/project/${id}/plot`} className="hover:text-foreground hover:underline">วางพล็อต</Link>
                                 </li>
                             </ol>
@@ -314,7 +319,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
                                     <History className="h-4 w-4" />
                                     <span>คิวแก้ไข</span>
                                     {needsRewriteNotes.length > 0 && (
-                                        <Badge className="ml-1 bg-amber-500/10 text-amber-600 border border-amber-500/20 text-[10px] px-1.5 py-0 hover:bg-amber-500/10">
+                                        <Badge className="ml-1 bg-amber-500/10 text-amber-600 border border-amber-500/20 text-[11px] px-1.5 py-0 hover:bg-amber-500/10">
                                             {needsRewriteNotes.length}
                                         </Badge>
                                     )}
@@ -447,7 +452,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
                                     novelId={id}
                                     rows={needsRewriteNotes.map((n) => ({
                                         id: n.id,
-                                        title: n.title || "Untitled Note",
+                                        title: n.title || "ตอนไม่มีชื่อ",
                                         status: n.status ?? "",
                                         chapterTitle: n.linkedChapter?.title ?? null,
                                         chapterOrder: n.linkedChapter?.orderIndex ?? Number.MAX_SAFE_INTEGER,

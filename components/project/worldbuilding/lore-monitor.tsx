@@ -105,7 +105,7 @@ export function LoreMonitor({ novelId, onRefresh }: LoreMonitorProps) {
                     )}
                     <span className="hidden sm:inline text-xs font-medium">ติดตามสถานะ AI</span>
                     {activeCount > 0 && (
-                        <Badge variant="destructive" className="ml-1 px-1.5 py-0.5 text-[10px] animate-pulse">
+                        <Badge variant="destructive" className="ml-1 px-1.5 py-0.5 text-[11px]">
                             {activeCount}
                         </Badge>
                     )}
@@ -117,7 +117,7 @@ export function LoreMonitor({ novelId, onRefresh }: LoreMonitorProps) {
                         <Activity className="h-4 w-4 text-primary" />
                         <h4 className="font-semibold text-sm">การวิเคราะห์ข้อมูล AI</h4>
                     </div>
-                    <Button
+                    <Button aria-label="รีเฟรช"
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7"
@@ -132,7 +132,7 @@ export function LoreMonitor({ novelId, onRefresh }: LoreMonitorProps) {
                         <div className="flex flex-col items-center justify-center h-48 text-muted-foreground text-xs gap-1.5 p-4 text-center">
                             <Clock className="h-6 w-6 stroke-[1.5]" />
                             <p>ไม่มีประวัติการวิเคราะห์ล่าสุด</p>
-                            <p className="text-[10px] text-muted-foreground/80">ระบบจะประมวลผลเมื่อคุณเขียนเนื้อหา Lore</p>
+                            <p className="text-[11px] text-muted-foreground/80">ระบบจะประมวลผลเมื่อคุณเขียนเนื้อหา Lore</p>
                         </div>
                     ) : (
                         <div className="divide-y">
@@ -150,11 +150,11 @@ export function LoreMonitor({ novelId, onRefresh }: LoreMonitorProps) {
                                                     {entry.title}
                                                 </p>
                                                 {isFailed && entry.extractionError && (
-                                                    <p className="text-[10px] text-destructive leading-tight break-words">
+                                                    <p className="text-[11px] text-destructive leading-tight break-words">
                                                         ข้อผิดพลาด: {entry.extractionError}
                                                     </p>
                                                 )}
-                                                <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                                                <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                                                     <span>อัปเดตเมื่อ:</span>
                                                     <span>
                                                         {formatDistanceToNow(new Date(entry.updatedAt), {
@@ -166,25 +166,25 @@ export function LoreMonitor({ novelId, onRefresh }: LoreMonitorProps) {
                                             </div>
                                             <div>
                                                 {isPending && (
-                                                    <Badge variant="outline" className="text-[10px] font-normal border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400 gap-1 animate-pulse">
+                                                    <Badge variant="outline" className="text-[11px] font-normal border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400 gap-1 animate-pulse">
                                                         <Clock className="h-3 w-3" />
                                                         รอคิว
                                                     </Badge>
                                                 )}
                                                 {isProcessing && (
-                                                    <Badge variant="outline" className="text-[10px] font-normal border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400 gap-1">
+                                                    <Badge variant="outline" className="text-[11px] font-normal border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400 gap-1">
                                                         <Loader2 className="h-3 w-3 animate-spin" />
                                                         กำลังวิเคราะห์
                                                     </Badge>
                                                 )}
                                                 {isCompleted && (
-                                                    <Badge variant="outline" className="text-[10px] font-normal border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1">
+                                                    <Badge variant="outline" className="text-[11px] font-normal border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1">
                                                         <CheckCircle2 className="h-3 w-3" />
                                                         สำเร็จ
                                                     </Badge>
                                                 )}
                                                 {isFailed && (
-                                                    <Badge variant="outline" className="text-[10px] font-normal border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400 gap-1">
+                                                    <Badge variant="outline" className="text-[11px] font-normal border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400 gap-1">
                                                         <XCircle className="h-3 w-3" />
                                                         ล้มเหลว
                                                     </Badge>

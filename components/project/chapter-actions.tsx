@@ -29,7 +29,7 @@ export function ChapterActions({ chapter }: ChapterActionsProps) {
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" className="h-7 w-7">
                         <MoreVertical className="h-3.5 w-3.5" />
-                        <span className="sr-only">Open menu</span>
+                        <span className="sr-only">เปิดเมนู</span>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -43,7 +43,7 @@ export function ChapterActions({ chapter }: ChapterActionsProps) {
                         className="text-destructive focus:text-destructive"
                     >
                         <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
+                        ลบ
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

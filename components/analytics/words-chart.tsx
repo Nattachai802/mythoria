@@ -48,7 +48,7 @@ export function WordsChart({ data }: WordsChartProps) {
                         style={{ bottom: `${avgPx}px` }}
                     >
                         <div className="flex-1 border-t border-dashed border-[var(--forge-gold)]/40" />
-                        <span className="ml-2 font-technical text-[9px] tabular-nums text-[var(--forge-gold)]/80 bg-card/80 px-1">
+                        <span className="ml-2 font-technical text-[11px] tabular-nums text-[var(--forge-gold)]/80 bg-card/80 px-1">
                             เฉลี่ย {avgWords.toLocaleString()}
                         </span>
                     </div>
@@ -61,7 +61,7 @@ export function WordsChart({ data }: WordsChartProps) {
                         return (
                             <div key={item.date} className="flex flex-col items-center justify-end flex-1 h-full">
                                 <span className={cn(
-                                    "text-[10px] font-medium tabular-nums mb-1.5",
+                                    "text-[11px] font-medium tabular-nums mb-1.5",
                                     isToday ? "text-[var(--forge-gold)]" : "text-muted-foreground"
                                 )}>
                                     {item.words > 0 ? item.words.toLocaleString() : ''}
@@ -100,7 +100,7 @@ export function WordsChart({ data }: WordsChartProps) {
 
             {/* Footer readout */}
             <div className="flex items-center justify-between pt-3 border-t border-border/60">
-                <span className="font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                     รวม 7 วัน
                 </span>
                 <span className="text-sm font-semibold tabular-nums">

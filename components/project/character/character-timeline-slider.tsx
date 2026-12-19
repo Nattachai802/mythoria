@@ -126,12 +126,12 @@ export function CharacterTimelineSlider({
             <div className="space-y-6">
                 {/* Timeline Slider */}
                 <div className="space-y-2">
-                    <div className="flex items-center justify-between font-technical text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                    <div className="flex items-center justify-between text-label text-muted-foreground">
                         <span>บทที่ {timeline[0]?.chapterOrderIndex || 1}</span>
                         <span>บทที่ {timeline[timeline.length - 1]?.chapterOrderIndex || 1}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Button
+                        <Button aria-label="ก่อนหน้า"
                             variant="ghost"
                             size="icon"
                             onClick={() => setCurrentIndex(Math.max(0, currentIndex - 1))}
@@ -147,7 +147,7 @@ export function CharacterTimelineSlider({
                             step={1}
                             className="flex-1"
                         />
-                        <Button
+                        <Button aria-label="ถัดไป"
                             variant="ghost"
                             size="icon"
                             onClick={() => setCurrentIndex(Math.min(timeline.length - 1, currentIndex + 1))}
@@ -168,24 +168,24 @@ export function CharacterTimelineSlider({
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 border-y border-border/60 divide-x divide-border/50">
                         <div className="py-3 px-1 first:pl-0">
                             
-                            <p className="flex items-center gap-1.5 font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground mb-1"><MapPin className="w-3 h-3" />ตำแหน่ง</p>
+                            <p className="flex items-center gap-1.5 text-label text-muted-foreground mb-1"><MapPin className="w-3 h-3" />ตำแหน่ง</p>
                             <p className="font-medium text-sm">{currentState.locationName || "ไม่ระบุ"}</p>
                         </div>
                         <div className="py-3 px-1 first:pl-0">
                             
-                            <p className="flex items-center gap-1.5 font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground mb-1"><Activity className="w-3 h-3" />สถานะ</p>
+                            <p className="flex items-center gap-1.5 text-label text-muted-foreground mb-1"><Activity className="w-3 h-3" />สถานะ</p>
                             <p className="font-medium text-sm">{currentState.status || "ปกติ"}</p>
                         </div>
                         <div className="py-3 px-1 first:pl-0">
                             
-                            <p className="flex items-center gap-1.5 font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground mb-1"><Smile className="w-3 h-3" />อารมณ์</p>
+                            <p className="flex items-center gap-1.5 text-label text-muted-foreground mb-1"><Smile className="w-3 h-3" />อารมณ์</p>
                             <p className="font-medium text-sm">
                                 {currentState.mood || "ปกติ"}
                             </p>
                         </div>
                         <div className="py-3 px-1 first:pl-0">
                             
-                            <p className="flex items-center gap-1.5 font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground mb-1"><Heart className="w-3 h-3" />สุขภาพ</p>
+                            <p className="flex items-center gap-1.5 text-label text-muted-foreground mb-1"><Heart className="w-3 h-3" />สุขภาพ</p>
                             <div className="flex items-center gap-2">
                                 <div className={`w-3 h-3 rounded-full ${getHealthColor(currentState.health)}`} />
                                 <span className="font-medium text-sm">

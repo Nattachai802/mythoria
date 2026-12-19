@@ -36,7 +36,7 @@ export function CreateSceneDialog({ novelId, chapterId, trigger }: CreateSceneDi
         e.preventDefault()
 
         if (!title.trim()) {
-            toast.error("Please enter a scene title")
+            toast.error("ใส่ชื่อฉากก่อน")
             return
         }
 
@@ -50,7 +50,7 @@ export function CreateSceneDialog({ novelId, chapterId, trigger }: CreateSceneDi
             })
 
             if (result.success) {
-                toast.success("Scene created successfully")
+                toast.success("สร้างฉากแล้ว")
                 setOpen(false)
                 setTitle("")
                 setDescription("")
@@ -67,21 +67,21 @@ export function CreateSceneDialog({ novelId, chapterId, trigger }: CreateSceneDi
                 {trigger || (
                     <Button variant="ghost" size="sm" className="w-full justify-start text-muted-foreground hover:text-primary">
                         <Plus className="mr-2 h-4 w-4" />
-                        Add Scene
+                        เพิ่มฉาก
                     </Button>
                 )}
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
                 <form onSubmit={onSubmit}>
                     <DialogHeader>
-                        <DialogTitle>Create New Scene</DialogTitle>
+                        <DialogTitle>สร้างฉากใหม่</DialogTitle>
                         <DialogDescription>
-                            Add a new scene to this chapter.
+                            เพิ่มฉากใหม่ในบทนี้
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
                         <div className="grid gap-2">
-                            <Label htmlFor="title">Title</Label>
+                            <Label htmlFor="title">ชื่อ</Label>
                             <Input
                                 id="title"
                                 value={title}
@@ -97,18 +97,18 @@ export function CreateSceneDialog({ novelId, chapterId, trigger }: CreateSceneDi
                                 id="description"
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Brief description of what happens..."
+                                placeholder="เกิดอะไรขึ้นในฉากนี้"
                                 disabled={isPending}
                             />
                         </div>
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={isPending}>
-                            Cancel
+                            ยกเลิก
                         </Button>
                         <Button type="submit" disabled={isPending}>
                             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Create
+                            สร้าง
                         </Button>
                     </DialogFooter>
                 </form>

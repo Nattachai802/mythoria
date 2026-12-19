@@ -55,7 +55,7 @@ export function PowersView({ powers, novelId }: PowersViewProps) {
                         className="pl-9 chamfered-sm bg-card/50"
                     />
                 </div>
-                <span className="font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground tabular-nums shrink-0">
+                <span className="text-label text-muted-foreground tabular-nums shrink-0">
                     {searchQuery
                         ? `พบ ${filteredPowers.length}${filteredPowers.length !== powers.length ? ` / ${powers.length}` : ""} พลัง`
                         : `${powers.length} พลัง`}

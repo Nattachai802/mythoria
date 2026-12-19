@@ -6,7 +6,7 @@ import Link from "next/link"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { NovelActions } from "@/components/dashboard/novel-actions"
 import { NOVEL_STATUS, novelBindingColor } from "@/lib/novel-theme"
-import { BookOpen, PenTool } from "lucide-react"
+import { BookOpen, PenTool, Search } from "lucide-react"
 import { BookOpenOverlay } from "@/components/dashboard/book-open-overlay"
 
 export interface ShelfNovel {
@@ -54,10 +54,9 @@ function BookSpine({ novel, isLast }: { novel: ShelfNovel; isLast: boolean }) {
             router.push(href)
             return
         }
-        router.prefetch(href)
         setOpening(e.currentTarget.getBoundingClientRect())
-        // cover finishes swinging at ~1s; start the route a bit before
-        setTimeout(() => router.push(href), 800)
+        // ไม่ให้รอแอนิเมชัน: เริ่มเปลี่ยนหน้าทันที ปกเปิด (~250ms) เล่นระหว่างโหลด
+        router.push(href)
     }
 
     return (
@@ -91,7 +90,7 @@ function BookSpine({ novel, isLast }: { novel: ShelfNovel; isLast: boolean }) {
 
                         {/* foot plate — chapter count */}
                         <div className="absolute bottom-0 inset-x-0 h-8 z-10 flex items-center justify-center border-t border-white/10 bg-black/15">
-                            <span className="font-technical text-[10px] tabular-nums text-white/70">
+                            <span className="font-technical text-[11px] tabular-nums text-white/70">
                                 {novel.chaptersCount} บท
                             </span>
                         </div>
@@ -119,7 +118,7 @@ function BookSpine({ novel, isLast }: { novel: ShelfNovel; isLast: boolean }) {
                                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: status.color }} />
                                 {status.label}
                             </span>
-                            <span className="text-[10px] text-muted-foreground tabular-nums">แก้ไข {updated}</span>
+                            <span className="text-[11px] text-muted-foreground tabular-nums">แก้ไข {updated}</span>
                         </div>
                     </div>
                 </TooltipContent>
@@ -168,13 +167,33 @@ export function Bookshelf({
         transparent ${SPINE_H + 9}px,
         transparent ${period}px)`
 
+    const [q, setQ] = useState("")
+    const [sort, setSort] = useState<"updated" | "title" | "words">("updated")
+    const shown = novels
+        .filter((n) => !q.trim() || n.title.toLowerCase().includes(q.trim().toLowerCase()))
+        .sort((a, b) => sort === "title" ? a.title.localeCompare(b.title, "th")
+            : sort === "words" ? b.wordCount - a.wordCount
+            : b.updatedAt.localeCompare(a.updatedAt))
+
     return (
         <TooltipProvider delayDuration={120}>
             <div className="mt-10 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="font-display font-medium text-base text-foreground">
-                        ชั้นหนังสือ
-                    </h3>
+                    {novels.length > 6 ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                            <div className="relative">
+                                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="หาเล่ม" aria-label="ค้นหานิยายบนชั้น"
+                                    className="h-9 w-56 rounded-md border border-input bg-background pl-8 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                            </div>
+                            <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="เรียงเล่ม"
+                                className="h-9 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                <option value="updated">แก้ล่าสุดก่อน</option>
+                                <option value="title">ตามชื่อ</option>
+                                <option value="words">คำมากสุดก่อน</option>
+                            </select>
+                        </div>
+                    ) : <span />}
                     <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
                         {Object.entries(NOVEL_STATUS).map(([key, item]) => (
                             <span key={key} className="inline-flex items-center gap-1.5">
@@ -196,14 +215,14 @@ export function Bookshelf({
                             className="flex flex-wrap items-start gap-x-2"
                             style={{ rowGap: ROW_GAP, backgroundImage: shelfBg }}
                         >
-                            {novels.map((novel) => (
+                            {shown.map((novel) => (
                                 <BookSpine
                                     key={novel.id}
                                     novel={novel}
                                     isLast={novel.id === lastOpenedId}
                                 />
                             ))}
-                            {newSlot}
+                            {!q && newSlot}
                         </div>
                     </div>
                 </div>

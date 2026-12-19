@@ -27,7 +27,7 @@ import { updateIdea } from "@/server/idea";
 import { toast } from "sonner";
 
 const ideaSchema = z.object({
-    title: z.string().min(1, "Title is required"),
+    title: z.string().min(1, "ต้องมีชื่อ"),
     content: z.string().min(1, "Content is required"),
     tags: z.string().optional(),
 });
@@ -89,7 +89,7 @@ export function EditIdeaDialog({ idea, open, onOpenChange }: EditIdeaDialogProps
         });
 
         if (result.success) {
-            toast.success("Idea updated successfully");
+            toast.success("บันทึกไอเดียแล้ว");
             onOpenChange(false);
             router.refresh();
         } else {
@@ -102,7 +102,7 @@ export function EditIdeaDialog({ idea, open, onOpenChange }: EditIdeaDialogProps
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Edit Idea</DialogTitle>
+                    <DialogTitle>แก้ไขไอเดีย</DialogTitle>
                 </DialogHeader>
 
                 <Form {...form}>
@@ -114,7 +114,7 @@ export function EditIdeaDialog({ idea, open, onOpenChange }: EditIdeaDialogProps
                                 <FormItem>
                                     <FormLabel>Title *</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="Idea title" {...field} />
+                                        <Input placeholder="ชื่อไอเดีย" {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -129,7 +129,7 @@ export function EditIdeaDialog({ idea, open, onOpenChange }: EditIdeaDialogProps
                                     <FormLabel>Content *</FormLabel>
                                     <FormControl>
                                         <Textarea
-                                            placeholder="Describe your idea..."
+                                            placeholder="เล่าไอเดียของคุณ"
                                             className="min-h-[200px]"
                                             {...field}
                                         />
@@ -144,7 +144,7 @@ export function EditIdeaDialog({ idea, open, onOpenChange }: EditIdeaDialogProps
                             name="tags"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Tags</FormLabel>
+                                    <FormLabel>แท็ก</FormLabel>
                                     <FormControl>
                                         <Input
                                             placeholder="tag1, tag2, tag3"
@@ -152,7 +152,7 @@ export function EditIdeaDialog({ idea, open, onOpenChange }: EditIdeaDialogProps
                                         />
                                     </FormControl>
                                     <p className="text-xs text-muted-foreground">
-                                        Separate tags with commas
+                                        คั่นแท็กด้วยจุลภาค
                                     </p>
                                     <FormMessage />
                                 </FormItem>
@@ -165,10 +165,10 @@ export function EditIdeaDialog({ idea, open, onOpenChange }: EditIdeaDialogProps
                                 variant="outline"
                                 onClick={() => onOpenChange(false)}
                             >
-                                Cancel
+                                ยกเลิก
                             </Button>
                             <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting ? "Saving..." : "Save Changes"}
+                                {isSubmitting ? "Saving..." : "บันทึก"}
                             </Button>
                         </div>
                     </form>

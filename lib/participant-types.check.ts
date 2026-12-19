@@ -28,7 +28,7 @@ assert(kindOf("power")?.actionLabel === "ใช้ยังไงในซีน
 assert(kindOf("character")?.actionLabel === "ทำอะไรในซีนนี้", "ตัวละครใช้คำว่า 'ทำอะไร'");
 assert(kindOf("dummy_character") === null, "dummy ไม่มีแถวใน registry");
 
-// ── ระบบโลก: ผูกระดับ ไม่ใช่ตัวระบบ ──
+// ── กลไกโลก: ผูกระดับ ไม่ใช่ตัวระบบ ──
 const flat = flattenSystemEntries([
     { id: "sys1", name: "ระบบยศนักล่า", entries: [{ label: "S" }, { label: "A" }] },
     { id: "sys2", name: "ระบบไร้ระดับ", entries: [] },

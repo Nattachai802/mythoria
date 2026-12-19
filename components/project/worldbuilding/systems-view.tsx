@@ -51,7 +51,7 @@ export function SystemsView({ systems, novelId, onRefresh }: Props) {
     const refresh = () => (onRefresh ? onRefresh() : router.refresh())
 
     const handleCreate = async () => {
-        if (!newName.trim()) { toast.error("ใส่ชื่อระบบก่อน"); return }
+        if (!newName.trim()) { toast.error("ใส่ชื่อกลไกก่อน"); return }
         const ordered = newCategory === "rank" || newCategory === "hierarchy" || newCategory === "process"
         const preset = CATEGORY_PRESET[newCategory]
         const res = await createWorldSystem({
@@ -59,17 +59,17 @@ export function SystemsView({ systems, novelId, onRefresh }: Props) {
             attrKeys: preset?.attrKeys ?? [],
             entries: [{ label: "", order: 0, note: "", attrs: {} }], // แถวแรกว่างให้พิมพ์ได้ทันที
         })
-        if (res.success) { setNewName(""); setCreating(false); toast.success("เพิ่มระบบแล้ว"); refresh() }
+        if (res.success) { setNewName(""); setCreating(false); toast.success("เพิ่มกลไกแล้ว"); refresh() }
         else toast.error(res.error || "ผิดพลาด")
     }
 
     return (
         <div className="space-y-3">
             <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">{systems.length} ระบบ</span>
+                <span className="text-sm text-muted-foreground">{systems.length} กลไก</span>
                 {!creating && (
                     <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
-                        <Plus className="h-3.5 w-3.5 mr-1" />เพิ่มระบบ
+                        <Plus className="h-3.5 w-3.5 mr-1" />เพิ่มกลไก
                     </Button>
                 )}
             </div>
@@ -80,7 +80,7 @@ export function SystemsView({ systems, novelId, onRefresh }: Props) {
                         <Input
                             autoFocus value={newName} onChange={e => setNewName(e.target.value)}
                             onKeyDown={e => e.key === "Enter" && handleCreate()}
-                            placeholder="ชื่อระบบ… เช่น ยศ กปธ." className="h-9 flex-1"
+                            placeholder="ชื่อกลไก… เช่น ระบบยศ" className="h-9 flex-1"
                         />
                         <Select value={newCategory} onValueChange={setNewCategory}>
                             <SelectTrigger className="h-9 w-[130px] text-xs"><SelectValue /></SelectTrigger>
@@ -103,7 +103,7 @@ export function SystemsView({ systems, novelId, onRefresh }: Props) {
             {systems.length === 0 && !creating && (
                 <div className="text-center py-12 text-muted-foreground border rounded-lg border-dashed">
                     <Network className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    <p className="text-lg mb-1">ยังไม่มีระบบ</p>
+                    <p className="text-lg mb-1">ยังไม่มีกลไกโลก</p>
                     <p className="text-sm">เก็บ ยศ · ลำดับชั้น · taxonomy · องค์กร ที่ไม่ใช่ตัวละคร/สถานที่เดี่ยวๆ</p>
                 </div>
             )}
@@ -190,7 +190,7 @@ function SystemCard({ system, novelId, onChanged }: { system: WorldSystem; novel
 
             {open && (
                 <div className="border-t p-3 space-y-3">
-                    <Input value={desc} onChange={e => setDesc(e.target.value)} placeholder="คำอธิบายระบบ…" className="h-8 text-sm" />
+                    <Input value={desc} onChange={e => setDesc(e.target.value)} placeholder="คำอธิบายกลไก…" className="h-8 text-sm" />
 
                     {/* entries table */}
                     <div className="overflow-x-auto">
@@ -247,7 +247,7 @@ function SystemCard({ system, novelId, onChanged }: { system: WorldSystem; novel
                                             </td>
                                         ))}
                                         <td className="py-1 text-right">
-                                            <button onClick={() => removeEntry(i)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive">
+                                            <button onClick={() => removeEntry(i)} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 text-muted-foreground hover:text-destructive">
                                                 <Trash2 className="h-3.5 w-3.5" />
                                             </button>
                                         </td>

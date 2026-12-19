@@ -266,9 +266,9 @@ export const updateNoteStatus = async (noteId: string, status: NoteStatus) => {
 export const getOrCreateNextNote = async (
     currentNoteId: string,
     novelId: string,
-    linkedToChapterId: string | null
-): Promise<{ success: boolean; message?: string; redirectUrl?: string }> => {
-    console.log("[getOrCreateNextNote] Called with:", { currentNoteId, novelId, linkedToChapterId });
+    linkedToChapterId: string | null,
+    allowCreate = true, // false = ถ้าไม่มีตอนถัดไป ตอบ needsCreate กลับไปให้ผู้ใช้ยืนยันก่อน
+): Promise<{ success: boolean; message?: string; redirectUrl?: string; needsCreate?: boolean }> => {
     try {
         await requireNovelAccess(novelId);
         // 1. ดึง note ปัจจุบันเพื่อเอา orderIndex
@@ -278,14 +278,11 @@ export const getOrCreateNextNote = async (
         });
 
         if (!currentNote) {
-            console.log("[getOrCreateNextNote] Current note not found!");
             return { success: false, message: "Note not found" };
         }
-        console.log("[getOrCreateNextNote] Current note orderIndex:", currentNote.orderIndex);
 
         // 2. ถ้า note ผูกกับ chapter → หา note ถัดไปใน chapter เดียวกันที่สร้างทีหลัง
         if (linkedToChapterId) {
-            console.log("[getOrCreateNextNote] Looking for next note in chapter:", linkedToChapterId);
             const nextNote = await db.query.notes.findFirst({
                 where: and(
                     eq(notes.novelId, novelId),
@@ -300,14 +297,14 @@ export const getOrCreateNextNote = async (
 
             if (nextNote) {
                 const url = `/dashboard/project/${novelId}/note/${nextNote.id}`;
-                console.log("[getOrCreateNextNote] Found next note, redirecting to:", url);
                 return {
                     success: true,
                     redirectUrl: url,
                 };
             }
-            console.log("[getOrCreateNextNote] No next note found in chapter, creating new one...");
         }
+
+        if (!allowCreate) return { success: false, needsCreate: true };
 
         // 3. ไม่มีตอนถัดไป → INSERT โดยตรง (ไม่เรียก createNote เพื่อหลีก background jobs ที่ช้า)
         const [newNote] = await db.insert(notes).values({
@@ -320,7 +317,6 @@ export const getOrCreateNextNote = async (
         } as InsertNote).returning({ id: notes.id });
 
         if (!newNote) {
-            console.log("[getOrCreateNextNote] Failed to create new note!");
             return { success: false, message: "Failed to create next note" };
         }
 
@@ -328,7 +324,6 @@ export const getOrCreateNextNote = async (
         revalidateTag(CACHE_TAGS.notes(novelId), { expire: 0 });
 
         const url = `/dashboard/project/${novelId}/note/${newNote.id}`;
-        console.log("[getOrCreateNextNote] Created new note, redirecting to:", url);
         return {
             success: true,
             redirectUrl: url,

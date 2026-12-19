@@ -32,11 +32,11 @@ export function RelationshipMatrix({ characters, relationships }: RelationshipBo
     return (
         <Card className="min-w-full overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle>Relationship Matrix</CardTitle>
+                <CardTitle>ตารางความสัมพันธ์</CardTitle>
                 <div className="w-[200px]">
                     <Select value={selectedChapter} onValueChange={setSelectedChapter} disabled>
                         <SelectTrigger>
-                            <SelectValue placeholder="Select Chapter" />
+                            <SelectValue placeholder="เลือกบท" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">Current (Global)</SelectItem>
@@ -104,7 +104,7 @@ export function RelationshipMatrix({ characters, relationships }: RelationshipBo
                                                                 <TooltipTrigger asChild>
                                                                     <div className="flex flex-col items-center gap-1 cursor-help">
                                                                         <Badge
-                                                                            className={`${RELATIONSHIP_COLORS[rel.type] || "bg-gray-500"} text-[10px] px-1.5 h-5 truncate max-w-[100px]`}
+                                                                            className={`${RELATIONSHIP_COLORS[rel.type] || "bg-gray-500"} text-[11px] px-1.5 h-5 truncate max-w-[100px]`}
                                                                         >
                                                                             {rel.type}
                                                                         </Badge>

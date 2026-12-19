@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { useState, useEffect } from "react";
 import {
@@ -118,7 +119,7 @@ export function EraDialog({
 
     const handleDelete = async () => {
         if (!editEra) return;
-        if (!confirm("ต้องการลบยุคนี้? Lore ในยุคนี้จะถูกยกออกจากยุค")) return;
+        if (!(await confirmAction("ลบยุคนี้?", "Lore ในยุคนี้จะถูกยกออกจากยุค ไม่ได้ถูกลบ", "ลบ"))) return;
 
         setIsDeleting(true);
         try {
@@ -147,7 +148,7 @@ export function EraDialog({
                 <form onSubmit={handleSubmit} className="space-y-4 px-4 pb-4">
                     <div className="grid grid-cols-4 gap-4">
                         <div className="col-span-1">
-                            <Label htmlFor="icon">Icon</Label>
+                            <Label htmlFor="icon">ไอคอน</Label>
                             <Input
                                 id="icon"
                                 value={icon}

@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,7 +58,7 @@ export function EntityCard({ entity, onEdit, onDeleted }: EntityCardProps) {
     const [isDeleting, setIsDeleting] = useState(false);
 
     const handleDelete = async () => {
-        if (!confirm(`ลบ "${entity.name}" ใช่หรือไม่?`)) return;
+        if (!(await confirmAction(`ลบ "${entity.name}"?`, "", "ลบ"))) return;
 
         setIsDeleting(true);
         try {
@@ -99,7 +100,7 @@ export function EntityCard({ entity, onEdit, onDeleted }: EntityCardProps) {
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button aria-label="ตัวเลือกเพิ่มเติม" variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
                                 <MoreHorizontal className="h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>

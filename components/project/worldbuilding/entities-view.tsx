@@ -79,12 +79,12 @@ export function EntitiesView({ entities, novelId, onRefresh }: EntitiesViewProps
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">ทุกระดับ</SelectItem>
-                        <SelectItem value="harmless">Harmless</SelectItem>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
-                        <SelectItem value="extreme">Extreme</SelectItem>
-                        <SelectItem value="legendary">Legendary</SelectItem>
+                        <SelectItem value="harmless">ไม่อันตราย</SelectItem>
+                        <SelectItem value="low">ต่ำ</SelectItem>
+                        <SelectItem value="medium">กลาง</SelectItem>
+                        <SelectItem value="high">สูง</SelectItem>
+                        <SelectItem value="extreme">สุดขีด</SelectItem>
+                        <SelectItem value="legendary">ตำนาน</SelectItem>
                     </SelectContent>
                 </Select>
 

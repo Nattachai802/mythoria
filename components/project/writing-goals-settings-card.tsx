@@ -163,7 +163,7 @@ export function WritingGoalsSettingsCard({
                                     <CheckCircle2 className="h-3.5 w-3.5 text-[var(--forge-gold)]" />
                                 )}
                             </div>
-                            <p className="text-[10px] text-muted-foreground leading-snug">
+                            <p className="text-[11px] text-muted-foreground leading-snug">
                                 คำนวณใหม่ทุกวันจาก "คำที่เหลือ ÷ วันที่เหลือ"
                             </p>
                         </button>
@@ -185,7 +185,7 @@ export function WritingGoalsSettingsCard({
                                     <CheckCircle2 className="h-3.5 w-3.5 text-[var(--forge-gold)]" />
                                 )}
                             </div>
-                            <p className="text-[10px] text-muted-foreground leading-snug">
+                            <p className="text-[11px] text-muted-foreground leading-snug">
                                 เขียนจำนวนคำคงที่ที่กำหนดไว้ทุกวัน
                             </p>
                         </button>

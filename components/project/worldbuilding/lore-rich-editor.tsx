@@ -69,7 +69,7 @@ export function LoreRichEditor({ value, onChange, mentionItems }: LoreRichEditor
                             <span class="text-sm">${typeIcon}</span>
                             <span class="font-medium text-sm text-foreground">${item.value}</span>
                         </div>
-                        <span class="text-[10px] px-2 py-0.5 rounded-full ${typeColor}">${typeLabel}</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-full ${typeColor}">${typeLabel}</span>
                     </div>
                 `;
             }

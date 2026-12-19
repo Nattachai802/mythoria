@@ -50,7 +50,7 @@ export function WorldIndex({ items, lore, entities, cultures, systemCount, picke
                 <button type="button" onClick={() => onOpenPowers()}
                     className="flex h-8 w-full items-center gap-2 px-2 text-left text-sm font-medium outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring">
                     <span className="size-3.5 shrink-0" aria-hidden />
-                    <Zap className="size-3.5 shrink-0 text-primary" aria-hidden />
+                    <Zap className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
                     <span className="min-w-0 flex-1 truncate">ระบบพลัง</span>
                     <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{powerSystems.length} ระบบ · {powerCount} พลัง</span>
                 </button>
@@ -99,7 +99,7 @@ export function WorldIndex({ items, lore, entities, cultures, systemCount, picke
                                         aria-label={`เปิด${g.title}แบบเต็ม`}
                                         title="เปิดมุมมองเต็ม (ตาราง/ไทม์ไลน์/ลบ/จัดกลุ่ม)"
                                         onClick={() => onOpenFull(g.full!)}
-                                        className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring transition-opacity"
+                                        className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground opacity-60 group-hover:opacity-100 focus-visible:opacity-100 outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring transition-opacity"
                                     >
                                         <Maximize2 className="size-3.5" />
                                     </button>
@@ -141,9 +141,9 @@ export function WorldIndex({ items, lore, entities, cultures, systemCount, picke
                 >
                     <span className="size-3.5 shrink-0" aria-hidden />
                     <Network className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                    <span className="min-w-0 flex-1 truncate">ระบบ</span>
+                    <span className="min-w-0 flex-1 truncate">กลไกโลก</span>
                     <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{systemCount}</span>
-                    <Maximize2 className="size-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity" aria-hidden />
+                    <Maximize2 className="size-3.5 text-muted-foreground opacity-60 group-hover:opacity-100 transition-opacity" aria-hidden />
                 </button>
             </section>
         </div>

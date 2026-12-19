@@ -116,9 +116,9 @@ function SuggestCard({ label, hasValue, questions, groups, run, groupSummary, su
                         <div key={g.key}>
                             <button type="button" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : g.key)}
                                 className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-muted/40 transition-colors duration-200 cursor-pointer">
-                                <span className="w-24 shrink-0 font-technical text-[9px] uppercase tracking-[0.12em] text-muted-foreground">{g.label}</span>
+                                <span className="w-24 shrink-0 text-label text-muted-foreground">{g.label}</span>
                                 <span className="font-display text-sm tabular-nums min-w-[2.5rem]">{gs.result}</span>
-                                <span className="flex-1 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                                <span className="flex-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                                     {evidenced > 0 && <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[var(--forge-gold)]" />{evidenced} มีหลักฐาน</span>}
                                     {review && <span className="text-[var(--forge-amber)]">· ควรตรวจ</span>}
                                 </span>
@@ -132,7 +132,7 @@ function SuggestCard({ label, hasValue, questions, groups, run, groupSummary, su
                                             <li key={id} className="space-y-1.5">
                                                 <div className="flex items-center gap-1.5 text-xs">
                                                     {q.prompt}
-                                                    {aiPicked.has(id) && choices[id] && !quotes[id] && <span className="text-[10px] text-muted-foreground/70">· AI อนุมาน</span>}
+                                                    {aiPicked.has(id) && choices[id] && !quotes[id] && <span className="text-[11px] text-muted-foreground/70">· AI อนุมาน</span>}
                                                 </div>
                                                 <div className={cn("grid gap-1.5", q.options.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3")} role="radiogroup" aria-label={q.prompt}>
                                                     {q.options.map((o) => (
@@ -249,7 +249,7 @@ export function CoherencePanel({ mbti, bigFive }: { mbti: Partial<Record<string,
     const lvl = (n: number) => (n >= 4 ? "สูง" : "ต่ำ");
     return (
         <div className="space-y-1.5" aria-label="ความสอดประสานระหว่าง MBTI กับ Big Five">
-            <div className="font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground">ความสอดประสาน MBTI ↔ Big Five</div>
+            <div className="text-label text-muted-foreground">ความสอดประสาน MBTI ↔ Big Five</div>
             {notes.map((n) => (
                 <div key={n.axis} className="flex items-start gap-2 text-xs animate-in fade-in duration-200 motion-reduce:animate-none">
                     {n.kind === "match"

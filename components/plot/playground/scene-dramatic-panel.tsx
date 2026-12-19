@@ -153,10 +153,10 @@ export function SceneDramaticPanel({ event, characters = [], events = [] }: Prop
                 {/* Header */}
                 <div className="flex items-center gap-2 px-3 py-2 bg-zinc-900 border-b border-zinc-700/60">
                     <Drama className="h-3.5 w-3.5 text-[var(--forge-amber)]" />
-                    <span className="font-technical text-[10px] uppercase tracking-widest text-zinc-300 flex-1">โครงฉากดราม่า</span>
+                    <span className="text-label text-zinc-300 flex-1">โครงฉากดราม่า</span>
                     <Button
                         variant="ghost" size="sm"
-                        className="h-6 px-1.5 gap-1 text-[10px] text-zinc-400 hover:text-[var(--forge-amber)]"
+                        className="h-6 px-1.5 gap-1 text-[11px] text-zinc-400 hover:text-[var(--forge-amber)]"
                         disabled={isSuggesting || isPending}
                         onClick={handleAiSuggest}
                         title="ให้ AI ช่วยเดา — แค่เติมฟอร์ม ไม่ save เอง"
@@ -204,7 +204,7 @@ export function SceneDramaticPanel({ event, characters = [], events = [] }: Prop
                             value={[pacing]}
                             onValueChange={([v]) => setPacing(v)}
                         />
-                        <div className="flex justify-between text-[9px] text-muted-foreground/70 font-technical">
+                        <div className="flex justify-between text-[11px] text-muted-foreground/70 font-technical">
                             <span>ผ่อน — เล่าเร็ว</span>
                             <span>เร่ง — ลงรายละเอียด</span>
                         </div>

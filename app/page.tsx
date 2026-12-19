@@ -290,7 +290,7 @@ export default function Home() {
             <StepCard
               number={1}
               title="1. สกัดข้อมูลและสร้างโลก"
-              description="นำเข้าเอกสาร Story Bible หรือออกแบบตัวละคร สถานที่ และระบบโลกขึ้นมาใหม่บน Idea Playground"
+              description="นำเข้าเอกสาร Story Bible หรือออกแบบตัวละคร สถานที่ และกลไกโลกขึ้นมาใหม่บน Idea Playground"
             />
             <StepCard
               number={2}
@@ -317,7 +317,7 @@ export default function Home() {
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold font-display mb-4">ทดลองใช้งานได้ทันที</h2>
           <p className="text-lg text-muted-foreground mb-8 max-w-xl mx-auto">
-            เข้าสำรวจแอปพลิเคชันผ่านโหมดผู้เยี่ยมชม พร้อมนิยายตัวอย่างที่มีข้อมูลพล็อต ตัวละคร และระบบโลกสมบูรณ์แบบ
+            เข้าสำรวจแอปพลิเคชันผ่านโหมดผู้เยี่ยมชม พร้อมนิยายตัวอย่างที่มีข้อมูลพล็อต ตัวละคร และกลไกโลกสมบูรณ์แบบ
           </p>
           <Button size="lg" asChild className="h-12 px-8 text-base bg-forge-gold text-background hover:bg-forge-amber font-semibold shadow-lg shadow-forge-gold/15 transition-all forge-btn-hover chamfered">
             <a href="/api/guest">

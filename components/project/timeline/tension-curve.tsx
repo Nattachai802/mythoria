@@ -80,7 +80,7 @@ export function TensionCurve({ chapters, events }: TensionCurveProps) {
         <div className="relative flex-shrink-0" style={{ width: totalWidth + 32, height: HEIGHT }}>
             {!hasData && (
                 <div className="absolute inset-0 flex items-center justify-start pl-2">
-                    <span className="font-technical text-[9px] uppercase tracking-widest text-muted-foreground/60">
+                    <span className="text-label text-muted-foreground/60">
                         เส้น tension — ตั้งค่า "การเปลี่ยนค่า" ในโครงฉากดราม่าเพื่อเริ่มวาด
                     </span>
                 </div>

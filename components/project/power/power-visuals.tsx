@@ -30,7 +30,7 @@ export function Spectrum({ value }: { value: number }) {
                 <div className="absolute top-0.5 size-4 -translate-x-1/2 rounded-full border-2 border-foreground bg-background transition-[left] duration-500" style={{ left: `${value}%` }} />
             </div>
             <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
-                <span>Soft</span><span className="font-mono tabular-nums">{hardnessLabel(value)} {value}</span>
+                <span>อ่อน</span><span className="font-mono tabular-nums">{hardnessLabel(value)} {value}</span>
             </div>
         </div>
     );
@@ -144,7 +144,7 @@ export function ReadTrack({ chapters, knownIndex, flag, scenes }: {
             {knownIndex !== null && <div className="absolute right-0 top-[45px] h-1 rounded-full bg-primary" style={{ left: x(knownIndex) }} />}
             {Array.from({ length: chapters }, (_, i) => (
                 <div key={i} className="absolute top-10 h-3.5 w-px bg-border" style={{ left: x(i) }}>
-                    {(i % every === 0 || i === chapters - 1) && <span className="absolute left-[-12px] top-[18px] w-6 text-center font-mono text-[10px] text-muted-foreground">{i + 1}</span>}
+                    {(i % every === 0 || i === chapters - 1) && <span className="absolute left-[-12px] top-[18px] w-6 text-center font-mono text-[11px] text-muted-foreground">{i + 1}</span>}
                 </div>
             ))}
             {knownIndex !== null && (
@@ -156,7 +156,7 @@ export function ReadTrack({ chapters, knownIndex, flag, scenes }: {
                 const early = knownIndex === null || s.index < knownIndex;
                 return (
                     <div key={k} title={`บทที่ ${s.index + 1}: ${s.title}`} style={{ left: x(s.index) }}
-                        className={cn("absolute top-[37px] grid size-5 -translate-x-1/2 place-items-center rounded-full border-2 bg-background font-mono text-[9px]",
+                        className={cn("absolute top-[37px] grid size-5 -translate-x-1/2 place-items-center rounded-full border-2 bg-background font-mono text-[11px]",
                             early ? "border-primary text-primary shadow-[0_0_0_4px_oklch(0.75_0.18_85/0.12)]" : "border-muted-foreground")}>
                         {early ? "!" : ""}
                     </div>

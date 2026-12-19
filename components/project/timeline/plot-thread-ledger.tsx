@@ -284,14 +284,14 @@ function ThreadListItem({ thread, depth, analysis, warnings, active, onSelect }:
                 : <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: thread.color || "#f59e0b" }} />}
             <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{thread.title}</span>
-                <span className="block text-[10px] text-muted-foreground">
+                <span className="block text-[11px] text-muted-foreground">
                     <span className={progress.cls}>{progress.label}</span>
                     {intent !== "active" && <span className={INTENTS[intent].cls}> · {INTENTS[intent].label}</span>}
                     {thread.points.length > 0 && ` · ${thread.points.length - open}/${thread.points.length}`}
                 </span>
             </span>
             {warnings > 0 && (
-                <span className="mt-0.5 inline-flex shrink-0 items-center gap-0.5 text-[10px] text-[var(--forge-amber)]">
+                <span className="mt-0.5 inline-flex shrink-0 items-center gap-0.5 text-[11px] text-[var(--forge-amber)]">
                     <AlertTriangle className="h-3 w-3" />{warnings}
                 </span>
             )}
@@ -583,8 +583,8 @@ function ThreadDetail({
                                         title="ไปที่ฉากนี้" onClick={() => router.push(`/dashboard/project/${novelId}/plot/${b.eventId}`)}>
                                         <StopRef stop={stop} />
                                         {stop.cardTitle && !stop.sceneLevel && <span className="text-muted-foreground"> {stop.cardTitle}</span>}
-                                        {stop.sceneLevel && <span className="ml-1 rounded bg-muted px-1 text-[10px] text-muted-foreground">ทั้งฉาก</span>}
-                                        {stop.pos == null && <span className="ml-1 rounded bg-muted px-1 text-[10px] text-muted-foreground">ไม่ระบุบท</span>}
+                                        {stop.sceneLevel && <span className="ml-1 rounded bg-muted px-1 text-[11px] text-muted-foreground">ทั้งฉาก</span>}
+                                        {stop.pos == null && <span className="ml-1 rounded bg-muted px-1 text-[11px] text-muted-foreground">ไม่ระบุบท</span>}
                                     </button>
                                     {thread.points.length > 0 && (
                                         <Select value={b.pointId ?? "none"}
@@ -755,7 +755,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
         <div className="space-y-1.5">
             <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
             {children}
-            {hint && <p className="text-[10px] text-muted-foreground/80">{hint}</p>}
+            {hint && <p className="text-[11px] text-muted-foreground/80">{hint}</p>}
         </div>
     )
 }
@@ -763,7 +763,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 function Warn({ icon: Icon, text, strong }: { icon: typeof Clock; text: string; strong?: boolean }) {
     return (
         <span className={cn(
-            "inline-flex items-center gap-1 px-1.5 py-0.5 chamfered-sm text-[10px] border",
+            "inline-flex items-center gap-1 px-1.5 py-0.5 chamfered-sm text-[11px] border",
             strong
                 ? "bg-[var(--forge-amber)]/10 text-[var(--forge-amber)] border-[var(--forge-amber)]/30"
                 : "bg-muted text-muted-foreground border-border"
@@ -844,14 +844,14 @@ function GapRow({ stop }: { stop: JourneyStop }) {
             {shown.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                     {shown.map((b, i) => (
-                        <span key={i} className={cn("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px]", TAG_CLS[b.tag])}
+                        <span key={i} className={cn("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px]", TAG_CLS[b.tag])}
                             title={`${b.sceneTitle}${b.code ? ` · ${b.code}` : ""}`}>
                             {b.title} · {ROLES[b.role]?.label ?? b.role}
                             {b.tag !== "none" && <span className="opacity-80">({RELATION_LABEL[b.tag]})</span>}
                         </span>
                     ))}
                     {!all && stop.between.length > 5 && (
-                        <button className="text-[10px] text-muted-foreground underline" onClick={() => setAll(true)}>+{stop.between.length - 5}</button>
+                        <button className="text-[11px] text-muted-foreground underline" onClick={() => setAll(true)}>+{stop.between.length - 5}</button>
                     )}
                 </div>
             )}
@@ -954,7 +954,7 @@ function FairnessPanel({ novelId, threadId, hasPayoff }: { novelId: string; thre
                         </div>
                     )}
 
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground">
                         {ev.models.guess === ev.models.judge && ev.models.judge === ev.models.checklist
                             ? ev.models.guess
                             : `ทาย ${ev.models.guess} · ตัดสิน ${ev.models.judge} · เช็คลิสต์ ${ev.models.checklist}`}
@@ -1000,12 +1000,12 @@ function GroupLanes({ group, onSelect }: { group: GroupJourney; onSelect: (id: s
                                         st.role === "payoff" ? "h-2.5 w-2.5 rotate-45" : "h-2 w-2 rounded-full")}
                                     style={{ left: `${pct(st.pos)}%`, background: ROLE_FILL[st.role] ?? "#888" }} />
                             ))}
-                            {l.stops.length === 0 && <span className="absolute inset-y-0 left-0 flex items-center text-[10px] text-muted-foreground">ยังไม่มีจุดที่รู้ตำแหน่ง</span>}
+                            {l.stops.length === 0 && <span className="absolute inset-y-0 left-0 flex items-center text-[11px] text-muted-foreground">ยังไม่มีจุดที่รู้ตำแหน่ง</span>}
                         </div>
                     </div>
                 )
             })}
-            <p className="pt-1 text-[10px] text-muted-foreground">เส้นประ = ยังไม่เฉลย</p>
+            <p className="pt-1 text-[11px] text-muted-foreground">เส้นประ = ยังไม่เฉลย</p>
         </div>
     )
 }

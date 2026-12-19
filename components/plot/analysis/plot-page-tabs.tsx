@@ -33,7 +33,15 @@ export function PlotPageTabs({ novelId, activeTab, threads, events, chapters }: 
                         id={`plot-tab-${tab.id}`}
                         role="tab"
                         aria-selected={isActive}
+                        tabIndex={isActive ? 0 : -1}
                         onClick={() => router.push(tab.href)}
+                        onKeyDown={(e) => {
+                            // ลูกศรซ้าย/ขวาสลับแท็บ ตามแบบ tablist
+                            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+                            const next = tabs[(tabs.findIndex((t) => t.id === tab.id) + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+                            router.push(next.href);
+                            document.getElementById(`plot-tab-${next.id}`)?.focus();
+                        }}
                         // หน้าเปลี่ยนแค่ ?tab= component ไม่ถูกสร้างใหม่ ปุ่มที่กดจึงถือ focus ค้าง — โชว์กรอบเฉพาะตอนใช้คีย์บอร์ด
                         className="outline-none focus-visible:ring-2 focus-visible:ring-[var(--forge-amber)] focus-visible:ring-offset-1 focus-visible:ring-offset-background"
                         style={{
@@ -46,13 +54,13 @@ export function PlotPageTabs({ novelId, activeTab, threads, events, chapters }: 
                             fontSize: 13,
                             fontWeight: isActive ? 600 : 400,
                             cursor: "pointer",
-                            transition: "all 0.15s",
+                            transition: "color 0.15s, border-color 0.15s",
                             marginBottom: -1,
                         }}
                     >
                         {tab.label}
                         {tab.id === "threads" && warnCount > 0 && (
-                            <span className="ml-1.5 tabular-nums text-[var(--forge-amber)]" aria-label={`${warnCount} ปมต้องดู`}>⚠{warnCount}</span>
+                            <span className="ml-1.5 tabular-nums text-warning" aria-label={`${warnCount} ปมต้องดู`}>⚠{warnCount}</span>
                         )}
                     </button>
                 );

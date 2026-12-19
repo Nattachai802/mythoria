@@ -10,7 +10,7 @@ import { TimelineEvent, Idea, SceneElementDetails } from "@/db/schema"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { User, MapPin, Target, Eye } from "lucide-react"
+import { User, MapPin, Target, Eye, Orbit, Scale, DoorOpen } from "lucide-react"
 import { getNote, updateNote, getNotes } from "@/server/note"
 import { toast } from "sonner"
 import { getWorldSystemsByNovelId } from "@/server/world-systems"
@@ -236,7 +236,7 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
             >
                 <div className="flex items-center gap-2">
                     <MapIcon className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-medium text-sm">Chapter Plot</span>
+                    <span className="font-medium text-sm">พล็อตของบท</span>
                     <Badge variant="secondary" className="text-xs">{events.length}</Badge>
                 </div>
                 {isExpanded
@@ -251,9 +251,9 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
                         <div className="rounded-md border border-indigo-500/20 bg-indigo-500/5 p-2.5 text-xs space-y-2 mt-3">
                             <div className="flex items-center justify-between font-medium text-indigo-400">
                                 <span className="flex items-center gap-1.5 font-semibold">
-                                    <span>🌌</span> กฎสัจธรรมระนาบมิติ (Cosmology)
+                                    <Orbit className="size-3.5" aria-hidden /> กฎของมิติ
                                 </span>
-                                <span className="text-[10px] text-muted-foreground">{cosmologySystems.length} ระบบ</span>
+                                <span className="text-[11px] text-muted-foreground">{cosmologySystems.length} กลไก</span>
                             </div>
                             {cosmologySystems.map((sys) => {
                                 const entries = (sys.entries as Array<{ label?: string; note?: string; attrs?: Record<string, string> }>)?.filter(e => e && e.label) || []
@@ -264,19 +264,19 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
                                                 <div className="flex items-center justify-between font-semibold text-foreground">
                                                     <span>{entry.label}</span>
                                                     {entry.attrs?.["เวลาเทียบโลก"] && (
-                                                        <span className="text-[10px] text-indigo-400 font-mono px-1 py-0.5 rounded bg-indigo-500/10">
-                                                            ⏱️ {entry.attrs["เวลาเทียบโลก"]}
+                                                        <span className="text-[11px] text-indigo-400 font-mono px-1 py-0.5 rounded bg-indigo-500/10">
+                                                            <Clock className="inline size-3" aria-hidden /> {entry.attrs["เวลาเทียบโลก"]}
                                                         </span>
                                                     )}
                                                 </div>
                                                 {entry.attrs?.["กฎสัจธรรม/ผลข้างเคียง"] && (
                                                     <p className="text-muted-foreground leading-snug">
-                                                        ⚖️ {entry.attrs["กฎสัจธรรม/ผลข้างเคียง"]}
+                                                        <Scale className="inline size-3" aria-hidden /> {entry.attrs["กฎสัจธรรม/ผลข้างเคียง"]}
                                                     </p>
                                                 )}
                                                 {entry.attrs?.["ทางเข้า/การข้ามมิติ"] && (
-                                                    <p className="text-muted-foreground/70 text-[10px]">
-                                                        🚪 {entry.attrs["ทางเข้า/การข้ามมิติ"]}
+                                                    <p className="text-muted-foreground/70 text-[11px]">
+                                                        <DoorOpen className="inline size-3" aria-hidden /> {entry.attrs["ทางเข้า/การข้ามมิติ"]}
                                                     </p>
                                                 )}
                                             </div>
@@ -289,11 +289,11 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
                     {!linkedChapterId ? (
                         <p className="text-xs flex items-center text-amber-500 mt-3 pt-2">
                             <AlertCircle className="h-3 w-3 mr-1" />
-                            Link this note to a chapter to view its plot.
+                            ผูกโน้ตนี้กับบทก่อน จึงจะเห็นพล็อต
                         </p>
                     ) : events.length === 0 ? (
                         <p className="text-xs text-muted-foreground mt-3 pt-2">
-                            No plot events for this chapter yet.
+                            บทนี้ยังไม่มีเหตุการณ์ในพล็อต
                         </p>
                     ) : (
                         <div className="space-y-3 mt-3">
@@ -338,7 +338,7 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
                                                 </div>
                                                 <div className="flex items-center gap-1 shrink-0">
                                                     {linkedIdeas.length > 0 && (
-                                                        <span className="flex items-center gap-0.5 text-[10px] text-amber-500 mr-1">
+                                                        <span className="flex items-center gap-0.5 text-[11px] text-amber-500 mr-1">
                                                             <Lightbulb className="w-2.5 h-2.5" />
                                                             {linkedIdeas.length}
                                                         </span>
@@ -353,18 +353,18 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
                                             {/* Badges */}
                                             <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                                                 <span className={cn(
-                                                    "inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium leading-none",
+                                                    "inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium leading-none",
                                                     typeColor
                                                 )}>
                                                     {typeLabel}
                                                 </span>
                                                 {event.isCompleted && (
-                                                    <span className="inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium leading-none bg-green-500/10 text-green-600 border-green-500/20">
+                                                    <span className="inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium leading-none bg-green-500/10 text-green-600 border-green-500/20">
                                                         เสร็จแล้ว
                                                     </span>
                                                 )}
                                                 {event.eventDate && (
-                                                    <span className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground">
+                                                    <span className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground">
                                                         <Calendar className="w-2.5 h-2.5" />
                                                         {event.eventDate}
                                                     </span>
@@ -388,7 +388,7 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
                                                     {/* Linked Ideas */}
                                                     {linkedIdeas.length > 0 && (
                                                         <div className="space-y-1 pt-1 border-t border-border/40">
-                                                            <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1">
+                                                            <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1">
                                                                 <Lightbulb className="w-2.5 h-2.5" />
                                                                 ไอเดียที่เชื่อมโยง
                                                             </p>
@@ -404,24 +404,24 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
                                                                             setSelectedIdeaSummary({ idea, event })
                                                                         }}
                                                                         className={cn(
-                                                                            "rounded p-1.5 text-xs bg-muted/40 border-l-2 cursor-pointer transition-colors relative group",
+                                                                            "rounded p-1.5 text-xs bg-muted/40 cursor-pointer transition-colors relative group",
                                                                             isIdeaActive ? "ring-1 ring-amber-500/30 bg-amber-500/5" : "hover:bg-muted/80"
                                                                         )}
-                                                                        style={{ borderLeftColor: idea.color ?? "#3b82f6" }}
                                                                     >
                                                                         <div className="flex items-start justify-between gap-2">
                                                                             <p className="font-medium text-foreground leading-tight flex-1">
+                                                                                <span className="mr-1.5 inline-block size-1.5 rounded-full align-middle" style={{ backgroundColor: idea.color ?? "var(--muted-foreground)" }} aria-hidden />
                                                                                 {idea.title}
                                                                             </p>
                                                                             <button 
                                                                                 onClick={(e) => toggleActivePlot(e, idea.id)}
                                                                                 className={cn(
-                                                                                    "p-1 rounded-sm transition-opacity opacity-0 group-hover:opacity-100 shrink-0",
+                                                                                    "p-1 rounded-sm transition-opacity opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 shrink-0",
                                                                                     isIdeaActive 
                                                                                         ? "text-amber-500 bg-amber-500/10 opacity-100" 
                                                                                         : "text-muted-foreground/50 hover:bg-muted hover:text-foreground"
                                                                                 )}
-                                                                                title="Mark as active"
+                                                                                title="ตั้งเป็นปัจจุบัน"
                                                                             >
                                                                                 <Target className="w-3 h-3" />
                                                                             </button>
@@ -432,7 +432,7 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
                                                                             </p>
                                                                         )}
                                                                         {(detail?.action || detail?.outcome) && (
-                                                                            <div className="mt-1 pt-1 border-t border-border/40 text-[10px] text-muted-foreground flex items-center gap-2">
+                                                                            <div className="mt-1 pt-1 border-t border-border/40 text-[11px] text-muted-foreground flex items-center gap-2">
                                                                                 {detail.action && <span><span className="font-medium">Role:</span> {detail.action}</span>}
                                                                                 {detail.outcome && <span><span className="font-medium">Status:</span> {detail.outcome}</span>}
                                                                             </div>
@@ -441,10 +441,10 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
                                                                         {/* Idea Usage Map */}
                                                                         {plotUsageMap[idea.id] && plotUsageMap[idea.id].length > 0 && (
                                                                             <div className="mt-1.5 pt-1.5 border-t border-border/40">
-                                                                                <p className="text-[9px] text-muted-foreground/80 mb-1">ใช้งานแล้วใน:</p>
+                                                                                <p className="text-[11px] text-muted-foreground/80 mb-1">ใช้งานแล้วใน:</p>
                                                                                 <div className="flex flex-wrap gap-1">
                                                                                     {plotUsageMap[idea.id].map(usage => (
-                                                                                        <span key={usage.noteId} className="text-[9px] bg-background px-1 py-0.5 rounded text-muted-foreground/70 border truncate max-w-[120px]">
+                                                                                        <span key={usage.noteId} className="text-[11px] bg-background px-1 py-0.5 rounded text-muted-foreground/70 border truncate max-w-[120px]">
                                                                                             {usage.chapterTitle ? `${usage.chapterTitle} - ` : ''}{usage.title}
                                                                                         </span>
                                                                                     ))}
@@ -497,7 +497,7 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
                                     <div className="space-y-4">
                                         {characters.length > 0 && (
                                             <div className="space-y-2">
-                                                <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider flex items-center gap-1">
+                                                <p className="text-[11px] uppercase font-bold text-muted-foreground flex items-center gap-1">
                                                     <User className="w-3 h-3" /> CHARACTERS
                                                 </p>
                                                 <div className="space-y-1">
@@ -525,7 +525,7 @@ export function NotePlotPanel({ noteId, novelId, linkedChapterId }: NotePlotPane
 
                                         {others.length > 0 && (
                                             <div className="space-y-2">
-                                                <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider flex items-center gap-1">
+                                                <p className="text-[11px] uppercase font-bold text-muted-foreground flex items-center gap-1">
                                                     <Lightbulb className="w-3 h-3 text-yellow-500" /> OTHERS
                                                 </p>
                                                 <div className="space-y-1">

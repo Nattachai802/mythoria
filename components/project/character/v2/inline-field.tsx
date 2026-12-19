@@ -28,7 +28,7 @@ export function InlineField({
 }) {
     return (
         <label className={cn("flex items-baseline justify-between gap-3 py-1.5 group", className)}>
-            <span className="flex items-center gap-1.5 font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground shrink-0">
+            <span className="flex items-center gap-1.5 text-label text-muted-foreground shrink-0">
                 {label}
                 <AiDot quote={ai} />
             </span>
@@ -64,8 +64,8 @@ export function LevelPicker({
     return (
         <div className="py-1.5">
             <div className="flex items-baseline justify-between gap-3 mb-1">
-                <span className="font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground">{label}</span>
-                <span className="text-[10px] text-muted-foreground/70">
+                <span className="text-label text-muted-foreground">{label}</span>
+                <span className="text-[11px] text-muted-foreground/70">
                     {lowLabel} {lowLabel && highLabel && "→"} {highLabel}
                 </span>
             </div>
@@ -79,7 +79,7 @@ export function LevelPicker({
                         aria-label={`${label} ${n}`}
                         onClick={() => onChange(value === n ? undefined : n)}
                         className={cn(
-                            "h-6 flex-1 chamfered-sm border text-[10px] tabular-nums transition-[color,background-color,border-color,transform] duration-200 active:scale-95 motion-reduce:active:scale-100 cursor-pointer",
+                            "h-6 flex-1 chamfered-sm border text-[11px] tabular-nums transition-[color,background-color,border-color,transform] duration-200 active:scale-95 motion-reduce:active:scale-100 cursor-pointer",
                             value !== undefined && n <= value
                                 ? "bg-[var(--forge-gold)]/80 border-[var(--forge-gold)] text-background"
                                 : "border-border text-muted-foreground hover:border-[var(--forge-gold)]/60",
@@ -125,7 +125,7 @@ export function InfoHead({ label, sub, info, right, className }: {
         <div className={cn("mb-2", className)}>
             <div className="flex items-center justify-between gap-3">
                 <span ref={ref} className="group/info relative flex items-center">
-                    <span className="font-technical text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{label}</span>
+                    <span className="text-label text-muted-foreground">{label}</span>
                     {info && (
                         <>
                             <button type="button" aria-label={`อธิบาย ${label}`} aria-expanded={pinned} onClick={() => setPinned((o) => !o)}
@@ -193,8 +193,8 @@ export function TextBlock({
     return (
         <label className="block py-1.5">
             <span className="flex items-baseline justify-between gap-3">
-                <span className="font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground">{label}</span>
-                {hint && <span className="text-[10px] text-muted-foreground/70">{hint}</span>}
+                <span className="text-label text-muted-foreground">{label}</span>
+                {hint && <span className="text-[11px] text-muted-foreground/70">{hint}</span>}
             </span>
             <textarea
                 rows={2}
@@ -227,7 +227,7 @@ export function ChipPicker<T extends string>({
         <div className="py-1.5">
             {info || sub
                 ? <InfoHead label={label} sub={sub} info={info} className="mb-1.5" />
-                : <div className="font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground mb-1.5">{label}</div>}
+                : <div className="text-label text-muted-foreground mb-1.5">{label}</div>}
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
                 {options.map((o) => (
                     <button
@@ -267,7 +267,7 @@ export function ScaleBar({ label, value, onChange, lowLabel, highLabel }: {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
             <div className="flex-1 min-w-[10rem]">
                 <div className="font-technical text-[11px] tracking-[0.08em]">{label}</div>
-                {(lowLabel || highLabel) && <div className="text-[10px] text-muted-foreground/70 mt-0.5">{lowLabel} ↔ {highLabel}</div>}
+                {(lowLabel || highLabel) && <div className="text-[11px] text-muted-foreground/70 mt-0.5">{lowLabel} ↔ {highLabel}</div>}
             </div>
             <div className="flex items-center gap-3">
                 <div className="flex w-[200px] gap-[3px]" role="radiogroup" aria-label={label}>
@@ -297,7 +297,7 @@ function Seg({ tone, checked, onClick, role, ...rest }: {
 }
 
 function ClearValue({ label, value, onClear }: { label: string; value: number | undefined; onClear: () => void }) {
-    if (value === undefined) return <span className="w-[42px] text-right text-[10px] text-muted-foreground/50">ยังไม่ตั้ง</span>;
+    if (value === undefined) return <span className="w-[42px] text-right text-[11px] text-muted-foreground/50">ยังไม่ตั้ง</span>;
     return (
         <span className="w-[42px] flex items-center justify-end gap-1.5">
             <span className="font-display text-sm tabular-nums">{value}</span>

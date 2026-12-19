@@ -120,9 +120,9 @@ export function NoteReferencePanel({ novelId, currentNoteId, linkedChapterId }: 
                                 )}
                             >
                                 <BookOpen className={cn("h-3.5 w-3.5 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
-                                <span className="truncate flex-1">{note.title || "Untitled Note"}</span>
+                                <span className="truncate flex-1">{note.title || "ตอนไม่มีชื่อ"}</span>
                                 <button 
-                                    className="p-0.5 hover:bg-muted-foreground/20 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                                    className="p-0.5 hover:bg-muted-foreground/20 rounded-full opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity"
                                     onClick={(e) => {
                                         e.stopPropagation()
                                         handleCloseTab(id)
@@ -165,7 +165,7 @@ export function NoteReferencePanel({ novelId, currentNoteId, linkedChapterId }: 
                                         onSelect={() => handleAddTab(note.id)}
                                     >
                                         <BookOpen className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
-                                        <span className="truncate">{note.title || "Untitled"}</span>
+                                        <span className="truncate">{note.title || "ตอนไม่มีชื่อ"}</span>
                                     </DropdownMenuItem>
                                 ))}
                                 {notes.filter(n => n.id !== currentNoteId && !openedNoteIds.includes(n.id)).length === 0 && (

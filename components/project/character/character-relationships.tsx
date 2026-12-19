@@ -205,7 +205,7 @@ export function CharacterRelationships({ characterId, novelId }: CharacterRelati
                                                         <Link href={`/dashboard/project/${novelId}/characters/${rel.character.id}`} className="hover:underline">
                                                             <span className="font-medium">{rel.character.name}</span>
                                                         </Link>
-                                                        <Button
+                                                        <Button aria-label="ลบ"
                                                             variant="ghost"
                                                             size="icon"
                                                             className="h-6 w-6 text-muted-foreground hover:text-red-500"
@@ -242,7 +242,7 @@ export function CharacterRelationships({ characterId, novelId }: CharacterRelati
                                                         <div className="flex items-center justify-between mb-1">
                                                             <div className="flex items-center gap-1">
                                                                 <span className="text-xs text-muted-foreground">ระดับความสัมพันธ์</span>
-                                                                <Button
+                                                                <Button aria-label="ประวัติ"
                                                                     variant="ghost"
                                                                     size="icon"
                                                                     className="h-5 w-5"
