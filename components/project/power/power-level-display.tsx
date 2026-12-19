@@ -29,18 +29,18 @@ export function PowerLevelDisplay({
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between">
-                <h4 className="text-sm font-medium">Power Levels</h4>
+                <h4 className="text-sm font-medium">ขั้นพลัง</h4>
                 {editable && onAddLevel && (
                     <Button size="sm" variant="outline" onClick={onAddLevel}>
                         <Plus className="h-3 w-3 mr-1" />
-                        Add Level
+                        เพิ่มขั้น
                     </Button>
                 )}
             </div>
 
             {sortedLevels.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">
-                    No levels defined yet. Add levels to define pros and cons for each tier.
+                    ยังไม่มีขั้นพลัง เพิ่มขั้นเพื่อบอกว่าแต่ละขั้นทำอะไรได้
                 </p>
             ) : (
                 <div className="space-y-2">
@@ -74,7 +74,7 @@ export function PowerLevelDisplay({
                                                 )}
                                                 {isCurrent && (
                                                     <Badge variant="secondary" className="text-xs">
-                                                        Current
+                                                        ปัจจุบัน
                                                     </Badge>
                                                 )}
                                             </div>
@@ -159,7 +159,7 @@ export function PowerLevelDisplay({
 
                                         {editable && (
                                             <div className="flex gap-1">
-                                                <Button
+                                                <Button aria-label="แก้ไข"
                                                     size="icon"
                                                     variant="ghost"
                                                     className="h-6 w-6"
@@ -167,7 +167,7 @@ export function PowerLevelDisplay({
                                                 >
                                                     <Pencil className="h-3 w-3" />
                                                 </Button>
-                                                <Button
+                                                <Button aria-label="ลบ"
                                                     size="icon"
                                                     variant="ghost"
                                                     className="h-6 w-6 text-red-500 hover:text-red-600"

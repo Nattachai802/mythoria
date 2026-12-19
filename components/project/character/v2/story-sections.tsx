@@ -13,8 +13,8 @@ export interface ChapterOption { id: string; title: string; orderIndex: number }
 function GroupTitle({ children, hint }: { children: React.ReactNode; hint?: string }) {
     return (
         <div className="flex items-baseline justify-between mb-1">
-            <span className="font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground">{children}</span>
-            {hint && <span className="text-[10px] text-muted-foreground">{hint}</span>}
+            <span className="text-label text-muted-foreground">{children}</span>
+            {hint && <span className="text-[11px] text-muted-foreground">{hint}</span>}
         </div>
     );
 }
@@ -112,13 +112,13 @@ function ArcChart({ points, chapters, onChange }: {
                     <circle key={c.id} cx={x(i)} cy={y(byId.get(c.id)!)} r={4} fill="var(--forge-gold)" />
                 ))}
             </svg>
-            <div className="flex justify-between text-[9px] text-muted-foreground font-technical">
+            <div className="flex justify-between text-[11px] text-muted-foreground font-technical">
                 <span>บท 1</span>
                 <span>กด/ลากในกราฟเพื่อวาง · บน = เชื่อเต็มที่ ล่าง = ไม่เชื่อแล้ว</span>
                 <span>บท {n}</span>
             </div>
             {points.length > 0 && (
-                <button type="button" onClick={() => onChange([])} className="mt-1 text-[10px] text-muted-foreground hover:text-red-500 cursor-pointer">ล้างกราฟ</button>
+                <button type="button" onClick={() => onChange([])} className="mt-1 text-[11px] text-muted-foreground hover:text-red-500 cursor-pointer">ล้างกราฟ</button>
             )}
         </div>
     );
@@ -188,7 +188,7 @@ export function NarrationSection({ character, chapters }: { character: Character
                         <input aria-label="ความลับ" value={s.text}
                             onChange={(e) => set("secrets", secrets.map((x, j) => (j === i ? { ...x, text: e.target.value || " " } : x)))}
                             className="bg-transparent text-sm outline-none border-b border-transparent hover:border-border focus:border-[var(--forge-gold)]" />
-                        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                             เฉลย
                             <ChapterSelect label="บทที่เฉลย" chapters={chapters} value={s.revealChapterId}
                                 onChange={(v) => set("secrets", secrets.map((x, j) => (j === i ? { ...x, revealChapterId: v } : x)))} />

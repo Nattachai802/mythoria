@@ -54,7 +54,7 @@ export function AliasesField({ character }: { character: Character }) {
                 if (e.key === "Escape") { setValue(saved); (e.target as HTMLElement).blur(); }
             }}
             style={{ width: `${Math.max(12, value.length + 2)}ch` }}
-            className="max-w-full bg-transparent font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground outline-none rounded-sm px-1 placeholder:text-muted-foreground/45 hover:bg-muted/40 focus:bg-muted/50 focus:ring-1 focus:ring-[var(--forge-gold)]/50 transition-colors duration-200" />
+            className="max-w-full bg-transparent text-label text-muted-foreground outline-none rounded-sm px-1 placeholder:text-muted-foreground/45 hover:bg-muted/40 focus:bg-muted/50 focus:ring-1 focus:ring-[var(--forge-gold)]/50 transition-colors duration-200" />
     );
 }
 

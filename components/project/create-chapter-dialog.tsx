@@ -33,7 +33,7 @@ export function CreateChapterDialog({ novelId }: CreateChapterDialogProps) {
         e.preventDefault()
 
         if (!title.trim()) {
-            toast.error("Please enter a chapter title")
+            toast.error("ใส่ชื่อบทก่อน")
             return
         }
 
@@ -41,7 +41,7 @@ export function CreateChapterDialog({ novelId }: CreateChapterDialogProps) {
             const result = await createChapter(novelId, title)
 
             if (result.success && result.chapter) {
-                toast.success("Chapter created successfully")
+                toast.success("สร้างบทแล้ว")
                 setOpen(false)
                 setTitle("")
                 router.refresh()
@@ -57,21 +57,21 @@ export function CreateChapterDialog({ novelId }: CreateChapterDialogProps) {
             <DialogTrigger asChild>
                 <Button>
                     <Plus className="mr-2 h-4 w-4" />
-                    New Chapter
+                    บทใหม่
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
                 <form onSubmit={onSubmit}>
                     <DialogHeader>
-                        <DialogTitle>Create New Chapter</DialogTitle>
+                        <DialogTitle>สร้างบทใหม่</DialogTitle>
                         <DialogDescription>
-                            Give your chapter a title to get started. You can change this later.
+                            ตั้งชื่อบทก่อน แก้ทีหลังได้
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
                         <div className="grid grid-cols-4 items-center gap-4">
                             <Label htmlFor="title" className="text-right">
-                                Title
+                                ชื่อ
                             </Label>
                             <Input
                                 id="title"
@@ -86,11 +86,11 @@ export function CreateChapterDialog({ novelId }: CreateChapterDialogProps) {
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={isPending}>
-                            Cancel
+                            ยกเลิก
                         </Button>
                         <Button type="submit" disabled={isPending}>
                             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Create
+                            สร้าง
                         </Button>
                     </DialogFooter>
                 </form>

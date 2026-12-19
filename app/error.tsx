@@ -34,13 +34,13 @@ export default function Error({
                 </span>
 
                 <div className="space-y-2">
-                    <p className="font-technical text-[10px] uppercase tracking-[0.2em] text-red-500/80">System Fault</p>
+                    <p className="text-label text-red-500/80">ระบบขัดข้อง</p>
                     <h1 className="font-display font-bold text-xl">มีบางอย่างผิดพลาด</h1>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                         เกิดข้อผิดพลาดที่ไม่คาดคิด ลองรีเฟรชอีกครั้ง — ข้อมูลที่แก้ไว้ก่อนหน้าไม่ได้หายไปไหน
                     </p>
                     {error.digest && (
-                        <p className="font-technical text-[10px] text-muted-foreground/40 tracking-wide pt-1">DIGEST · {error.digest}</p>
+                        <p className="font-technical text-[11px] text-muted-foreground/40 tracking-wide pt-1">DIGEST · {error.digest}</p>
                     )}
                 </div>
 

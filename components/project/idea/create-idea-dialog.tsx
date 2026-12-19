@@ -128,7 +128,7 @@ export function CreateIdeaDialog({
             <span className="h-7 w-7 chamfered-sm grid place-items-center bg-[var(--forge-amber)]/15 text-[var(--forge-amber)] shrink-0">
               <Lightbulb className="h-3.5 w-3.5" />
             </span>
-            <span className="font-technical text-[11px] uppercase tracking-[0.14em] text-[var(--forge-amber)]">สร้างไอเดียใหม่</span>
+            <span className="text-label tracking-[0.14em] text-[var(--forge-amber)]">สร้างไอเดียใหม่</span>
           </DialogTitle>
         </DialogHeader>
 
@@ -139,7 +139,7 @@ export function CreateIdeaDialog({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground">หัวข้อ *</FormLabel>
+                  <FormLabel className="text-label text-muted-foreground">หัวข้อ *</FormLabel>
                   <FormControl>
                     <Input placeholder="เช่น ตัวร้ายมีอดีตร่วมกับพระเอก" className="h-8 text-sm border-steel-800" {...field} />
                   </FormControl>
@@ -154,7 +154,7 @@ export function CreateIdeaDialog({
                 name="category"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground">หมวด</FormLabel>
+                    <FormLabel className="text-label text-muted-foreground">หมวด</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger className="h-8 text-xs border-steel-800">
@@ -183,7 +183,7 @@ export function CreateIdeaDialog({
               name="content"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground">รายละเอียด *</FormLabel>
+                  <FormLabel className="text-label text-muted-foreground">รายละเอียด *</FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder="อธิบายไอเดียของคุณ..."

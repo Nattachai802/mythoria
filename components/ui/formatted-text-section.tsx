@@ -128,7 +128,7 @@ export function FormattedTextSection({ text, className }: FormattedTextSectionPr
                                     key={itemIndex}
                                     className="flex items-start gap-2.5 text-sm text-foreground/85 py-1.5 px-3 rounded-lg bg-gradient-to-r from-muted/30 to-transparent hover:from-muted/50 transition-colors"
                                 >
-                                    <span className="text-primary mt-0.5 text-[10px] font-bold">▸</span>
+                                    <span className="text-primary mt-0.5 text-[11px] font-bold">▸</span>
                                     <span className="leading-relaxed">{item}</span>
                                 </li>
                             ))}

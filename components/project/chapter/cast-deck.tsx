@@ -84,7 +84,7 @@ export function CastDeck({ chapterId, novelId, chapterOrderIndex }: CastDeckProp
         });
 
         if (result.success) {
-            toast.success("Character added to cast");
+            toast.success("เพิ่มตัวละครเข้าฉากแล้ว");
             fetchData();
             setIsOpen(false);
         } else {
@@ -95,7 +95,7 @@ export function CastDeck({ chapterId, novelId, chapterOrderIndex }: CastDeckProp
     const handleRemoveCharacter = async (id: string) => {
         const result = await removeCharacterFromChapter(id, novelId, chapterId);
         if (result.success) {
-            toast.success("Character removed from cast");
+            toast.success("เอาตัวละครออกจากฉากแล้ว");
             fetchData();
         } else {
             toast.error(result.error);
@@ -132,8 +132,8 @@ export function CastDeck({ chapterId, novelId, chapterOrderIndex }: CastDeckProp
         <div className="w-full border-b border-white/10 bg-black/20 backdrop-blur-md">
             <div className="container flex h-14 items-center gap-4 px-6 overflow-x-auto no-scrollbar">
                 <div className="flex items-center gap-2 border-r border-white/10 pr-4">
-                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Cast Deck</span>
-                    <Badge variant="outline" className="rounded-md border-primary/30 bg-primary/10 px-1.5 py-0 text-[10px] text-primary font-mono">
+                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">ตัวละครในฉาก</span>
+                    <Badge variant="outline" className="rounded-md border-primary/30 bg-primary/10 px-1.5 py-0 text-[11px] text-primary font-mono">
                         {cast.length}
                     </Badge>
                 </div>
@@ -153,7 +153,7 @@ export function CastDeck({ chapterId, novelId, chapterOrderIndex }: CastDeckProp
                                         >
                                             <Avatar className="h-full w-full border-2 border-transparent">
                                                 <AvatarImage src={member.character.image || undefined} className="object-cover" />
-                                                <AvatarFallback className="bg-secondary text-[10px] text-secondary-foreground font-bold">
+                                                <AvatarFallback className="bg-secondary text-[11px] text-secondary-foreground font-bold">
                                                     {member.character.name[0]}
                                                 </AvatarFallback>
                                             </Avatar>
@@ -185,7 +185,7 @@ export function CastDeck({ chapterId, novelId, chapterOrderIndex }: CastDeckProp
 
                     <Dialog open={isOpen} onOpenChange={setIsOpen}>
                         <DialogTrigger asChild>
-                            <Button
+                            <Button aria-label="เพิ่ม"
                                 variant="ghost"
                                 size="icon"
                                 className="h-9 w-9 rounded-full bg-muted/20 hover:bg-primary/20 text-muted-foreground hover:text-primary transition-all ml-4 border border-dashed border-white/20 hover:border-primary/50"
@@ -195,13 +195,13 @@ export function CastDeck({ chapterId, novelId, chapterOrderIndex }: CastDeckProp
                         </DialogTrigger>
                         <DialogContent className="p-0 gap-0 overflow-hidden border-border/50 bg-background/80 backdrop-blur-xl sm:max-w-[400px]">
                             <DialogHeader className="px-4 py-3 border-b border-border/50 bg-muted/20">
-                                <DialogTitle className="text-sm font-medium">Add to Cast</DialogTitle>
+                                <DialogTitle className="text-sm font-medium">เพิ่มเข้าฉาก</DialogTitle>
                             </DialogHeader>
                             <Command className="bg-transparent">
-                                <CommandInput placeholder="Search characters..." className="border-none focus:ring-0" />
+                                <CommandInput placeholder="ค้นหาตัวละคร" className="border-none focus:ring-0" />
                                 <CommandList className="p-2">
                                     <CommandEmpty className="py-6 text-center text-xs text-muted-foreground">
-                                        No characters found.
+                                        ไม่พบตัวละคร
                                     </CommandEmpty>
                                     <CommandGroup>
                                         {availableCharacters.map((char) => (
@@ -216,7 +216,7 @@ export function CastDeck({ chapterId, novelId, chapterOrderIndex }: CastDeckProp
                                                 </Avatar>
                                                 <div className="flex flex-col">
                                                     <span className="text-sm font-medium">{char.name}</span>
-                                                    <span className="text-[10px] text-muted-foreground line-clamp-1">{char.role || "No role"}</span>
+                                                    <span className="text-[11px] text-muted-foreground line-clamp-1">{char.role || "No role"}</span>
                                                 </div>
                                             </CommandItem>
                                         ))}

@@ -175,7 +175,7 @@ export function PublishAssistant({
                 {trigger || (
                     <Button variant="outline" size="sm">
                         <FileText className="h-4 w-4 mr-2" />
-                        Publish Assistant
+                        ผู้ช่วยเผยแพร่
                     </Button>
                 )}
             </DialogTrigger>
@@ -183,7 +183,7 @@ export function PublishAssistant({
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <FileText className="h-5 w-5" />
-                        Publish Assistant
+                        ผู้ช่วยเผยแพร่
                     </DialogTitle>
                 </DialogHeader>
 
@@ -232,7 +232,7 @@ export function PublishAssistant({
 
                     {/* Preview */}
                     <div className="flex-1 min-h-0">
-                        <Label className="text-sm mb-1.5 block">Preview</Label>
+                        <Label className="text-sm mb-1.5 block">ตัวอย่าง</Label>
                         <ScrollArea className="h-[300px] border rounded-md p-3 bg-muted/30">
                             {formattedContent ? (
                                 <pre className="text-sm whitespace-pre-wrap font-sans leading-relaxed">
@@ -262,7 +262,7 @@ export function PublishAssistant({
                         ) : (
                             <>
                                 <Copy className="h-4 w-4 mr-2" />
-                                Copy to Clipboard
+                                คัดลอก
                             </>
                         )}
                     </Button>

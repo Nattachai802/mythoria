@@ -118,11 +118,11 @@ export function PowerLevelDialog({
                 });
 
                 if (result.success) {
-                    toast.success("Level updated successfully");
+                    toast.success("บันทึกขั้นแล้ว");
                     onOpenChange(false);
                     onSuccess?.();
                 } else {
-                    toast.error(result.error || "Failed to update level");
+                    toast.error(result.error || "บันทึกขั้นไม่สำเร็จ");
                 }
             } else {
                 const result = await addPowerLevel({
@@ -139,7 +139,7 @@ export function PowerLevelDialog({
                 });
 
                 if (result.success) {
-                    toast.success("Level added successfully");
+                    toast.success("เพิ่มขั้นแล้ว");
                     onOpenChange(false);
                     form.reset();
                     onSuccess?.();
@@ -148,7 +148,7 @@ export function PowerLevelDialog({
                 }
             }
         } catch (error) {
-            toast.error("An error occurred");
+            toast.error("เกิดข้อผิดพลาด ลองใหม่อีกครั้ง");
         }
 
         setIsSubmitting(false);
@@ -260,7 +260,7 @@ export function PowerLevelDialog({
                                                     }
                                                 }}
                                             />
-                                            <Button
+                                            <Button aria-label="เพิ่ม"
                                                 type="button"
                                                 variant="outline"
                                                 size="icon"
@@ -317,7 +317,7 @@ export function PowerLevelDialog({
                                                     }
                                                 }}
                                             />
-                                            <Button
+                                            <Button aria-label="เพิ่ม"
                                                 type="button"
                                                 variant="outline"
                                                 size="icon"
@@ -374,7 +374,7 @@ export function PowerLevelDialog({
                                                     }
                                                 }}
                                             />
-                                            <Button
+                                            <Button aria-label="เพิ่ม"
                                                 type="button"
                                                 variant="outline"
                                                 size="icon"
@@ -415,14 +415,14 @@ export function PowerLevelDialog({
                                 variant="outline"
                                 onClick={() => onOpenChange(false)}
                             >
-                                Cancel
+                                ยกเลิก
                             </Button>
                             <Button type="submit" disabled={isSubmitting}>
                                 {isSubmitting
-                                    ? "Saving..."
+                                    ? "กำลังบันทึก…"
                                     : isEditing
                                         ? "Update Level"
-                                        : "Add Level"}
+                                        : "เพิ่มขั้น"}
                             </Button>
                         </div>
                     </form>

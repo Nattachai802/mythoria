@@ -51,7 +51,7 @@ export function CharacterCard({ character, novelId, onEdit }: CharacterCardProps
     const result = await deleteCharacter(character.id);
 
     if (result.success) {
-      toast.success("Character deleted successfully");
+      toast.success("ลบตัวละครแล้ว");
       setIsDeleteOpen(false);
       router.refresh();
     } else {
@@ -88,7 +88,7 @@ export function CharacterCard({ character, novelId, onEdit }: CharacterCardProps
         <div className="absolute top-2 left-2">
           <Badge
             className={cn(
-              "text-[10px] font-medium text-white border-0 backdrop-blur-sm",
+              "text-[11px] font-medium text-white border-0 backdrop-blur-sm",
               roleConfig.color
             )}
           >
@@ -97,10 +97,10 @@ export function CharacterCard({ character, novelId, onEdit }: CharacterCardProps
         </div>
 
         {/* Menu - Top Right */}
-        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
           <DropdownMenu>
             <DropdownMenuTrigger asChild onClick={(e) => e.preventDefault()}>
-              <Button
+              <Button aria-label="ตัวเลือกเพิ่มเติม"
                 variant="ghost"
                 size="icon"
                 className="h-7 w-7 bg-black/40 hover:bg-black/60 backdrop-blur-sm text-white"
@@ -118,7 +118,7 @@ export function CharacterCard({ character, novelId, onEdit }: CharacterCardProps
                 className="text-red-600"
               >
                 <Trash2 className="h-4 w-4 mr-2" />
-                Delete
+                ลบ
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -143,13 +143,13 @@ export function CharacterCard({ character, novelId, onEdit }: CharacterCardProps
       <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Character</AlertDialogTitle>
+            <AlertDialogTitle>ลบตัวละคร</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete "{character.name}"? This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>ยกเลิก</AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={handleDelete}

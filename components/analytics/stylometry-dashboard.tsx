@@ -192,7 +192,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                         เปรียบเทียบคุณลักษณะการเขียนรายตอน — เห็นชัดว่าตอนไหนเปลี่ยนไปจากสไตล์ปกติของคุณ
                     </p>
                 </div>
-                <div className="font-technical text-[9px] uppercase tracking-[0.15em] px-3 py-1.5 bg-muted text-muted-foreground chamfered-sm border border-border flex gap-2 items-center shrink-0 tabular-nums">
+                <div className="text-xs px-3 py-1.5 bg-muted text-muted-foreground chamfered-sm border border-border flex gap-2 items-center shrink-0 tabular-nums">
                     <Info className="w-3.5 h-3.5" />
                     {data.length} ตอน
                 </div>
@@ -227,7 +227,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                             className="h-full px-2 text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
                             <ChevronLeft className="w-4 h-4" />
                         </button>
-                        <span className="font-technical text-[10px] tabular-nums text-muted-foreground min-w-[96px] text-center px-1 border-x border-border">
+                        <span className="font-technical text-[11px] tabular-nums text-muted-foreground min-w-[96px] text-center px-1 border-x border-border">
                             {selectedIdx !== null ? `ตอนที่ ${selectedIdx + 1} / ${data.length}` : `เลือกตอน · ${data.length}`}
                         </span>
                         <button onClick={() => step(1)} disabled={selectedIdx === data.length - 1}
@@ -264,7 +264,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                                     onClick={() => selectChapter(i)}
                                     title={data[i].chapterTitle}
                                     className={cn(
-                                        "shrink-0 min-w-[26px] h-6 px-1.5 chamfered-sm text-[10px] tabular-nums border transition-colors",
+                                        "shrink-0 min-w-[26px] h-6 px-1.5 chamfered-sm text-[11px] tabular-nums border transition-colors",
                                         sel
                                             ? "bg-[var(--forge-gold)] border-[var(--forge-gold)] text-black font-bold"
                                             : anom
@@ -285,7 +285,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                 <div className="chamfered border-2 border-[var(--forge-gold)]/40 bg-card/50 p-5">
                     <div className="flex items-start justify-between gap-3 mb-4">
                         <div className="min-w-0">
-                            <span className="font-technical text-[9px] uppercase tracking-[0.2em] text-[var(--forge-amber)]">ตอนที่เลือก</span>
+                            <span className="text-xs text-[var(--forge-amber)]">ตอนที่เลือก</span>
                             <h3 className="text-lg font-display font-bold tracking-tight truncate">
                                 <span className="text-muted-foreground tabular-nums mr-1.5">{selectedIdx + 1}.</span>
                                 {selected.chapterTitle}
@@ -359,11 +359,11 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                     {/* mood + char vibe */}
                     <div className="grid grid-cols-2 gap-3 pt-3 border-t border-border/60">
                         <div>
-                            <span className="text-[10px] text-muted-foreground block mb-1">อารมณ์ภาพรวม</span>
+                            <span className="text-[11px] text-muted-foreground block mb-1">อารมณ์ภาพรวม</span>
                             <span className="inline-flex chamfered-sm bg-muted px-2 py-1 text-xs font-medium">{(selected.pacingAndMood?.vibe || "ไม่มีข้อมูล").split("(")[0].trim()}</span>
                         </div>
                         <div>
-                            <span className="text-[10px] text-muted-foreground block mb-1">บรรยากาศตัวละคร</span>
+                            <span className="text-[11px] text-muted-foreground block mb-1">บรรยากาศตัวละคร</span>
                             <span className="inline-flex chamfered-sm bg-[var(--forge-gold)]/10 px-2 py-1 text-xs font-medium text-[var(--forge-amber)]">{(selected.characterDialogueVibes?.vibe || "ไม่มีข้อมูล").split("(")[0].trim()}</span>
                         </div>
                     </div>
@@ -371,7 +371,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                     {/* C1 — คำซ้ำใกล้กัน (Echo detector) */}
                     {Array.isArray(selected.chapterAnatomy?.echoes) && selected.chapterAnatomy.echoes.length > 0 && (
                         <div className="pt-3 mt-3 border-t border-border/60">
-                            <span className="text-[10px] text-muted-foreground block mb-1">คำซ้ำใกล้กัน (อาจอ่านสะดุด)</span>
+                            <span className="text-[11px] text-muted-foreground block mb-1">คำซ้ำใกล้กัน (อาจอ่านสะดุด)</span>
                             <p className="text-[11px] text-muted-foreground/80 mb-2">ลองทำ: แทนด้วยสรรพนาม/คำใกล้เคียง หรือตัดทิ้งบางตัว</p>
                             <div className="flex flex-col gap-1.5">
                                 {selected.chapterAnatomy.echoes.slice(0, 8).map((e: { term: string; count: number; excerpt: string }, i: number) => (
@@ -389,7 +389,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                     {/* #4 — Rolling-window drift: จุดสไตล์เพี้ยนระดับย่อหน้า */}
                     {Array.isArray(selected.chapterAnatomy?.rolling_drift?.windows) && selected.chapterAnatomy.rolling_drift.windows.length > 0 && (
                         <div className="pt-3 mt-3 border-t border-border/60">
-                            <span className="text-[10px] text-muted-foreground block mb-2">จุดสไตล์เพี้ยนในตอน (จังหวะย่อหน้า)</span>
+                            <span className="text-[11px] text-muted-foreground block mb-2">จุดสไตล์เพี้ยนในตอน (จังหวะย่อหน้า)</span>
                             <div className="flex gap-0.5">
                                 {selected.chapterAnatomy.rolling_drift.windows.map((w: { start_sentence: number; avg_sentence_len: number; z?: number; drift?: boolean }, i: number) => (
                                     <div
@@ -426,7 +426,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                         return (
                             <div className="pt-3 mt-3 border-t border-border/60">
                                 <div className="flex items-center justify-between mb-2">
-                                    <span className="text-[10px] text-muted-foreground">ไวยากรณ์เชิงสไตล์ (ชนิดคำ)</span>
+                                    <span className="text-[11px] text-muted-foreground">ไวยากรณ์เชิงสไตล์ (ชนิดคำ)</span>
                                     {pos?.lean && <span className={cn("text-[11px] font-medium", leanTone)}>{pos.lean}</span>}
                                 </div>
                                 <div className="flex flex-col gap-1">
@@ -459,7 +459,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                         return (
                             <div className="pt-3 mt-3 border-t border-border/60">
                                 <div className="flex items-center justify-between mb-2">
-                                    <span className="text-[10px] text-muted-foreground">เส้นอารมณ์ (ลบ = มืด · บวก = สว่าง)</span>
+                                    <span className="text-[11px] text-muted-foreground">เส้นอารมณ์ (ลบ = มืด · บวก = สว่าง)</span>
                                     {arc?.trajectory && <span className="text-[11px] font-medium text-muted-foreground">{arc.trajectory}</span>}
                                 </div>
                                 {/* baseline ตรงกลาง: บาร์ขึ้นบน = บวก, ลงล่าง = ลบ */}
@@ -499,7 +499,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                         return (
                             <div className="pt-3 mt-3 border-t border-border/60">
                                 <div className="flex items-center justify-between mb-1.5">
-                                    <span className="text-[10px] text-muted-foreground">ความหนาแน่นประสาทสัมผัส (โชว์ภาพ)</span>
+                                    <span className="text-[11px] text-muted-foreground">ความหนาแน่นประสาทสัมผัส (โชว์ภาพ)</span>
                                     <span className="text-[11px] tabular-nums text-foreground/80">{sen.per_1000}/พันคำ</span>
                                 </div>
                                 <div className="flex flex-wrap gap-1.5">
@@ -521,13 +521,13 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                         const close = pairs.filter((p) => p.too_similar);
                         return (
                             <div className="pt-3 mt-3 border-t border-border/60">
-                                <span className="text-[10px] text-muted-foreground block mb-2">เสียงตัวละคร (ระยะห่าง — ใกล้ = คล้ายกัน)</span>
+                                <span className="text-[11px] text-muted-foreground block mb-2">เสียงตัวละคร (ระยะห่าง — ใกล้ = คล้ายกัน)</span>
                                 <div className="flex flex-col gap-1 text-xs">
                                     {(close.length > 0 ? close : pairs.slice(0, 3)).map((p, i) => (
                                         <div key={i} className="flex items-center gap-2">
                                             <span className={cn("font-medium", p.too_similar && "text-amber-600 dark:text-amber-400")}>{p.a} ↔ {p.b}</span>
                                             <span className="ml-auto tabular-nums text-muted-foreground">{p.distance}</span>
-                                            {p.too_similar && <span className="text-[10px] text-amber-600 dark:text-amber-400">คล้ายเกิน</span>}
+                                            {p.too_similar && <span className="text-[11px] text-amber-600 dark:text-amber-400">คล้ายเกิน</span>}
                                         </div>
                                     ))}
                                 </div>
@@ -557,7 +557,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                         tops.sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
                         return (
                             <div className="pt-3 mt-3 border-t border-border/60">
-                                <span className="text-[10px] text-muted-foreground block mb-1.5">
+                                <span className="text-[11px] text-muted-foreground block mb-1.5">
                                     ลายเซ็นคำเล็ก (Burrows Δ ข้ามตอน): <span className={cn("font-bold tabular-nums", delta >= 1.5 ? "text-red-500" : delta >= 1.0 ? "text-amber-500" : "text-emerald-500")}>{delta.toFixed(2)}</span>
                                 </span>
                                 <div className="text-[11px] text-muted-foreground">
@@ -583,10 +583,10 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                 return (
                     <div className="chamfered border bg-card/50 p-4 mb-6">
                         <div className="flex items-center justify-between mb-3 gap-2">
-                            <span className="font-technical text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
+                            <span className="text-xs text-muted-foreground">
                                 จังหวะทั้งเล่ม (ความยาวประโยคเฉลี่ย)
                             </span>
-                            <span className="flex items-center gap-1 text-[10px] text-muted-foreground shrink-0">
+                            <span className="flex items-center gap-1 text-[11px] text-muted-foreground shrink-0">
                                 รัว
                                 <span className="inline-block w-8 h-2 rounded-sm" style={{ background: "linear-gradient(90deg, hsl(140,64%,50%), hsl(70,64%,50%), hsl(0,64%,50%))" }} />
                                 อืด
@@ -614,7 +614,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
             {/* ── Main Multi-line Chart ── */}
             <div className="chamfered border border-border bg-card/50 p-5">
                 <div className="pb-3">
-                    <span className="font-technical text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Style Profile · ตลอดทั้งเรื่อง</span>
+                    <span className="text-xs text-muted-foreground">Style Profile · ตลอดทั้งเรื่อง</span>
                     <p className="text-sm text-muted-foreground mt-1.5">
                         แกน Y = ค่าเบี่ยงเบน (Z-Score) จากค่าเฉลี่ยสไตล์ของคุณ — เส้นที่ขึ้น/ลงแรงคือตอนที่เปลี่ยนไปมากกว่าปกติ
                     </p>
@@ -787,14 +787,14 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                                                 <div key={f.key} className="flex items-center justify-between gap-3">
                                                     <div className="flex items-center gap-1.5 min-w-0">
                                                         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: f.color }} />
-                                                        <span className="text-[10px] text-muted-foreground truncate">{f.shortLabel}</span>
+                                                        <span className="text-[11px] text-muted-foreground truncate">{f.shortLabel}</span>
                                                     </div>
                                                     <div className="flex items-center gap-1.5 shrink-0 text-right">
-                                                        <span className="text-[10px] text-muted-foreground font-mono">
+                                                        <span className="text-[11px] text-muted-foreground font-mono">
                                                             {s.raw?.toFixed(1)}{f.unit}
                                                         </span>
                                                         <span className={cn(
-                                                            "text-[10px] font-bold font-mono",
+                                                            "text-[11px] font-bold font-mono",
                                                             isAnomaly ? "text-red-500" : isDrift ? "text-amber-500" : "text-emerald-500"
                                                         )}>
                                                             ({s.z > 0 ? "+" : ""}{s.z.toFixed(2)})
@@ -811,7 +811,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
                     </div>{/* end overflow-x-auto */}
 
                     {/* Legend */}
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 text-[10px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 text-[11px] text-muted-foreground">
                         <span>แกน Y = ค่าเบี่ยงเบน (SD) จากค่าเฉลี่ย</span>
                         <span className="flex items-center gap-1"><span className="w-3 h-px bg-[var(--forge-gold)]/40 border-b border-dashed border-[var(--forge-gold)]/50 inline-block" />โซนปกติ (0 ±1)</span>
                         <span className="flex items-center gap-1 text-red-400/70"><span className="w-3 h-px bg-red-400/50 border-b border-dashed border-red-400/50 inline-block" />ผิดปกติ (±2)</span>
@@ -823,7 +823,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="chamfered border border-border bg-card/50 p-5">
                     <div className="mb-4">
-                        <span className="font-technical text-[9px] uppercase tracking-[0.2em] text-muted-foreground">สัดส่วนบรรยาย vs สนทนา</span>
+                        <span className="text-xs text-muted-foreground">สัดส่วนบรรยาย vs สนทนา</span>
                         <p className="text-xs text-muted-foreground mt-1">ดุลยภาพระหว่างบทบรรยายและบทสนทนาในแต่ละตอน</p>
                     </div>
                     <div className="pb-1">
@@ -859,7 +859,7 @@ export function StylometryDashboard({ data }: StylometryDashboardProps) {
 
                 <div className="chamfered border border-border bg-card/50 p-5">
                     <div className="mb-4">
-                        <span className="font-technical text-[9px] uppercase tracking-[0.2em] text-muted-foreground">อารมณ์และบรรยากาศรายตอน</span>
+                        <span className="text-xs text-muted-foreground">อารมณ์และบรรยากาศรายตอน</span>
                         <p className="text-xs text-muted-foreground mt-1">น้ำเสียงภาพรวมและบรรยากาศตัวละครที่ระบบประเมิน</p>
                     </div>
                     <div className="pb-1">

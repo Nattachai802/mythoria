@@ -20,13 +20,11 @@ import { Plus, Shield, X, Trash2, Users, Crown, Link2, LayoutGrid, ListTree, Che
 import { activeIn, relActiveIn, statusAt, findDefections, findFactionIssues, type MembershipLike, type StatusPoint } from "@/lib/faction-checks";
 import { FactionMap } from "./faction-map";
 import { FactionChecksPanel } from "./faction-checks-panel";
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-    Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
 import {
     createFaction, updateFaction, deleteFaction,
     createFactionRelationship, deleteFactionRelationship,
@@ -34,6 +32,7 @@ import {
     createFactionStatusPreset, updateFactionStatusPreset, deleteFactionStatusPreset,
 } from "@/server/factions";
 import { EntityIdeasTab } from "@/components/project/shared/entity-ideas-tab";
+import { useChoiceDialog } from "@/components/project/choice-dialog";
 import type { FactionStatusPreset } from "@/db/schema";
 
 // ── fallback presets (ใช้เมื่อ user ยังไม่ได้ตั้งค่าเลย)
@@ -72,7 +71,7 @@ function Pager({ page, pageCount, onChange }: { page: number; pageCount: number;
                 className="h-6 w-6 grid place-items-center chamfered-sm text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:pointer-events-none transition-colors">
                 <ChevronRight className="h-3.5 w-3.5 rotate-180" />
             </button>
-            <span className="font-technical text-[10px] text-muted-foreground tabular-nums">{page + 1} / {pageCount}</span>
+            <span className="font-technical text-[11px] text-muted-foreground tabular-nums">{page + 1} / {pageCount}</span>
             <button type="button" onClick={() => onChange(Math.min(pageCount - 1, page + 1))} disabled={page === pageCount - 1}
                 className="h-6 w-6 grid place-items-center chamfered-sm text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:pointer-events-none transition-colors">
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -233,17 +232,22 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
         if (!form.name.trim()) return;
         const id = selectedId;
         const payload = buildPayload(form);
+        const prevPristine = pristine.current;
         patchLocal(id, payload);
         pristine.current = JSON.stringify(form);
-        updateFaction(id, payload).then((res) => {
-            if (res.success && res.data) patchLocal(id, res.data);
-            else toast.error("บันทึกอัตโนมัติไม่สำเร็จ");
+        // บอก "บันทึกแล้ว" หลัง server ตอบเท่านั้น (เดิมขึ้นก่อน แล้วอาจตามด้วย error)
+        const send = () => updateFaction(id, payload).then((res) => {
+            if (res.success && res.data) { patchLocal(id, res.data); toast.success("บันทึกฝ่ายแล้ว"); }
+            else {
+                if (pristine.current === JSON.stringify(form)) pristine.current = prevPristine; // ให้ปิดครั้งหน้าส่งซ้ำได้
+                toast.error("บันทึกฝ่ายไม่สำเร็จ", { action: { label: "ลองใหม่", onClick: () => void send() } });
+            }
         });
-        toast.success("บันทึกแล้ว");
+        void send();
     };
 
 
-    // ── linked world systems (ผูกระบบโลกกับฝ่าย) ──
+    // ── linked world systems (ผูกกลไกโลกกับฝ่าย) ──
     const systemById = useMemo(() => new Map(systems.map((s) => [s.id, s])), [systems]);
     const [systemPickerOpen, setSystemPickerOpen] = useState(false);
     const [systemPage, setSystemPage] = useState(0);
@@ -355,7 +359,12 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
         } else toast.error(res.error || "เพิ่มไม่สำเร็จ");
     };
 
+    const [askChoice, choiceDialog] = useChoiceDialog();
+    const confirmDelete = async (title: string, description: string) =>
+        (await askChoice({ title, description, choices: [{ value: "del", label: "ลบ", primary: true }], cancelLabel: "ยกเลิก" })) === "del";
+
     const handleDeleteRel = async (relId: string) => {
+        if (!(await confirmDelete("ลบความสัมพันธ์นี้?", "ความสัมพันธ์ระหว่างสองฝ่ายนี้และช่วงบทที่ตั้งไว้จะหายไป"))) return;
         const res = await deleteFactionRelationship(relId, novelId);
         if (res.success) { setRels((p) => p.filter((r) => r.id !== relId)); toast.success("ลบความสัมพันธ์แล้ว"); }
         else toast.error("ลบไม่สำเร็จ");
@@ -405,6 +414,8 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
     };
 
     const handleDeletePreset = async (presetId: string) => {
+        const label = statusPresets.find((x) => x.id === presetId)?.label ?? "นี้";
+        if (!(await confirmDelete(`ลบสถานะ "${label}"?`, "สถานะนี้จะหายจากรายการตัวเลือก"))) return;
         // fallback preset (id ขึ้นต้นด้วย _) ยังไม่มีแถวใน DB → สร้างของที่เหลือเข้า DB ก่อน แล้วค่อยตัดตัวนี้ออก
         if (presetId.startsWith("_")) {
             const keep = statusPresets.filter(x => x.id !== presetId);
@@ -488,7 +499,7 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                         <div className="border-b border-steel-800/60 bg-muted/20 px-6 py-4 space-y-3 animate-in slide-in-from-top-2 fade-in duration-200 motion-reduce:animate-none">
                             <div className="flex items-center gap-2">
                                 <Settings2 className="h-3 w-3 text-[var(--forge-amber)]" />
-                                <p className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                                <p className="text-label text-muted-foreground">
                                     สถานะที่มีอยู่ <span className="text-muted-foreground/50">· {statusPresets.length}</span>
                                 </p>
                             </div>
@@ -509,10 +520,10 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                                         ) : (
                                             <span className="text-xs">{p.label}</span>
                                         )}
-                                        <span className="font-technical text-[9px] uppercase tracking-wide text-muted-foreground/50 shrink-0">
+                                        <span className="text-label tracking-wide text-muted-foreground/50 shrink-0">
                                             {p.novelId ? "นิยายนี้" : "global"}
                                         </span>
-                                        <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <div className="flex items-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
                                             <button onClick={() => setEditingPresetId(p.id)} aria-label="แก้ไขชื่อสถานะ"
                                                 className="p-1 text-muted-foreground hover:text-[var(--forge-amber)]">
                                                 <Pencil className="h-3 w-3" />
@@ -589,12 +600,12 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                 </div>
 
                 {/* Inspector / editor modal */}
-                <Dialog open={panelOpen} onOpenChange={(o) => { if (!o) closePanel(); }}>
-                    <DialogContent className="sm:max-w-3xl max-h-[86vh] p-0 gap-0 overflow-hidden flex flex-col noise-texture-strong border-steel-800">
-                        <DialogHeader className="px-5 py-3.5 border-b border-steel-800 shrink-0 text-left">
-                            <DialogTitle className="flex items-center gap-2.5 text-sm">
+                <Sheet open={panelOpen} onOpenChange={(o) => { if (!o) closePanel(); }}>
+                    <SheetContent side="right" className="w-full sm:max-w-xl p-0 gap-0 overflow-hidden flex flex-col">
+                        <SheetHeader className="px-5 py-3.5 border-b border-border shrink-0 text-left">
+                            <SheetTitle className="flex items-center gap-2.5 text-sm">
                                 {isCreating ? (
-                                    <span className="font-technical text-[11px] uppercase tracking-[0.14em] text-[var(--forge-amber)]">สร้างฝ่ายใหม่</span>
+                                    <span className="font-display text-base">สร้างฝ่ายใหม่</span>
                                 ) : (
                                     <>
                                         <span className="h-7 w-7 chamfered-sm grid place-items-center font-display font-bold text-xs shrink-0"
@@ -610,10 +621,10 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                                         )}
                                     </>
                                 )}
-                            </DialogTitle>
-                        </DialogHeader>
+                            </SheetTitle>
+                        </SheetHeader>
 
-                        <div className="flex-1 overflow-y-auto p-5 grid md:grid-cols-2 gap-x-6 gap-y-4 content-start">
+                        <div className="flex-1 overflow-y-auto p-5 grid gap-y-5 content-start">
                             <div className="space-y-3">
                             <Field label="ชื่อ *">
                                 <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -701,7 +712,7 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
 
                             <div className="space-y-4">
                             <div className="block space-y-1.5">
-                                <span className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground">ไอเดียที่แปะไว้</span>
+                                <span className="text-label text-muted-foreground">ไอเดียที่แปะไว้</span>
                                 {/* อ่าน/เขียนผ่านคลังไอเดีย (idea_vault_links) — factions.linkedIdeaIds เดิมไม่เขียนแล้ว (ค่าเก่าย้ายเข้าคลังตอน migration) */}
                                 {selectedId && !isCreating ? (
                                     <EntityIdeasTab entityType="faction" entityId={selectedId} entityName={form.name || "ฝ่ายนี้"} novelId={novelId} />
@@ -712,7 +723,7 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
 
                             <div className="block space-y-1.5">
                                 <div className="flex items-center justify-between">
-                                    <span className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground">ระบบโลกที่ผูก</span>
+                                    <span className="text-label text-muted-foreground">กลไกโลกที่ผูก</span>
                                     <button type="button" onClick={() => setSystemPickerOpen((o) => !o)}
                                         className="inline-flex items-center gap-1 text-[11px] text-[var(--forge-amber)] hover:underline">
                                         <Layers className="h-3 w-3" /> ผูกระบบ
@@ -730,7 +741,7 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                                                     className="w-full text-left flex items-center gap-2 p-2 hover:bg-accent transition-colors">
                                                     <span className="h-2.5 w-2.5 chamfered-sm shrink-0" style={{ background: s.color ?? "#6366f1" }} />
                                                     <span className="text-xs truncate flex-1">{s.name}</span>
-                                                    {s.category && <span className="font-technical text-[9px] uppercase tracking-wide text-muted-foreground shrink-0">{s.category}</span>}
+                                                    {s.category && <span className="text-label tracking-wide text-muted-foreground shrink-0">{s.category}</span>}
                                                 </button>
                                             ))}
                                         </div>
@@ -751,14 +762,14 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                                                         <span className="h-3.5 w-3.5 chamfered-sm shrink-0 mt-0.5 ring-1 ring-black/15" style={{ background: sys.color ?? "#6366f1" }} />
                                                         <div className="flex-1 min-w-0">
                                                             <p className="text-xs font-medium truncate">{sys.name}
-                                                                {sys.category && <span className="ml-1.5 font-technical text-[9px] uppercase tracking-wide text-muted-foreground">{sys.category}</span>}
+                                                                {sys.category && <span className="ml-1.5 text-label tracking-wide text-muted-foreground">{sys.category}</span>}
                                                             </p>
                                                             {sys.description && (
-                                                                <p className="text-[10px] text-muted-foreground line-clamp-2 leading-relaxed">{sys.description}</p>
+                                                                <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">{sys.description}</p>
                                                             )}
                                                         </div>
                                                         <button type="button" onClick={() => unpinSystem(id)} aria-label="เอาระบบออก"
-                                                            className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-red-500 transition-opacity shrink-0">
+                                                            className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 text-muted-foreground hover:text-red-500 transition-opacity shrink-0">
                                                             <X className="h-3 w-3" />
                                                         </button>
                                                     </div>
@@ -768,7 +779,7 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                                         </div>
                                     );
                                 })() : (
-                                    <p className="text-[11px] text-muted-foreground/50">ยังไม่ได้ผูกระบบโลก — เช่น ระบบยศ, ลำดับชั้น, กฎขององค์กร</p>
+                                    <p className="text-[11px] text-muted-foreground/50">ยังไม่ได้ผูกกลไกโลก — เช่น ระบบยศ, ลำดับชั้น, กฎขององค์กร</p>
                                 )}
                             </div>
 
@@ -781,7 +792,7 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                                             onChange={(t) => handleStatusTimeline(selected.id, t)} />
                                     )}
                                     <div>
-                                        <div className="flex items-center gap-1.5 font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground mb-2">
+                                        <div className="flex items-center gap-1.5 text-label text-muted-foreground mb-2">
                                             <Users className="h-3 w-3" /> สมาชิก ({selected.members?.length ?? 0})
                                         </div>
                                         {selected.members?.length ? (
@@ -801,7 +812,7 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                                     </div>
 
                                     <div>
-                                        <div className="flex items-center gap-1.5 font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground mb-2">
+                                        <div className="flex items-center gap-1.5 text-label text-muted-foreground mb-2">
                                             <Link2 className="h-3 w-3" /> ความสัมพันธ์กับฝ่ายอื่น
                                         </div>
                                         <div className="space-y-1 mb-2">
@@ -840,7 +851,7 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                         </div>{/* end right column */}
                         </div>{/* end grid body */}
 
-                        <DialogFooter className="px-5 py-3 border-t border-steel-800 shrink-0 sm:justify-between gap-2">
+                        <SheetFooter className="mt-0 px-5 py-3 border-t border-border shrink-0 flex-row justify-between gap-2">
                             {!isCreating ? (
                                 <Button onClick={() => setDeleteDialogOpen(true)} variant="outline" size="sm"
                                     className="h-8 text-xs text-red-500 hover:text-red-400 border-red-500/30 hover:bg-red-500/10 chamfered-sm">
@@ -853,9 +864,9 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                                     {isCreating ? "สร้างฝ่าย" : "บันทึก"}
                                 </Button>
                             </div>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                        </SheetFooter>
+                    </SheetContent>
+                </Sheet>
             </div>
 
             <DragOverlay>
@@ -883,6 +894,7 @@ export function FactionsContent({ novelId, initialFactions, initialRelationships
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+            {choiceDialog}
         </DndContext>
     );
 }
@@ -903,7 +915,7 @@ function ViewBtn({ active, onClick, icon, label }: { active: boolean; onClick: (
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
     return (
         <label className="block space-y-1">
-            <span className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground">{label}</span>
+            <span className="text-label text-muted-foreground">{label}</span>
             {children}
         </label>
     );
@@ -1000,30 +1012,30 @@ function FactionCard({
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                         <span className="font-display font-bold text-sm truncate flex-1">{f.name}</span>
-                        {f.type && <span className="font-technical text-[9px] uppercase tracking-wide text-muted-foreground shrink-0">{f.type}</span>}
+                        {f.type && <span className="text-label tracking-wide text-muted-foreground shrink-0">{f.type}</span>}
                     </div>
                     {compact ? (
                         (align || parentName) && (
                             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                                {align && (<span className={cn("font-technical text-[9px] uppercase tracking-wide px-1.5 py-0.5 chamfered-sm border", align.cls)}>{align.label}</span>)}
-                                {parentName && (<span className="text-[10px] text-muted-foreground truncate">↳ ใต้ {parentName}</span>)}
+                                {align && (<span className={cn("text-label tracking-wide px-1.5 py-0.5 chamfered-sm border", align.cls)}>{align.label}</span>)}
+                                {parentName && (<span className="text-[11px] text-muted-foreground truncate">↳ ใต้ {parentName}</span>)}
                             </div>
                         )
                     ) : (
                         <>
                             {(align || parentName || f.element) && (
                                 <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                                    {align && (<span className={cn("font-technical text-[9px] uppercase tracking-wide px-1.5 py-0.5 chamfered-sm border", align.cls)}>{align.label}</span>)}
+                                    {align && (<span className={cn("text-label tracking-wide px-1.5 py-0.5 chamfered-sm border", align.cls)}>{align.label}</span>)}
                                     {parentName && (
-                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 chamfered-sm border border-[var(--forge-amber)]/30 bg-[var(--forge-amber)]/10 text-[10px] text-[var(--forge-amber)]">
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 chamfered-sm border border-[var(--forge-amber)]/30 bg-[var(--forge-amber)]/10 text-[11px] text-[var(--forge-amber)]">
                                             <ListTree className="h-2.5 w-2.5" /> {parentName}
                                         </span>
                                     )}
-                                    {f.element && (<span className="text-[10px] text-muted-foreground">{f.element}</span>)}
+                                    {f.element && (<span className="text-[11px] text-muted-foreground">{f.element}</span>)}
                                 </div>
                             )}
                             {(leaderName || (f.members?.length ?? 0) > 0) && (
-                                <div className="flex items-center gap-3 mt-1.5 text-[10px] text-muted-foreground">
+                                <div className="flex items-center gap-3 mt-1.5 text-[11px] text-muted-foreground">
                                     {leaderName && (<span className="inline-flex items-center gap-1"><Crown className="h-2.5 w-2.5 text-[var(--forge-amber)]" /> {leaderName}</span>)}
                                     {(f.members?.length ?? 0) > 0 && (<span className="inline-flex items-center gap-1"><Users className="h-2.5 w-2.5" /> {f.members.length}</span>)}
                                     {(f.linkedSystemIds?.length ?? 0) > 0 && (<span className="inline-flex items-center gap-1"><Layers className="h-2.5 w-2.5 text-indigo-400" /> {f.linkedSystemIds.length}</span>)}
@@ -1066,7 +1078,7 @@ function RelRow({ rel, outgoing, otherName, chapters, dim, onDelete, onRange, on
                 </span>
                 <span className="flex items-center shrink-0">
                     {chapters.length > 0 && (
-                        <button type="button" onClick={() => setSplitting((v) => !v)} className="px-1.5 text-[10px] text-muted-foreground hover:text-foreground cursor-pointer">เปลี่ยนตั้งแต่บท…</button>
+                        <button type="button" onClick={() => setSplitting((v) => !v)} className="px-1.5 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer">เปลี่ยนตั้งแต่บท…</button>
                     )}
                     <button onClick={onDelete} aria-label={`ลบความสัมพันธ์ ${label} กับ ${otherName}`}
                         className="h-6 w-6 -mr-1 inline-flex items-center justify-center text-muted-foreground hover:text-red-500 transition-colors cursor-pointer">
@@ -1111,7 +1123,7 @@ function StatusTimelineEditor({ base, timeline, chapters, presets, onChange }: {
     const nextFree = chapters.find((c) => !used.has(c.id));
     return (
         <div>
-            <div className="flex items-center justify-between font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground mb-2">
+            <div className="flex items-center justify-between text-label text-muted-foreground mb-2">
                 <span>ไทม์ไลน์สถานะ</span>
                 {nextFree && (
                     <button type="button" onClick={() => onChange([...timeline, { chapterId: nextFree.id, status: presets[0]?.key ?? "active" }])}

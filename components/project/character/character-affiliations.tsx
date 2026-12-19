@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -51,7 +52,7 @@ export function CharacterAffiliations({ characterId, novelId }: { characterId: s
         if (!res.success) { toast.error("บันทึกสังกัดไม่สำเร็จ", { description: res.error }); void load(); }
     };
     const remove = async (m: Membership) => {
-        if (!window.confirm(`ออกจาก "${m.faction.name}"?`)) return;
+        if (!(await confirmAction(`ออกจาก "${m.faction.name}"?`, "", "ออกจากกลุ่ม"))) return;
         const res = await removeCharacterFromFaction(m.id, novelId);
         if (res.success) setItems((p) => p.filter((x) => x.id !== m.id));
         else toast.error("ออกจากฝ่ายไม่สำเร็จ", { description: res.error });
@@ -113,7 +114,7 @@ export function CharacterAffiliations({ characterId, novelId }: { characterId: s
                                     </div>
                                 );
                             })}
-                            <div className="flex justify-between text-[10px] text-muted-foreground mt-0.5">
+                            <div className="flex justify-between text-[11px] text-muted-foreground mt-0.5">
                                 <span>บท {chapters[0]?.orderIndex}</span><span>บท {chapters[total - 1]?.orderIndex}</span>
                             </div>
                         </div>

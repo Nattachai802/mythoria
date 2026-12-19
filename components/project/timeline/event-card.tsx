@@ -299,7 +299,7 @@ export function EventCard({ event, characters = [], locations = [], isDimmed = f
                             {!isPlainScene && (
                                 <>
                                     <TypeIcon className="h-3 w-3 shrink-0" />
-                                    <span className="shrink-0 font-technical text-[10px] uppercase tracking-wide">{typeConfig.label}</span>
+                                    <span className="shrink-0 text-label tracking-wide">{typeConfig.label}</span>
                                 </>
                             )}
                             {ideaItems.length > 0 && <span className="shrink-0 tabular-nums">{ideaItems.length} ไอเดีย</span>}
@@ -359,7 +359,7 @@ export function EventCard({ event, characters = [], locations = [], isDimmed = f
                                             <TooltipTrigger asChild>
                                                 <Avatar className={cn("h-5 w-5 border-2 border-card", char.isDummy && "border-dashed")}>
                                                     {char.image ? <AvatarImage src={char.image} alt={char.name} /> : null}
-                                                    <AvatarFallback className={cn("text-[8px]", char.isDummy ? "bg-muted text-muted-foreground" : "bg-primary/20 text-primary")}>
+                                                    <AvatarFallback className={cn("text-[11px]", char.isDummy ? "bg-muted text-muted-foreground" : "bg-primary/20 text-primary")}>
                                                         {char.name.slice(0, 1).toUpperCase()}
                                                     </AvatarFallback>
                                                 </Avatar>
@@ -376,7 +376,7 @@ export function EventCard({ event, characters = [], locations = [], isDimmed = f
                                     </TooltipProvider>
                                 ))}
                                 {remainingAvatarsCount > 0 && (
-                                    <div className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-muted text-[9px] font-medium text-muted-foreground">
+                                    <div className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-muted text-[11px] font-medium text-muted-foreground">
                                         +{remainingAvatarsCount}
                                     </div>
                                 )}

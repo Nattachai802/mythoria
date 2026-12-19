@@ -42,9 +42,9 @@ export default async function LocationsPage({ params }: LocationsPageProps) {
 
             <div className="flex items-center justify-between mb-6">
                 <div>
-                    <h1 className="text-3xl font-bold">Locations</h1>
+                    <h1 className="font-display text-[32px] font-medium leading-tight [text-wrap:balance]">สถานที่</h1>
                     <p className="text-muted-foreground mt-1">
-                        Manage your novel's locations and their connections
+                        สถานที่ในเรื่องและเส้นทางเชื่อมระหว่างกัน
                     </p>
                 </div>
                 <CreateLocationDialog novelId={novelId} />
@@ -53,7 +53,7 @@ export default async function LocationsPage({ params }: LocationsPageProps) {
             {locations.length === 0 ? (
                 <div className="text-center py-12">
                     <p className="text-muted-foreground mb-4">
-                        No locations yet. Create your first location!
+                        ยังไม่มีสถานที่ เริ่มสร้างที่แรกได้เลย
                     </p>
                     <CreateLocationDialog novelId={novelId} />
                 </div>

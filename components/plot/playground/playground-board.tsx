@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo, useId, Fragment } from "react";
 import {
     DndContext,
@@ -44,6 +45,7 @@ import { analyzeBeats, collapseByBeat } from "@/lib/beat-coach";
 import { buildSceneFormat, renderSceneMarkdown } from "@/lib/story-format";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { MobileSceneChat } from "./mobile-scene-chat";
+import { useChoiceDialog } from "@/components/project/choice-dialog";
 
 // KeyboardSensor ตัวเดิมกิน Space ที่ bubble ขึ้นมาจากช่องพิมพ์ในการ์ด (เช่นโน้ตของไอเดีย)
 // เพราะ dnd-kit จะข้าม guard ของตัวเองเมื่อ activatorNode เป็น null แล้ว preventDefault ทิ้ง
@@ -446,6 +448,62 @@ function LinkColorDialog({ sourceTitle, targetTitle, color, onPick, onDelete, on
     );
 }
 
+const BEAT_ROLE_TH: Record<string, string> = { seed: "หว่าน", reinforce: "ย้ำ", payoff: "เฉลย" };
+
+/** ปมที่ผ่านฉากนี้ — อ่านจาก threads ที่หน้านี้โหลดมาแล้ว (ไม่ดึงใหม่) · แก้/เพิ่มจุดยังทำที่สมุดปมเรื่อง */
+function ThreadsHere({ novelId, eventId, threads, sceneEvents }: {
+    novelId: string; eventId: string; threads: ThreadWithBeats[]; sceneEvents: any[];
+}) {
+    const order = new Map<string, number>(sceneEvents.map((e: any, i: number) => [e.id, i]));
+    const titleOf = (id: string) => sceneEvents.find((e: any) => e.id === id)?.title || "ฉากไม่มีชื่อ";
+    const here = threads.flatMap((t) => {
+        const beats = [...t.beats].sort((a, b) => (order.get(a.eventId) ?? 1e9) - (order.get(b.eventId) ?? 1e9));
+        const i = beats.findIndex((b) => b.eventId === eventId);
+        if (i < 0) return [];
+        const prev = beats.slice(0, i).reverse().find((b) => b.eventId !== eventId);
+        const next = beats.slice(i + 1).find((b) => b.eventId !== eventId);
+        return [{ t, beat: beats[i], prev, next }];
+    });
+    return (
+        <Popover>
+            <PopoverTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs pointer-coarse:h-11" title="ปมเรื่องที่ผ่านฉากนี้">
+                    <Link2 className="h-4 w-4" />
+                    ปมเรื่อง
+                    <span className="tabular-nums text-muted-foreground">{here.length}</span>
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" collisionPadding={12} className="w-[340px] p-0">
+                <div className="border-b border-border bg-muted px-3 py-2 text-label text-muted-foreground">ปมที่ผ่านฉากนี้</div>
+                {here.length === 0 ? (
+                    <p className="px-3 py-4 text-sm text-muted-foreground">ยังไม่มีปมผ่านฉากนี้</p>
+                ) : (
+                    <ul className="max-h-[50vh] divide-y divide-border overflow-y-auto">
+                        {here.map(({ t, beat, prev, next }) => (
+                            <li key={t.id} className="space-y-1 px-3 py-2.5 text-sm">
+                                <div className="flex items-center gap-2">
+                                    <span className="size-2 shrink-0 rounded-full" style={{ background: t.color ?? "var(--muted-foreground)" }} aria-hidden />
+                                    <span className="min-w-0 flex-1 truncate font-medium">{t.title}</span>
+                                    <span className="shrink-0 rounded border border-border px-1.5 text-[11px] text-muted-foreground">{BEAT_ROLE_TH[beat.role] ?? beat.role}</span>
+                                </div>
+                                {beat.note && <p className="text-xs text-muted-foreground">{beat.note}</p>}
+                                <p className="text-[11px] text-muted-foreground">
+                                    {prev ? <>ก่อนหน้า: {titleOf(prev.eventId)} ({BEAT_ROLE_TH[prev.role] ?? prev.role})</> : "จุดแรกของปม"}
+                                    {" · "}
+                                    {next ? <>ถัดไป: {titleOf(next.eventId)} ({BEAT_ROLE_TH[next.role] ?? next.role})</> : "ยังไม่มีจุดถัดไป"}
+                                </p>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <Link href={`/dashboard/project/${novelId}/plot?tab=threads`} className="block border-t border-border px-3 py-2 text-xs text-primary hover:underline">
+                    เปิดสมุดปมเรื่อง →
+                </Link>
+            </PopoverContent>
+        </Popover>
+    );
+}
+
 function ThreadSuggestToast({
     ideaTitle,
     threads,
@@ -489,7 +547,7 @@ function ThreadSuggestToast({
         <div className="chamfered-sm border border-border bg-popover text-popover-foreground shadow-xl w-[320px] overflow-hidden">
             <div className="flex items-center gap-2 px-3 py-2 border-b border-border/60 bg-muted/40">
                 <Sprout className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span className="font-technical text-[9px] uppercase tracking-widest text-muted-foreground">วางแล้ว — ผูกปมดีไหม?</span>
+                <span className="text-label text-muted-foreground">วางแล้ว — ผูกปมดีไหม?</span>
                 <button onClick={onDismiss} className="ml-auto text-muted-foreground hover:text-foreground transition-colors">
                     <X className="h-3 w-3" />
                 </button>
@@ -503,13 +561,13 @@ function ThreadSuggestToast({
                 <div className="flex gap-1">
                     <button
                         onClick={() => setMode("pick")}
-                        className={`flex-1 h-6 text-[10px] chamfered-sm border transition-colors ${mode === "pick" ? "bg-muted border-border text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
+                        className={`flex-1 h-6 text-[11px] chamfered-sm border transition-colors ${mode === "pick" ? "bg-muted border-border text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
                     >
                         ปมที่มีอยู่
                     </button>
                     <button
                         onClick={() => setMode("new")}
-                        className={`flex-1 h-6 text-[10px] chamfered-sm border transition-colors ${mode === "new" ? "bg-muted border-border text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
+                        className={`flex-1 h-6 text-[11px] chamfered-sm border transition-colors ${mode === "new" ? "bg-muted border-border text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
                     >
                         สร้างปมใหม่
                     </button>
@@ -863,7 +921,7 @@ function ChapterPopover({ trigger, initial, beatCount, onSave, onDelete, recentC
                 />
                 {recentChapters.length > 0 && (
                     <div className="space-y-1">
-                        <p className="text-[10px] text-muted-foreground">ตอนล่าสุดในนิยาย — กดเพื่อใช้ชื่อนี้</p>
+                        <p className="text-[11px] text-muted-foreground">ตอนล่าสุดในนิยาย — กดเพื่อใช้ชื่อนี้</p>
                         <div className="flex flex-wrap gap-1">
                             {recentChapters.map(c => (
                                 <button
@@ -880,7 +938,7 @@ function ChapterPopover({ trigger, initial, beatCount, onSave, onDelete, recentC
                     </div>
                 )}
                 <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                         <span>จังหวะ {String(start + 1).padStart(2, '0')} – {String(end + 1).padStart(2, '0')}</span>
                     </div>
                     <Slider
@@ -926,7 +984,7 @@ function DraftIdeaCard({ onCommit, onCancel, onPick, unusedIdeas = [] }: {
         >
             <div className="flex items-center gap-1.5 mb-1">
                 <Lightbulb className="w-3.5 h-3.5 text-[var(--forge-amber)]" />
-                <span className="text-[9px] uppercase font-technical tracking-wide text-muted-foreground">ไอเดีย</span>
+                <span className="text-[11px] uppercase font-technical tracking-wide text-muted-foreground">ไอเดีย</span>
             </div>
             <input
                 autoFocus
@@ -944,7 +1002,7 @@ function DraftIdeaCard({ onCommit, onCancel, onPick, unusedIdeas = [] }: {
 
             {matches.length > 0 && (
                 <div className="mt-1.5 space-y-0.5">
-                    <p className="text-[9px] uppercase font-technical tracking-wide text-muted-foreground/70">
+                    <p className="text-[11px] uppercase font-technical tracking-wide text-muted-foreground/70">
                         หรือดึงจากคลังไอเดีย
                     </p>
                     {matches.map((idea: any) => (
@@ -970,7 +1028,7 @@ function CreatingIdeaSkeleton({ title }: { title: string }) {
         <div className="rounded-md border border-dashed border-border/60 bg-card/60 p-2 animate-pulse">
             <div className="flex items-center gap-1.5 mb-1.5">
                 <Loader2 className="w-3.5 h-3.5 text-[var(--forge-amber)] animate-spin" />
-                <span className="text-[9px] uppercase font-technical tracking-wide text-muted-foreground">กำลังสร้าง…</span>
+                <span className="text-[11px] uppercase font-technical tracking-wide text-muted-foreground">กำลังสร้าง…</span>
             </div>
             <p className="text-sm font-semibold text-foreground/70 truncate">{title}</p>
             <div className="mt-1.5 h-2 w-3/4 rounded bg-muted" />
@@ -1631,6 +1689,7 @@ export function PlaygroundBoard({
     const syncedBase = useRef<any[]>(Array.isArray(initialItems) ? initialItems : []);
     const saveSeq = useRef(0);
     const [saveFailed, setSaveFailed] = useState(false);   // ลองครบแล้วยังไม่ผ่าน — โชว์ค้างจนกว่าจะเซฟได้
+    const [askOverwrite, overwriteDialog] = useChoiceDialog();
     const [saveConflict, setSaveConflict] = useState(false); // DB ถูกแก้จากที่อื่น — หยุดเซฟจนกว่าผู้ใช้เลือก
     const [retryTick, setRetryTick] = useState(0);
     const forceOverwrite = useRef(false);
@@ -2741,7 +2800,7 @@ export function PlaygroundBoard({
                                                     <button
                                                         onClick={(e) => { e.stopPropagation(); setDraftCell({ laneId: lane.id, beatIndex }); }}
                                                         onPointerDown={(e) => e.stopPropagation()}
-                                                        className="opacity-0 group-hover/cell:opacity-100 focus:opacity-100 transition-opacity flex items-center justify-center gap-1 text-[10px] text-muted-foreground hover:text-[var(--forge-amber)] border border-dashed border-border/40 hover:border-[var(--forge-amber)]/50 rounded py-1"
+                                                        className="opacity-0 group-hover/cell:opacity-100 focus:opacity-100 transition-opacity flex items-center justify-center gap-1 text-[11px] text-muted-foreground hover:text-[var(--forge-amber)] border border-dashed border-border/40 hover:border-[var(--forge-amber)]/50 rounded py-1"
                                                     >
                                                         <Plus className="w-3 h-3" /> ไอเดีย
                                                     </button>
@@ -2825,11 +2884,21 @@ export function PlaygroundBoard({
             <div className="flex h-full">
                 {/* Storyboard grid area */}
                 <div className="flex-1 min-w-0 relative bg-muted/30 min-h-[400px] flex flex-col">
+                    {overwriteDialog}
                     {saveConflict && (
                         <div role="alert" className="absolute top-2 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-lg border border-destructive/40 bg-background px-4 py-2 text-sm shadow-lg">
                             <span>ฉากนี้ถูกแก้จากแท็บหรือเครื่องอื่นไปแล้ว — ยังไม่ได้บันทึกอะไรทับ</span>
                             <Button size="sm" variant="outline" className="h-7" onClick={() => window.location.reload()}>โหลดของใหม่</Button>
-                            <Button size="sm" variant="ghost" className="h-7 text-destructive" onClick={() => { forceOverwrite.current = true; setSaveConflict(false); }}>บันทึกทับด้วยของฉัน</Button>
+                            <Button size="sm" variant="ghost" className="h-7 text-destructive" onClick={async () => {
+                                // ยืนยันก่อน — คลิกเดียวทับงานที่แก้จากอีกแท็บ/เครื่องหายถาวร
+                                const v = await askOverwrite({
+                                    title: "บันทึกทับด้วยของในหน้านี้?",
+                                    description: "สิ่งที่แก้จากแท็บหรือเครื่องอื่นในฉากนี้จะถูกแทนที่ด้วยของในหน้านี้ และกู้คืนไม่ได้ ถ้าไม่แน่ใจ ให้กด \"โหลดของใหม่\" ก่อน",
+                                    choices: [{ value: "overwrite", label: "บันทึกทับ", primary: true }],
+                                    cancelLabel: "ยกเลิก",
+                                });
+                                if (v === "overwrite") { forceOverwrite.current = true; setSaveConflict(false); }
+                            }}>บันทึกทับด้วยของฉัน</Button>
                         </div>
                     )}
                     {!linkingSourceId && !items.some(i => i.type !== 'sticky-note') && (
@@ -2871,7 +2940,7 @@ export function PlaygroundBoard({
                                     <div className="p-2 border-b bg-muted/30 font-semibold text-xs text-muted-foreground flex items-center gap-2">
                                         <Navigation className="w-3 h-3" />
                                         <span>ไปยังการ์ด</span>
-                                        <Button variant="ghost" size="icon" className="h-4 w-4 ml-auto" onClick={() => setShowNavigator(false)}>
+                                        <Button aria-label="ปิด" variant="ghost" size="icon" className="h-4 w-4 ml-auto" onClick={() => setShowNavigator(false)}>
                                             <X className="w-3 h-3" />
                                         </Button>
                                     </div>
@@ -2884,7 +2953,7 @@ export function PlaygroundBoard({
                                             if (typeItems.length === 0) return null;
                                             return (
                                                 <div key={type} className="mb-2 last:mb-0">
-                                                    <div className="px-2 py-1 text-[10px] font-bold uppercase text-muted-foreground bg-muted/20 rounded-sm mb-0.5">
+                                                    <div className="px-2 py-1 text-[11px] font-bold uppercase text-muted-foreground bg-muted/20 rounded-sm mb-0.5">
                                                         {({ idea: 'ไอเดีย', character: 'ตัวละคร', faction: 'ฝ่าย', location: 'สถานที่', 'sticky-note': 'โน้ตแปะ' } as Record<string, string>)[type] ?? type}
                                                     </div>
                                                     {typeItems.map(item => (
@@ -2904,6 +2973,8 @@ export function PlaygroundBoard({
                             )}
                         </div>
 
+                        <ThreadsHere novelId={novelId} eventId={eventId} threads={threads} sceneEvents={sceneEvents} />
+
                         {/* ผู้ช่วยทั้งสามตัวรวมไว้ในกล่องเดียว — เรียงจาก "อ่านได้ทันที" ไป "ต้องกดสั่ง AI"
                             เพื่อไม่ให้ผู้ใช้เผลอกดยิงงานที่เสีย token */}
                         <Popover>
@@ -2920,9 +2991,9 @@ export function PlaygroundBoard({
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent align="start" collisionPadding={12} className="w-[340px] p-0 overflow-hidden">
-                                <div className="flex items-center gap-2 px-2.5 py-1.5 bg-zinc-900 border-b border-zinc-700/60">
+                                <div className="flex items-center gap-2 px-2.5 py-1.5 bg-muted border-b border-border">
                                     <Activity className="h-3 w-3 text-[var(--forge-amber)]" />
-                                    <span className="font-technical text-[9px] uppercase tracking-widest text-zinc-300">
+                                    <span className="text-label text-muted-foreground">
                                         ผู้ช่วยดูฉากนี้
                                     </span>
                                 </div>
@@ -2947,7 +3018,7 @@ export function PlaygroundBoard({
 
                                     <div className="p-3 space-y-2">
                                         <div className="flex items-center gap-2">
-                                            <span className="font-technical text-[9px] uppercase tracking-widest text-muted-foreground flex-1">
+                                            <span className="text-label text-muted-foreground flex-1">
                                                 Echo Score
                                             </span>
                                             {echoFindings.length > 0 && (
@@ -3103,7 +3174,7 @@ export function PlaygroundBoard({
 
                     {!isMobile && playBeat !== null && playBeat < beatCount && (
                         <div className="flex items-center gap-3 border-b border-border/60 bg-muted/30 px-3 py-1.5 text-xs" aria-live="polite">
-                            <span className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground shrink-0">หัวอ่าน · จังหวะ {String(playBeat + 1).padStart(2, "0")}</span>
+                            <span className="text-label text-muted-foreground shrink-0">หัวอ่าน · จังหวะ {String(playBeat + 1).padStart(2, "0")}</span>
                             <span className="flex-1 min-w-0 truncate">
                                 {(() => {
                                     const parts = lanes_
@@ -3153,7 +3224,7 @@ export function PlaygroundBoard({
                                     onSave={addChapter}
                                     trigger={
                                         <button
-                                            className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-[var(--forge-amber)] transition-colors"
+                                            className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-[var(--forge-amber)] transition-colors"
                                             title="แบ่งตอน"
                                         >
                                             <Plus className="w-3 h-3" /> แบ่งตอน
@@ -3198,7 +3269,7 @@ export function PlaygroundBoard({
                                                 title="แก้ไขตอน"
                                                 className="w-full h-[22px] rounded-[4px] bg-[var(--forge-amber)]/12 border border-[var(--forge-amber)]/30 hover:bg-[var(--forge-amber)]/20 transition-colors flex items-center justify-center px-2"
                                             >
-                                                <span className="text-[10px] font-medium text-foreground/90 truncate">{c.name}</span>
+                                                <span className="text-[11px] font-medium text-foreground/90 truncate">{c.name}</span>
                                             </button>
                                         }
                                     />
@@ -3210,7 +3281,7 @@ export function PlaygroundBoard({
                                 style={{ gridColumn: 1, gridRow: 2, width: LABEL_WIDTH }}
                                 className="sticky left-0 top-0 z-30 bg-background border-r border-b border-border/60 flex items-center px-3"
                             >
-                                <span className="font-technical text-[9px] uppercase tracking-[0.14em] text-muted-foreground">เลน \ จังหวะ</span>
+                                <span className="text-label text-muted-foreground">เลน \ จังหวะ</span>
                             </div>
                             {Array.from({ length: totalColumns }).map((_, beatIndex) => (
                                 <Fragment key={`beat-head-${beatIndex}`}>
@@ -3233,7 +3304,7 @@ export function PlaygroundBoard({
                                             <span className="h-1 w-1 rounded-full bg-[var(--forge-amber)]/70" />
                                         )}
                                         <span className={cn(
-                                            "font-technical text-[10px] uppercase tracking-[0.12em] tabular-nums",
+                                            "text-label tabular-nums",
                                             beatIndex === beatCount ? "text-muted-foreground/40" : "text-muted-foreground"
                                         )}>
                                             {beatIndex === beatCount ? "+" : `จังหวะ ${String(beatIndex + 1).padStart(2, "0")}`}

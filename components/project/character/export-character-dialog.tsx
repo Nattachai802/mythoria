@@ -266,7 +266,7 @@ export function ExportCharacterDialog({
             setOpen(false);
         } catch (error) {
             console.error("Export error:", error);
-            toast.error("Export ไม่สำเร็จ");
+            toast.error("ส่งออกไม่สำเร็จ");
         } finally {
             setIsExporting(false);
         }
@@ -281,7 +281,7 @@ export function ExportCharacterDialog({
                 {trigger || (
                     <Button variant="outline" size="sm">
                         <Download className="h-4 w-4 mr-2" />
-                        Export
+                        ส่งออก
                     </Button>
                 )}
             </DialogTrigger>

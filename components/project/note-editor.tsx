@@ -29,6 +29,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ExtractionStatus } from "@/components/project/extraction-status"
 import { DriveSyncButton } from "@/components/project/drive-sync-button"
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts"
+import { useUnsavedGuard } from "@/lib/use-unsaved-guard"
+import { useChoiceDialog } from "@/components/project/choice-dialog"
 import {
     Tooltip,
     TooltipContent,
@@ -195,93 +197,93 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
         return () => clearTimeout(timeoutId);
     }, [novelId, note.linkedToChapterId, wordCount]);
 
-    // Auto-save with subtle indicator
-    useEffect(() => {
-        const interval = setInterval(async () => {
-            const current = currentDataRef.current
-            const last = lastSavedDataRef.current
+    // บันทึกตัวเดียวทั้งไฟล์ (เดิมมี 3 ทางที่ทำต่างกัน)
+    // - หน่วง 2 วิหลังหยุดพิมพ์ (เดิมทุก 20 วิ → กด back ภายใน 20 วิแล้วงานหาย)
+    // - version อัตโนมัติไม่เกินทุก 10 นาที (เดิมสร้างทุกครั้งที่ autosave → ประวัติท่วม) · กดบันทึกเอง = version เสมอ
+    const AUTO_VERSION_MS = 10 * 60 * 1000
+    const lastAutoVersionRef = useRef(Date.now())
+    const savingRef = useRef<Promise<boolean> | null>(null)
 
-            if (current.title !== last.title || current.content !== last.content) {
-                setSaveStatus('saving')
-                try {
-                    await updateNote(note.id, {
-                        title: current.title,
-                        content: { text: current.content }
-                    })
-                    syncNoteMentions(note.id, novelId, current.content).catch(() => {})
-                    // บันทึก version (auto-save)
-                    const currentWordCount = current.content
-                        .replace(/<[^>]*>/g, ' ')
-                        .replace(/&nbsp;/g, ' ')
-                        .trim()
-                        .split(/\s+/).length
-                    await createNoteVersion(note.id, current.title, { text: current.content }, currentWordCount, "auto")
-                    lastSavedDataRef.current = { ...current }
-                    setSaveStatus('saved')
-                } catch (error) {
-                    console.error("Auto-save failed", error)
-                    setSaveStatus('error')
-                }
-            }
-        }, 20000)
-        return () => clearInterval(interval)
-    }, [note.id])
-
-    // Manual save function
-    const manualSave = useCallback(async () => {
+    const saveNow = useCallback(async (kind: "auto" | "manual"): Promise<boolean> => {
+        if (savingRef.current) await savingRef.current // ไม่ยิงซ้อนกัน
         const current = currentDataRef.current
         const last = lastSavedDataRef.current
+        const changed = current.title !== last.title || current.content !== last.content
+        if (!changed && kind === "auto") return true
+        const run = (async () => {
+            setSaveStatus('saving')
+            try {
+                if (changed) {
+                    const res = await updateNote(note.id, { title: current.title, content: { text: current.content } })
+                    if (!res.success) throw new Error(res.message)
+                    syncNoteMentions(note.id, novelId, current.content).catch(() => {})
+                }
+                const wantVersion = kind === "manual" || Date.now() - lastAutoVersionRef.current >= AUTO_VERSION_MS
+                if (wantVersion && changed) {
+                    const wc = current.content.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim().split(/\s+/).length
+                    await createNoteVersion(note.id, current.title, { text: current.content }, wc, kind)
+                    if (kind === "auto") lastAutoVersionRef.current = Date.now()
+                }
+                lastSavedDataRef.current = { ...current }
+                const now = currentDataRef.current
+                setSaveStatus(now.title !== current.title || now.content !== current.content ? 'unsaved' : 'saved')
+                return true
+            } catch (error) {
+                console.error("Save failed", error)
+                setSaveStatus('error')
+                return false
+            }
+        })()
+        savingRef.current = run
+        try { return await run } finally { savingRef.current = null }
+    }, [note.id, novelId])
 
+    // หน่วง 2 วิหลังพิมพ์ล่าสุด
+    useEffect(() => {
+        const last = lastSavedDataRef.current
+        if (title === last.title && content === last.content) return
+        const t = setTimeout(() => { void saveNow("auto") }, 2000)
+        return () => clearTimeout(t)
+    }, [title, content, saveNow])
+
+    // ออกจากหน้า/ปิดแท็บ/ซ่อนแท็บ ระหว่างยังไม่บันทึก → บันทึกก่อน
+    useUnsavedGuard(saveStatus === 'unsaved' || saveStatus === 'error', () => saveNow("auto"))
+
+    const manualSave = useCallback(async () => {
+        const last = lastSavedDataRef.current
+        const current = currentDataRef.current
         if (current.title === last.title && current.content === last.content) {
             toast.info("ไม่มีการเปลี่ยนแปลง")
             return
         }
-
-        setSaveStatus('saving')
-        try {
-            await updateNote(note.id, {
-                title: current.title,
-                content: { text: current.content }
-            })
-            syncNoteMentions(note.id, novelId, current.content).catch(() => {})
-            // บันทึก version (manual save)
-            const currentWordCount = current.content
-                .replace(/<[^>]*>/g, ' ')
-                .replace(/&nbsp;/g, ' ')
-                .trim()
-                .split(/\s+/).length
-            await createNoteVersion(note.id, current.title, { text: current.content }, currentWordCount, "manual")
-            lastSavedDataRef.current = { ...current }
-            setSaveStatus('saved')
-            toast.success("บันทึกแล้ว!")
-        } catch (error) {
-            console.error("Manual save failed", error)
-            setSaveStatus('error')
-            toast.error("บันทึกไม่สำเร็จ")
-        }
-    }, [note.id])
+        if (await saveNow("manual")) toast.success("บันทึกแล้ว")
+        else toast.error("บันทึกไม่สำเร็จ ข้อความยังอยู่ในหน้านี้ ลองกด Ctrl+S อีกครั้ง")
+    }, [saveNow])
 
     // Navigate to next note (or create one if not exists)
     // Server action return redirectUrl → client ทำ SPA navigation เอง (เร็วกว่า server redirect)
+    const [askChoice, choiceDialog] = useChoiceDialog()
     const handleNextNote = async () => {
-        console.log("[NextNote] Button clicked!", { noteId: note.id, novelId, linkedToChapterId: note.linkedToChapterId })
         setIsNavigating(true)
         try {
-            // Timeout 10s เพื่อไม่ให้ค้างตลอด
-            console.log("[NextNote] Calling getOrCreateNextNote...")
-            const result = await Promise.race([
-                getOrCreateNextNote(note.id, novelId, note.linkedToChapterId ?? null),
-                new Promise<never>((_, reject) =>
-                    setTimeout(() => reject(new Error("timeout")), 10000)
-                )
-            ])
-            console.log("[NextNote] Server action result:", JSON.stringify(result))
+            await saveNow("auto")
+            const withTimeout = <T,>(p: Promise<T>) => Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 10000))])
+            let result = await withTimeout(getOrCreateNextNote(note.id, novelId, note.linkedToChapterId ?? null, false))
+            if (result.needsCreate) {
+                // ตอนสุดท้ายแล้ว — เดิมสร้างโน้ตเปล่าให้เองทุกครั้งที่กด
+                const v = await askChoice({
+                    title: "นี่คือตอนสุดท้ายแล้ว",
+                    description: note.linkedToChapterId ? "สร้างตอนใหม่ต่อท้ายในบทนี้ไหม" : "สร้างตอนใหม่ต่อจากตอนนี้ไหม",
+                    choices: [{ value: "create", label: "สร้างตอนใหม่", primary: true }],
+                    cancelLabel: "ไม่ต้อง",
+                })
+                if (v !== "create") { setIsNavigating(false); return }
+                result = await withTimeout(getOrCreateNextNote(note.id, novelId, note.linkedToChapterId ?? null, true))
+            }
             if (result.success && result.redirectUrl) {
-                console.log("[NextNote] Navigating to:", result.redirectUrl)
                 router.push(result.redirectUrl)
             } else {
-                console.log("[NextNote] No redirectUrl or failed:", result.message)
-                toast.error(result.message || "ไม่สามารถไปตอนถัดไปได้")
+                toast.error(result.message || "ไปตอนถัดไปไม่สำเร็จ")
                 setIsNavigating(false)
             }
         } catch (error) {
@@ -297,6 +299,7 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
     const handlePrevNote = async () => {
         setIsNavigating(true)
         try {
+            await saveNow("auto")
             const result = await Promise.race([
                 getPreviousNote(note.id, novelId, note.linkedToChapterId ?? null),
                 new Promise<never>((_, reject) =>
@@ -407,6 +410,14 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
         }
     }, [isTypewriterMode])
 
+    // โหมดโฟกัส: Esc ออก (เดิมต้องเลื่อนเมาส์ขึ้นไปหาแถบควบคุมอย่างเดียว)
+    useEffect(() => {
+        if (!isFocusMode) return
+        const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setIsFocusMode(false) }
+        window.addEventListener("keydown", onKey)
+        return () => window.removeEventListener("keydown", onKey)
+    }, [isFocusMode])
+
     // Zen mode: show controls on mouse near top
     useEffect(() => {
         if (!isFocusMode) return
@@ -421,42 +432,19 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
 
     async function handleSave() {
         setLoading(true)
-        setSaveStatus('saving')
-        try {
-            const result = await updateNote(note.id, {
-                title,
-                content: { text: content }
-            })
-            syncNoteMentions(note.id, novelId, content).catch(() => {})
-            if (result.success) {
-                // บันทึก version (manual save)
-                await createNoteVersion(note.id, title, { text: content }, wordCount, "manual")
-                lastSavedDataRef.current = { title, content }
-                setSaveStatus('saved')
-                toast.success("Saved successfully")
-                router.refresh()
-            } else {
-                setSaveStatus('error')
-                toast.error("Failed to save")
-            }
-        } catch (error) {
-            setSaveStatus('error')
-            toast.error("Something went wrong")
-        } finally {
-            setLoading(false)
-        }
+        try { await manualSave() } finally { setLoading(false) }
     }
 
     async function handleDelete() {
         try {
             const result = await deleteNote(note.id)
             if (result.success) {
-                toast.success("Note deleted")
+                toast.success("ลบโน้ตแล้ว")
                 router.push(`/dashboard/project/${novelId}`)
                 router.refresh()
             }
         } catch (error) {
-            toast.error("Failed to delete")
+            toast.error("ลบไม่สำเร็จ")
         }
     }
 
@@ -490,18 +478,19 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
     // Save status indicator component
     const SaveStatusIndicator = () => {
         const statusConfig = {
-            saved: { icon: Cloud, text: 'Saved', className: 'text-muted-foreground/50' },
-            saving: { icon: Loader2, text: 'Saving...', className: 'text-muted-foreground animate-pulse' },
-            unsaved: { icon: CloudOff, text: 'Unsaved', className: 'text-amber-500/70' },
-            error: { icon: CloudOff, text: 'Error', className: 'text-destructive/70' },
+            saved: { icon: Cloud, text: 'บันทึกแล้ว', className: 'text-muted-foreground/60' },
+            saving: { icon: Loader2, text: 'กำลังบันทึก', className: 'text-muted-foreground' },
+            unsaved: { icon: CloudOff, text: 'ยังไม่บันทึก', className: 'text-muted-foreground' },
+            error: { icon: CloudOff, text: 'บันทึกไม่สำเร็จ', className: 'text-destructive' },
         }
         const config = statusConfig[saveStatus]
         const Icon = config.icon
 
         return (
             <span className={cn("flex items-center gap-1 text-xs transition-all duration-300", config.className)}>
-                <Icon className={cn("h-3 w-3", saveStatus === 'saving' && "animate-spin")} />
+                <Icon className={cn("h-3 w-3", saveStatus === 'saving' && "animate-spin motion-reduce:animate-none")} aria-hidden />
                 <span className="hidden sm:inline">{config.text}</span>
+                {saveStatus === 'error' && <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => void manualSave()}>ลองใหม่</button>}
             </span>
         )
     }
@@ -523,7 +512,7 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
             )}>
                 {/* Header — Nav + Title + Writing Controls */}
                 <div className={cn(
-                    "flex items-center gap-1 border-b px-2 py-1.5 transition-all duration-300 shrink-0",
+                    "flex items-center gap-1 border-b px-2 py-1.5 transition-[opacity,transform] duration-300 shrink-0 focus-within:opacity-100 focus-within:translate-y-0 focus-within:pointer-events-auto",
                     isFocusMode && "fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b",
                     isFocusMode && !showZenControls && "opacity-0 -translate-y-full pointer-events-none",
                     isFocusMode && showZenControls && "opacity-100 translate-y-0"
@@ -589,6 +578,7 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
                                     size="icon"
                                     className="h-7 w-7"
                                     onClick={() => setShowReference(!showReference)}
+                                    aria-label="หน้าต่างอ้างอิง" aria-pressed={showReference}
                                 >
                                     <BookOpen className="h-3.5 w-3.5" />
                                 </Button>
@@ -603,11 +593,12 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
                                     size="icon"
                                     className="h-7 w-7"
                                     onClick={() => setIsTypewriterMode(!isTypewriterMode)}
+                                    aria-label="โหมดพิมพ์ดีด" aria-pressed={isTypewriterMode}
                                 >
                                     <AlignCenter className="h-3.5 w-3.5" />
                                 </Button>
                             </TooltipTrigger>
-                            <TooltipContent><p>{isTypewriterMode ? "ปิด Typewriter" : "Typewriter Mode"}</p></TooltipContent>
+                            <TooltipContent><p>{isTypewriterMode ? "ปิดโหมดพิมพ์ดีด" : "โหมดพิมพ์ดีด (บรรทัดที่พิมพ์อยู่กลางจอ)"}</p></TooltipContent>
                         </Tooltip>
 
                         <Tooltip>
@@ -617,11 +608,12 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
                                     size="icon"
                                     className="h-7 w-7"
                                     onClick={() => setIsFocusMode(!isFocusMode)}
+                                    aria-label="โหมดโฟกัส" aria-pressed={isFocusMode}
                                 >
                                     {isFocusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
                                 </Button>
                             </TooltipTrigger>
-                            <TooltipContent><p>{isFocusMode ? "ออก Zen Mode" : "Zen Mode"}</p></TooltipContent>
+                            <TooltipContent><p>{isFocusMode ? "ออกโหมดโฟกัส" : "โหมดโฟกัส"}</p></TooltipContent>
                         </Tooltip>
 
                         {!isFocusMode && (
@@ -646,7 +638,7 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
                         {!isFocusMode && (
                             <Popover>
                                 <PopoverTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
+                                    <Button aria-label="ตัวเลือกเพิ่มเติม" variant="ghost" size="icon" className="h-7 w-7 shrink-0">
                                         <MoreHorizontal className="h-3.5 w-3.5" />
                                     </Button>
                                 </PopoverTrigger>
@@ -714,7 +706,7 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
                             </Popover>
                         )}
 
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleSave} disabled={loading}>
+                        <Button aria-label="บันทึก" variant="ghost" size="icon" className="h-7 w-7" onClick={handleSave} disabled={loading}>
                             <Save className="h-3.5 w-3.5" />
                         </Button>
                     </div>
@@ -811,7 +803,7 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
                                                 key={tab.id}
                                                 onClick={() => setActiveSidebarTab(tab.id)}
                                                 className={cn(
-                                                    "flex-1 flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition-colors border-b-2",
+                                                    "flex-1 flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors border-b-2",
                                                     activeSidebarTab === tab.id
                                                         ? "border-primary text-primary"
                                                         : "border-transparent text-muted-foreground hover:text-foreground"
@@ -924,6 +916,7 @@ export function NoteEditor({ note, novelId }: NoteEditorProps) {
                     </div>
                 )}
             </div>
+            {choiceDialog}
         </TooltipProvider>
     )
 }

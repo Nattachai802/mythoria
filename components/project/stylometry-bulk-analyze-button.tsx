@@ -250,7 +250,7 @@ export function StylometryBulkAnalyzeButton({ novelId, notes, chapters, totalNot
                         {notes.length === 0 ? "ไม่มีรายการใหม่" : `เลือกแล้ว ${selectedIds.size} รายการ`}
                     </span>
                     {notes.length > 0 && (
-                        <Button variant="ghost" size="sm" onClick={handleToggleAll} className="h-7 text-[10px]">
+                        <Button variant="ghost" size="sm" onClick={handleToggleAll} className="h-7 text-[11px]">
                             {selectedIds.size === notes.length ? "ไม่เลือกเลย" : "เลือกทั้งหมด"}
                         </Button>
                     )}

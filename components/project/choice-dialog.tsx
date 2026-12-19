@@ -87,3 +87,18 @@ export function askSpellRecheck(ask: (q: Ask) => Promise<string | null>) {
         choices: [{ value: "redo", label: "ตรวจใหม่", primary: true }],
     })) === "redo";
 }
+
+// ---- confirmAction: แทน window.confirm ได้ทุกที่ ไม่ต้องใส่ hook/dialog ในแต่ละ component ----
+// ponytail: host เดียวทั้งแอป (mount ใน app/layout.tsx) ถามได้ทีละคำถาม — พอสำหรับปุ่มยืนยันลบ
+let hostAsk: ((q: Ask) => Promise<string | null>) | null = null;
+
+export function ConfirmHost() {
+    const [ask, dialog] = useChoiceDialog();
+    hostAsk = ask;
+    return <>{dialog}</>;
+}
+
+export async function confirmAction(title: string, description: React.ReactNode = "", confirmLabel = "ยืนยัน"): Promise<boolean> {
+    if (!hostAsk) return window.confirm(title); // ไม่มี host (ไม่ควรเกิด) → ใช้ของเบราว์เซอร์
+    return (await hostAsk({ title, description, choices: [{ value: "ok", label: confirmLabel, primary: true }] })) === "ok";
+}

@@ -20,8 +20,8 @@ export default async function ChapterOverviewPage({ params }: { params: Promise<
         return (
             <div className="flex h-screen w-full items-center justify-center bg-slate-50">
                 <div className="text-center">
-                    <h1 className="text-2xl font-bold text-slate-800">Chapter not found</h1>
-                    <p className="text-slate-500">The requested chapter details could not be loaded.</p>
+                    <h1 className="font-display text-2xl font-medium text-foreground">ไม่พบบทนี้</h1>
+                    <p className="text-slate-500">โหลดบทนี้ไม่สำเร็จ ลองรีเฟรชหน้า</p>
                 </div>
             </div>
         );

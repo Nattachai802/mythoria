@@ -76,7 +76,7 @@ export function ChapterSummaryButton({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button
+                <Button aria-label="ใช้ AI"
                     size="icon"
                     variant="ghost"
                     className={cn(
@@ -93,7 +93,7 @@ export function ChapterSummaryButton({
                     <div className="flex items-center justify-between">
                         <h4 className="font-medium text-sm flex items-center gap-1.5">
                             <Sparkles className="h-4 w-4 text-amber-500" />
-                            Chapter Summary
+                            สรุปบท
                         </h4>
                         {summary && !isEditing && (
                             <Button

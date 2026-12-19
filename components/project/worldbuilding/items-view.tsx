@@ -82,11 +82,11 @@ export function ItemsView({ items, novelId, characters = [], locations = [], onR
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">ทุกระดับ</SelectItem>
-                        <SelectItem value="common">Common</SelectItem>
-                        <SelectItem value="uncommon">Uncommon</SelectItem>
-                        <SelectItem value="rare">Rare</SelectItem>
-                        <SelectItem value="epic">Epic</SelectItem>
-                        <SelectItem value="legendary">Legendary</SelectItem>
+                        <SelectItem value="common">ทั่วไป</SelectItem>
+                        <SelectItem value="uncommon">ไม่ธรรมดา</SelectItem>
+                        <SelectItem value="rare">หายาก</SelectItem>
+                        <SelectItem value="epic">มหากาพย์</SelectItem>
+                        <SelectItem value="legendary">ตำนาน</SelectItem>
                     </SelectContent>
                 </Select>
 

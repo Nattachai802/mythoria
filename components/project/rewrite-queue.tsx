@@ -152,7 +152,7 @@ export function RewriteQueue({ novelId, rows }: { novelId: string; rows: QueueRo
                             >
                                 <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", !isOpen && "-rotate-90")} aria-hidden />
                                 <span className="text-sm font-semibold">{g.label}</span>
-                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{g.rows.length}</Badge>
+                                <Badge variant="secondary" className="text-[11px] px-1.5 py-0">{g.rows.length}</Badge>
                             </button>
                         </header>
 

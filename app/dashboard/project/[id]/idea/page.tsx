@@ -46,7 +46,7 @@ export default async function IdeasPage({ params }: IdeasPageProps) {
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">คลังไอเดีย</h1>
+          <h1 className="font-display text-[32px] font-medium leading-tight [text-wrap:balance]">คลังไอเดีย</h1>
           <p className="mt-1 text-muted-foreground">
             นึกอะไรได้ก็จดไว้ก่อน วางเอกสารยาวเก็บไว้ได้ แล้วติดแท็กว่าจะเอาไปใช้ที่ไหน — ใช้แล้วโน้ตยังอยู่
           </p>

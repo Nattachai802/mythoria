@@ -34,16 +34,19 @@ import { deleteCharacter } from "@/server/character";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Search, LayoutGrid, GalleryHorizontal } from "lucide-react";
+import { CHARACTER_ROLES, roleOf } from "@/lib/character-roles";
 
 const ITEMS_PER_PAGE = 8;
-const EDGE_HOVER_DELAY = 800; // ms before auto-navigating
+const EDGE_HOVER_DELAY = 600; // ms before auto-navigating
 
-const ROLE_CONFIG = {
-    protagonist: { label: "Main", color: "bg-amber-500/90" },
-    antagonist: { label: "Villain", color: "bg-red-500/90" },
-    supporting: { label: "Support", color: "bg-emerald-500/90" },
-    minor: { label: "Minor", color: "bg-zinc-500/90" },
-};
+const ROLE_CONFIG = Object.fromEntries(
+    Object.entries(CHARACTER_ROLES).map(([k, r]) => [k, { label: r.label, color: r.dot }]),
+) as Record<keyof typeof CHARACTER_ROLES, { label: string; color: string }>;
+const ROLE_ORDER = ["protagonist", "antagonist", "supporting", "minor"];
 
 type FactionLite = { id: string; name: string; color: string | null };
 type Membership = { id: string; characterId: string; factionId: string; role: string | null; startChapterId: string | null; endChapterId: string | null };
@@ -59,6 +62,15 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
     const searchParams = useSearchParams();
     // ?faction=<id> | none (ไม่สังกัด) — อยู่ใน URL ให้กด back แล้วยังกรองอยู่
     const selectedFaction = searchParams.get("faction") ?? "all";
+    // ?view=gallery = carousel เดิม · ค่าตั้งต้นเป็นตาราง (หาเจอเร็วกว่าเมื่อตัวละครเยอะ)
+    const view = searchParams.get("view") === "gallery" ? "gallery" : "list";
+    const sort = searchParams.get("sort") ?? "name";
+    const [query, setQuery] = useState(searchParams.get("q") ?? "");
+    const setParam = (k: string, v: string | null) => {
+        const q = new URLSearchParams(searchParams.toString());
+        if (v) q.set(k, v); else q.delete(k);
+        router.replace(`?${q.toString()}`, { scroll: false });
+    };
     const [chapters, setChapters] = useState<any[]>([]);
     const [selectedChapter, setSelectedChapter] = useState<string>("all");
     const [chapterCharacterIds, setChapterCharacterIds] = useState<Set<string>>(new Set());
@@ -130,7 +142,16 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
             if (selectedFaction === "all") return true;
             const ms = membershipsOf(char.id);
             return selectedFaction === "none" ? ms.length === 0 : ms.some((m) => m.factionId === selectedFaction);
+        })
+        .filter((char) => {
+            const q = query.trim().toLowerCase();
+            if (!q) return true;
+            return [char.name, ...(char.aliases ?? []), char.description].some((t: unknown) => typeof t === "string" && t.toLowerCase().includes(q));
         });
+    const sortedCharacters = [...filteredCharacters].sort((a, b) =>
+        sort === "role" ? ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) || String(a.name).localeCompare(String(b.name), "th")
+        : sort === "updated" ? new Date(b.updatedAt ?? 0).getTime() - new Date(a.updatedAt ?? 0).getTime()
+        : String(a.name).localeCompare(String(b.name), "th"));
 
     // Pagination
     const totalPages = Math.max(1, Math.ceil(filteredCharacters.length / ITEMS_PER_PAGE));
@@ -171,10 +192,10 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
 
                     setTimeout(() => {
                         setIsSliding(false);
-                    }, 420);
+                    }, 220);
                 });
             });
-        }, 380);
+        }, 200);
     }, [isSliding, currentPage, totalPages]);
 
     const selectedChar = currentPageCharacters[expandedIndex] || currentPageCharacters[0];
@@ -184,11 +205,11 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
         setIsDeleting(true);
         const result = await deleteCharacter(selectedCharForAction.id);
         if (result.success) {
-            toast.success("Character deleted successfully");
+            toast.success("ลบตัวละครแล้ว");
             setIsDeleteOpen(false);
             router.refresh();
         } else {
-            toast.error(result.error || "Failed to delete character");
+            toast.error(result.error || "ลบตัวละครไม่สำเร็จ");
         }
         setIsDeleting(false);
     };
@@ -251,41 +272,105 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
             {/* Chapter Filter */}
             {chapters.length > 0 && (
                 <div className="mb-6 flex items-center gap-3">
-                    <span className="text-sm font-medium text-muted-foreground">Filter by:</span>
+                    <span className="text-sm font-medium text-muted-foreground">ปรากฏในบท:</span>
                     <Select value={selectedChapter} onValueChange={setSelectedChapter}>
                         <SelectTrigger className="w-[250px]">
-                            <SelectValue placeholder="Select chapter" />
+                            <SelectValue placeholder="เลือกบท" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">All Characters</SelectItem>
+                            <SelectItem value="all">ตัวละครทั้งหมด</SelectItem>
                             {chapters.map((chapter) => (
                                 <SelectItem key={chapter.id} value={chapter.id}>
-                                    Chapter {chapter.orderIndex}: {chapter.title}
+                                    บทที่ {chapter.orderIndex}: {chapter.title}
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
                     {(selectedChapter !== "all" || selectedFaction !== "all") && (
                         <span className="text-sm text-muted-foreground">
-                            ({filteredCharacters.length} character{filteredCharacters.length !== 1 ? 's' : ''})
+                            ({filteredCharacters.length} ตัว)
                         </span>
                     )}
                 </div>
             )}
 
+            {/* ค้นหา · เรียง · สลับมุมมอง */}
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+                <div className="relative min-w-[220px] flex-1 max-w-sm">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                    <Input value={query} onChange={(e) => setQuery(e.target.value)} onBlur={() => setParam("q", query.trim() || null)}
+                        placeholder="ค้นหาชื่อ ชื่อเล่น หรือคำอธิบาย" aria-label="ค้นหาตัวละคร" className="h-9 pl-8" />
+                </div>
+                <Select value={sort} onValueChange={(v) => setParam("sort", v === "name" ? null : v)}>
+                    <SelectTrigger className="h-9 w-[160px]" aria-label="เรียงตาม"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="name">เรียงตามชื่อ</SelectItem>
+                        <SelectItem value="role">เรียงตามบทบาท</SelectItem>
+                        <SelectItem value="updated">แก้ล่าสุดก่อน</SelectItem>
+                    </SelectContent>
+                </Select>
+                <div className="ml-auto flex rounded-md border border-border p-0.5" role="radiogroup" aria-label="มุมมอง">
+                    {([["list", "ตาราง", LayoutGrid], ["gallery", "แกลเลอรี", GalleryHorizontal]] as const).map(([v, label, Icon]) => (
+                        <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setParam("view", v === "list" ? null : v)}
+                            className={cn("flex h-8 items-center gap-1.5 rounded px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                view === v ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                            <Icon className="size-4" aria-hidden />{label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
             {/* Character Display */}
             {isLoading ? (
-                <div className="text-center py-12">
-                    <p className="text-muted-foreground">Loading...</p>
-                </div>
+                <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]" aria-busy="true" aria-label="กำลังโหลดตัวละคร">
+                    {Array.from({ length: 6 }, (_, i) => (
+                        <li key={i} className="flex gap-3 rounded-lg border border-border p-3">
+                            <Skeleton className="size-16 shrink-0 rounded-md" />
+                            <span className="flex-1 space-y-2 pt-1"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-3 w-full" /></span>
+                        </li>
+                    ))}
+                </ul>
             ) : filteredCharacters.length === 0 ? (
                 <div className="text-center py-12 border-2 border-dashed rounded-lg">
                     <p className="text-muted-foreground">
                         {selectedChapter === "all"
-                            ? "No characters yet."
-                            : "No characters appear in this chapter."}
+                            ? (query ? `ไม่พบตัวละครที่ตรงกับ "${query}"` : "ยังไม่มีตัวละคร")
+                            : "บทนี้ยังไม่มีตัวละคร"}
                     </p>
                 </div>
+            ) : view === "list" ? (
+                <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
+                    {sortedCharacters.map((c) => {
+                        const r = roleOf(c.role);
+                        const fs = membershipsOf(c.id).map((m) => factionById.get(m.factionId)).filter(Boolean) as FactionLite[];
+                        return (
+                            <li key={c.id}>
+                                <Link href={`/dashboard/project/${novelId}/characters/${c.id}`}
+                                    className="group flex h-full gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                    {c.image
+                                        ? <img src={c.image} alt="" className="size-16 shrink-0 rounded-md object-cover" />
+                                        : <span className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted font-display text-2xl text-muted-foreground" aria-hidden>{String(c.name).slice(0, 1)}</span>}
+                                    <span className="min-w-0 flex-1">
+                                        <span className="flex items-center gap-2">
+                                            <span className="truncate font-medium">{c.name}</span>
+                                            <span className={cn("shrink-0 rounded border px-1.5 text-[11px]", r.badge)}>{r.label}</span>
+                                        </span>
+                                        {c.description && <span className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{c.description}</span>}
+                                        {fs.length > 0 && (
+                                            <span className="mt-1.5 flex flex-wrap gap-1">
+                                                {fs.map((f) => (
+                                                    <span key={f.id} className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                                                        <span className="size-1.5 rounded-full" style={{ backgroundColor: f.color ?? "var(--muted-foreground)" }} aria-hidden />{f.name}
+                                                    </span>
+                                                ))}
+                                            </span>
+                                        )}
+                                    </span>
+                                </Link>
+                            </li>
+                        );
+                    })}
+                </ul>
             ) : (
                 <>
                     {/* ===== Expandable Accordion Gallery (Desktop) ===== */}
@@ -295,7 +380,7 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
                     >
                         {/* Animated Blurred Background */}
                         <div
-                            className="absolute inset-0 transition-opacity duration-700 ease-in-out"
+                            className="absolute inset-0 transition-opacity duration-300 ease-out"
                             style={{
                                 backgroundImage: selectedChar?.image
                                     ? `url(${selectedChar.image})`
@@ -314,7 +399,7 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
                             style={{
                                 transform: `translateX(${slideOffset}%)`,
                                 transition: slideTransition
-                                    ? "transform 380ms cubic-bezier(0.4, 0, 0.2, 1)"
+                                    ? "transform 200ms cubic-bezier(0.25, 1, 0.5, 1)"
                                     : "none",
                             }}
                         >
@@ -328,7 +413,7 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
                                         onClick={() => setExpandedIndex(index)}
                                         className={cn(
                                             "relative h-full rounded-2xl overflow-hidden cursor-pointer group/panel",
-                                            "transition-[flex] duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]",
+                                            "transition-[flex] duration-300 motion-reduce:transition-none ease-[cubic-bezier(0.4,0,0.2,1)]",
                                             isExpanded ? "flex-[6]" : "flex-[1] hover:flex-[1.5]",
                                             "min-w-[48px]"
                                         )}
@@ -347,7 +432,7 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
                                         ) : (
                                             <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-zinc-700 to-zinc-900 flex items-center justify-center">
                                                 <User className={cn(
-                                                    "text-zinc-500 transition-all duration-500",
+                                                    "text-zinc-500 transition-colors duration-300",
                                                     isExpanded ? "w-20 h-20" : "w-8 h-8"
                                                 )} />
                                             </div>
@@ -383,7 +468,7 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
                                         )}>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                                    <Button
+                                                    <Button aria-label="ตัวเลือกเพิ่มเติม"
                                                         variant="ghost"
                                                         size="icon"
                                                         className="h-8 w-8 bg-black/50 hover:bg-black/70 text-white rounded-full"
@@ -409,7 +494,7 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
                                                         className="text-red-600"
                                                     >
                                                         <Trash2 className="h-4 w-4 mr-2" />
-                                                        Delete
+                                                        ลบ
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
@@ -417,7 +502,7 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
 
                                         {/* Expanded: Character Info Overlay */}
                                         <div className={cn(
-                                            "absolute bottom-0 left-0 right-0 p-6 transition-opacity duration-400",
+                                            "absolute bottom-0 left-0 right-0 p-6 transition-opacity duration-300",
                                             isExpanded
                                                 ? "opacity-100"
                                                 : "opacity-0 pointer-events-none"
@@ -477,7 +562,7 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
                                                 }}
                                             >
                                                 <Eye className="h-4 w-4 mr-2" />
-                                                View Details
+                                                ดูรายละเอียด
                                             </Button>
                                         </div>
 
@@ -535,7 +620,7 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
                                     {/* Chevron icon */}
                                     <div className={cn(
                                         "absolute left-3 top-1/2 -translate-y-1/2 transition-opacity duration-300",
-                                        hoveringEdge === "left" ? "opacity-100 animate-pulse" : "opacity-0"
+                                        hoveringEdge === "left" ? "opacity-100" : "opacity-0"
                                     )}>
                                         <ChevronLeft className="h-6 w-6 text-white drop-shadow-lg" />
                                     </div>
@@ -561,7 +646,7 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
                                     {/* Chevron icon */}
                                     <div className={cn(
                                         "absolute right-3 top-1/2 -translate-y-1/2 transition-opacity duration-300",
-                                        hoveringEdge === "right" ? "opacity-100 animate-pulse" : "opacity-0"
+                                        hoveringEdge === "right" ? "opacity-100" : "opacity-0"
                                     )}>
                                         <ChevronRight className="h-6 w-6 text-white drop-shadow-lg" />
                                     </div>
@@ -616,19 +701,19 @@ export function CharacterList({ novelId, initialCharacters, factions = [], membe
             <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Character</AlertDialogTitle>
+                        <AlertDialogTitle>ลบตัวละคร</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to delete &quot;{selectedCharForAction?.name}&quot;? This action cannot be undone.
+                            ลบ &quot;{selectedCharForAction?.name}&quot;? ลบแล้วกู้คืนไม่ได้
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel disabled={isDeleting}>ยกเลิก</AlertDialogCancel>
                         <Button
                             variant="destructive"
                             onClick={handleDelete}
                             disabled={isDeleting}
                         >
-                            {isDeleting ? "Deleting..." : "Delete"}
+                            {isDeleting ? "กำลังลบ…" : "ลบ"}
                         </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>

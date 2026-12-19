@@ -290,7 +290,7 @@ function StickyNoteItem({ item, onRemove, isDragging, isOverlay }: { item: any; 
             e.stopPropagation();
             onRemove?.();
           }}
-          className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm z-50 hover:bg-red-600"
+          className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity shadow-sm z-50 hover:bg-red-600"
         >
           <X className="w-3 h-3" />
         </button>
@@ -311,19 +311,19 @@ function StickyNoteItem({ item, onRemove, isDragging, isOverlay }: { item: any; 
       >
         <div className="flex items-center gap-1.5 text-purple-700 font-bold text-xs pointer-events-none select-none">
           <StickyNote className="w-3 h-3" />
-          <span>Note</span>
+          <span>โน้ต</span>
         </div>
         <div className="flex items-center gap-1">
-          <Button
+          <Button aria-label="ย่อ"
             variant="ghost"
             size="icon"
             className="h-5 w-5 hover:bg-purple-200 text-purple-600"
             onClick={toggleExpand}
-            title="Collapse"
+            title="ย่อ"
           >
             <Minimize2 className="w-3 h-3" />
           </Button>
-          <Button
+          <Button aria-label="ปิด"
             variant="ghost"
             size="icon"
             className="h-5 w-5 hover:bg-red-100 text-red-400 hover:text-red-600"
@@ -331,7 +331,7 @@ function StickyNoteItem({ item, onRemove, isDragging, isOverlay }: { item: any; 
               e.stopPropagation();
               onRemove?.();
             }}
-            title="Remove Note"
+            title="ลบโน้ต"
           >
             <X className="w-3 h-3" />
           </Button>
@@ -342,7 +342,7 @@ function StickyNoteItem({ item, onRemove, isDragging, isOverlay }: { item: any; 
       <div className="flex-1 p-3 cursor-default" onMouseDown={(e) => e.stopPropagation()}>
         <textarea
           className="w-full h-full bg-transparent resize-none border-none focus:ring-0 text-sm text-purple-900 placeholder:text-purple-300 font-serif leading-relaxed p-0 selection:bg-purple-200"
-          placeholder="Type your note here..."
+          placeholder="พิมพ์โน้ต"
           value={content}
           onChange={handleContentChange}
           onKeyDown={(e) => e.stopPropagation()}
@@ -567,7 +567,7 @@ export function CanvasItem({
                 {item.isNarration && (
                   <span
                     title="คำบรรยาย (Narrator) — ไม่มีตัวละครร่วมฉาก"
-                    className="inline-flex items-center gap-1 shrink-0 text-[10px] font-bold uppercase tracking-wide text-amber-500"
+                    className="inline-flex items-center gap-1 shrink-0 text-[11px] font-bold uppercase tracking-wide text-amber-500"
                   >
                     <Quote className="w-3 h-3" fill="currentColor" /> บรรยาย
                   </span>
@@ -591,7 +591,7 @@ export function CanvasItem({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity"
                     onClick={(e) => { e.stopPropagation(); e.preventDefault(); }}
                     onPointerDown={(e) => e.stopPropagation()}
                     title="เมนู"
@@ -621,7 +621,7 @@ export function CanvasItem({
                     <>
                       <DropdownMenuSeparator />
                       <div className="px-2 py-1.5">
-                        <p className="text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wide">Tone</p>
+                        <p className="text-[11px] text-muted-foreground mb-1.5 uppercase tracking-wide">โทน</p>
                         <div className="flex flex-col gap-0.5">
                           {tonePresets.map((t) => (
                             <button

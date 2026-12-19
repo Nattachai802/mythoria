@@ -145,7 +145,7 @@ export function NoteCastDeck({ noteId, novelId, linkedChapterId, content = "" }:
                     newSet.delete(characterId)
                     return newSet
                 })
-                toast.success("Character added to cast")
+                toast.success("เพิ่มตัวละครเข้าฉากแล้ว")
                 setIsOpen(false)
             } else {
                 toast.error(result.message || "Failed to add character")
@@ -158,7 +158,7 @@ export function NoteCastDeck({ noteId, novelId, linkedChapterId, content = "" }:
             const result = await removeCharacterFromNote(noteId, characterId)
             if (result.success) {
                 setNoteCharacters(prev => prev.filter(nc => nc.characterId !== characterId))
-                toast.success("Character removed from cast")
+                toast.success("เอาตัวละครออกจากฉากแล้ว")
             } else {
                 toast.error(result.message || "Failed to remove character")
             }
@@ -195,7 +195,7 @@ export function NoteCastDeck({ noteId, novelId, linkedChapterId, content = "" }:
             >
                 <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-medium text-sm">Cast Deck</span>
+                    <span className="font-medium text-sm">ตัวละครในฉาก</span>
                     <Badge variant="secondary" className="text-xs">
                         {noteCharacters.length}
                     </Badge>
@@ -229,12 +229,12 @@ export function NoteCastDeck({ noteId, novelId, linkedChapterId, content = "" }:
                     {/* Confirmed Character list */}
                     <div>
                         <p className="text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide">
-                            Confirmed Cast
+                            ตัวละครที่ยืนยันแล้ว
                         </p>
                         <div className="flex flex-wrap gap-2">
                             {noteCharacters.length === 0 ? (
                                 <p className="text-xs text-muted-foreground py-1">
-                                    No characters added yet.
+                                    ยังไม่มีตัวละคร
                                 </p>
                             ) : (
                                 noteCharacters.map(nc => (
@@ -265,7 +265,7 @@ export function NoteCastDeck({ noteId, novelId, linkedChapterId, content = "" }:
                         <div>
                             <p className="text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide flex items-center gap-1">
                                 <Sparkles className="h-3 w-3 text-amber-500" />
-                                Detected in Text
+                                พบในเนื้อเรื่อง
                             </p>
                             <div className="flex flex-wrap gap-2">
                                 {suggestedCharacters.map(suggestion => {
@@ -285,7 +285,7 @@ export function NoteCastDeck({ noteId, novelId, linkedChapterId, content = "" }:
                                                         )}
                                                     >
                                                         <span className="text-sm">{character.name}</span>
-                                                        <span className="text-[10px] text-amber-500 font-mono">
+                                                        <span className="text-[11px] text-amber-500 font-mono">
                                                             {Math.round(suggestion.confidence * 100)}%
                                                         </span>
                                                         {/* Pin button */}
@@ -293,7 +293,7 @@ export function NoteCastDeck({ noteId, novelId, linkedChapterId, content = "" }:
                                                             onClick={() => handlePinSuggested(suggestion.characterId)}
                                                             disabled={isPending}
                                                             className="ml-0.5 p-0.5 rounded-full hover:bg-primary/20 text-muted-foreground hover:text-primary transition-colors"
-                                                            title="Pin to cast"
+                                                            title="ปักไว้ในฉาก"
                                                         >
                                                             <Pin className="h-3 w-3" />
                                                         </button>
@@ -302,7 +302,7 @@ export function NoteCastDeck({ noteId, novelId, linkedChapterId, content = "" }:
                                                             onClick={() => handleDismissSuggested(suggestion.characterId)}
                                                             disabled={isPending}
                                                             className="p-0.5 rounded-full hover:bg-destructive/20 text-muted-foreground hover:text-destructive transition-colors"
-                                                            title="Dismiss"
+                                                            title="ปิด"
                                                         >
                                                             <EyeOff className="h-3 w-3" />
                                                         </button>
@@ -331,14 +331,14 @@ export function NoteCastDeck({ noteId, novelId, linkedChapterId, content = "" }:
                                 disabled={isPending || availableCharacters.length === 0}
                             >
                                 <Plus className="h-3 w-3 mr-1" />
-                                Add Character
+                                เพิ่มตัวละคร
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-64 p-0" align="start">
                             <Command>
-                                <CommandInput placeholder="Search characters..." />
+                                <CommandInput placeholder="ค้นหาตัวละคร" />
                                 <CommandList>
-                                    <CommandEmpty>No characters found.</CommandEmpty>
+                                    <CommandEmpty>ไม่พบตัวละคร</CommandEmpty>
                                     <CommandGroup>
                                         <ScrollArea className="h-48">
                                             {availableCharacters.map(char => (

@@ -68,7 +68,7 @@ export function ModelMapSection({ features }: { features: AiFeatureView[] }) {
                                                 <TableCell>
                                                     <Badge
                                                         variant="secondary"
-                                                        className={`text-[10px] font-mono ${PROVIDER_STYLE[s.provider] ?? ""}`}
+                                                        className={`text-[11px] font-mono ${PROVIDER_STYLE[s.provider] ?? ""}`}
                                                     >
                                                         {s.provider}
                                                     </Badge>

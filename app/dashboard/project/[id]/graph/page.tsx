@@ -16,14 +16,14 @@ export default async function WorldGraphPage({ params }: WorldGraphPageProps) {
             <ProjectBreadcrumb
                 novelId={novelId}
                 novelTitle={novelTitle}
-                items={[{ label: "World Graph" }]}
+                items={[{ label: "กราฟโลก" }]}
             />
 
             <div className="flex items-start gap-3">
                 <span className="mt-1.5 h-8 w-1 bg-[var(--forge-gold)] chamfered-sm shrink-0" aria-hidden />
                 <div className="flex flex-col gap-1">
-                    <h1 className="text-2xl md:text-3xl font-bold tracking-tight font-[family-name:var(--font-display)]">
-                        World Graph
+                    <h1 className="font-display text-[32px] font-medium leading-tight [text-wrap:balance]">
+                        กราฟโลก
                     </h1>
                     <p className="text-sm text-muted-foreground max-w-2xl">
                         แผนที่ความเชื่อมโยงทั้งเรื่อง — ตัวละคร สถานที่ ตำนาน และปม

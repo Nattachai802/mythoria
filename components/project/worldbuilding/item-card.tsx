@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,7 +53,7 @@ export function ItemCard({ item, onEdit, onDeleted }: ItemCardProps) {
     const [isDeleting, setIsDeleting] = useState(false);
 
     const handleDelete = async () => {
-        if (!confirm(`ลบ "${item.name}" ใช่หรือไม่?`)) return;
+        if (!(await confirmAction(`ลบ "${item.name}"?`, "", "ลบ"))) return;
 
         setIsDeleting(true);
         try {
@@ -74,7 +75,7 @@ export function ItemCard({ item, onEdit, onDeleted }: ItemCardProps) {
     const rarityColor = RARITY_COLORS[item.rarity || "common"] || "bg-gray-500";
 
     return (
-        <Card className="group hover:shadow-lg transition-all duration-200 border-l-4" style={{ borderLeftColor: getRarityHex(item.rarity) }}>
+        <Card className="group transition-colors duration-200 hover:border-foreground/25">
             <CardHeader className="pb-2">
                 <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2">
@@ -94,7 +95,7 @@ export function ItemCard({ item, onEdit, onDeleted }: ItemCardProps) {
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button aria-label="ตัวเลือกเพิ่มเติม" variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
                                 <MoreHorizontal className="h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
@@ -139,13 +140,3 @@ export function ItemCard({ item, onEdit, onDeleted }: ItemCardProps) {
     );
 }
 
-function getRarityHex(rarity?: string | null): string {
-    const colors: Record<string, string> = {
-        common: "#6b7280",
-        uncommon: "#22c55e",
-        rare: "#3b82f6",
-        epic: "#a855f7",
-        legendary: "#eab308",
-    };
-    return colors[rarity || "common"] || "#6b7280";
-}

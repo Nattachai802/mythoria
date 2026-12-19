@@ -144,7 +144,7 @@ export function ItemDialog({
                 <form onSubmit={handleSubmit} className="space-y-4 px-4 pb-4">
                     <div className="grid grid-cols-4 gap-4">
                         <div className="col-span-1">
-                            <Label htmlFor="icon">Icon</Label>
+                            <Label htmlFor="icon">ไอคอน</Label>
                             <Input
                                 id="icon"
                                 value={icon}

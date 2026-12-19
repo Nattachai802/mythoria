@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { KeyboardShortcutsProvider } from "@/components/keyboard-shortcuts-provider"
 import "./globals.css";
 import { Toaster } from "sonner";
+import { ConfirmHost } from "@/components/project/choice-dialog";
 
 // ฟอนต์เก็บในโปรเจกต์ (app/fonts) — เดิมใช้ next/font/google ซึ่งต้องโหลดจากเน็ตตอน build แล้วพังบ่อย
 const geistSans = localFont({ src: "./fonts/geist-sans.woff2", variable: "--font-geist-sans", weight: "100 900" });
@@ -50,6 +51,7 @@ export default function RootLayout({
             {children}
           </KeyboardShortcutsProvider>
           <Toaster />
+          <ConfirmHost />
         </ThemeProvider>
       </body>
     </html>

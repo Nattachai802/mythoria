@@ -52,13 +52,13 @@ export function ChapterChecklistPanel({ novelId, chapterId }: ChapterChecklistPa
                 <Button
                     variant="outline"
                     size="sm"
-                    className="h-8 gap-1.5 chamfered-sm font-technical text-[9px] uppercase tracking-[0.08em] bg-transparent border-zinc-700 text-zinc-300 hover:text-zinc-100"
+                    className="h-8 gap-1.5 chamfered-sm text-label bg-transparent border-zinc-700 text-zinc-300 hover:text-zinc-100"
                 >
                     <ListChecks className="h-3.5 w-3.5" />เช็คลิสต์บทนี้
                 </Button>
             </PopoverTrigger>
             <PopoverContent side="bottom" align="end" className="w-96 p-4 space-y-3 max-h-[70vh] overflow-y-auto">
-                <p className="font-technical text-[10px] uppercase tracking-wide text-muted-foreground">
+                <p className="text-label tracking-wide text-muted-foreground">
                     บทนี้มีอะไรต้องแก้
                 </p>
 

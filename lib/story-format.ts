@@ -136,7 +136,7 @@ const TYPE_LABEL: Record<string, string> = {
     power: "พลัง",
     item: "ของ/สิ่งของ",
     entity: "สัตว์/ภูต",
-    system: "ระดับในระบบโลก",
+    system: "ระดับในกลไกโลก",
     idea: "ไอเดีย",
     group: "กลุ่มการ์ด",
     "sticky-note": "โน้ต",

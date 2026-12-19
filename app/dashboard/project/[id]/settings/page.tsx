@@ -31,7 +31,7 @@ export default async function ProjectSettingsPage({
       />
       
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Project Settings</h1>
+        <h1 className="font-display text-[32px] font-medium leading-tight [text-wrap:balance]">ตั้งค่านิยาย</h1>
         <p className="text-muted-foreground">
           จัดการการตั้งค่าต่างๆ ของนิยายเรื่องนี้ รวมถึงการซิงค์ข้อมูลภายนอก
         </p>

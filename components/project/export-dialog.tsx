@@ -390,17 +390,17 @@ export function ExportDialog({
         try {
             if (format === "txt") {
                 exportAsTxt();
-                toast.success("Export สำเร็จ!");
+                toast.success("ส่งออกแล้ว");
             } else if (format === "pdf") {
                 await exportAsPdf();
                 toast.success("กรุณา Save as PDF จาก Print dialog");
             } else if (format === "epub") {
                 await exportAsEpub();
-                toast.success("Export ePub สำเร็จ!");
+                toast.success("ส่งออก ePub แล้ว");
             }
         } catch (error) {
             console.error("Export error:", error);
-            toast.error("Export ไม่สำเร็จ");
+            toast.error("ส่งออกไม่สำเร็จ");
         } finally {
             setIsExporting(false);
         }
@@ -412,7 +412,7 @@ export function ExportDialog({
                 {trigger || (
                     <Button variant="outline" size="sm">
                         <Download className="h-4 w-4 mr-2" />
-                        Export
+                        ส่งออก
                     </Button>
                 )}
             </DialogTrigger>
@@ -420,14 +420,14 @@ export function ExportDialog({
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Book className="h-5 w-5" />
-                        Export Novel
+                        ส่งออกนิยาย
                     </DialogTitle>
                 </DialogHeader>
 
                 <div className="space-y-4">
                     {/* Format selection */}
                     <div className="space-y-2">
-                        <Label>Format</Label>
+                        <Label>รูปแบบ</Label>
                         <div className="flex gap-2">
                             <Button
                                 variant={format === "txt" ? "default" : "outline"}

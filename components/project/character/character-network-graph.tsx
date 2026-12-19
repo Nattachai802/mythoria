@@ -12,7 +12,7 @@ import { getCharacterNetwork, GraphData, GraphNode, GraphLink } from "@/server/g
 // Dynamically import ForceGraph2D to avoid SSR issues
 const ForceGraph2D = dynamic(() => import("react-force-graph-2d"), {
     ssr: false,
-    loading: () => <div className="flex items-center justify-center h-full text-muted-foreground"><Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading Graph...</div>
+    loading: () => <div className="flex items-center justify-center h-full text-muted-foreground"><Loader2 className="w-6 h-6 animate-spin mr-2" /> กำลังโหลดกราฟ…</div>
 });
 
 interface CharacterNetworkGraphProps {
@@ -117,17 +117,17 @@ export function CharacterNetworkGraph({ novelId, height = 600 }: CharacterNetwor
         <Card className="relative overflow-hidden border bg-background" style={{ height }}>
             {/* Toolbar */}
             <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
-                <Button variant="secondary" size="icon" onClick={() => fetchData()} title="Refresh">
+                <Button aria-label="รีเฟรช" variant="secondary" size="icon" onClick={() => fetchData()} title="รีเฟรช">
                     <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                 </Button>
-                <Button variant="secondary" size="icon" onClick={() => fgRef.current?.zoomToFit(400)} title="Fit View">
+                <Button aria-label="พอดีจอ" variant="secondary" size="icon" onClick={() => fgRef.current?.zoomToFit(400)} title="พอดีจอ">
                     <Maximize className="h-4 w-4" />
                 </Button>
             </div>
 
             {/* Legend (Optional, simplified) */}
             <div className="absolute bottom-4 left-4 z-10 bg-background/80 backdrop-blur p-2 rounded border text-xs space-y-1">
-                <div className="font-bold mb-1">Relationships</div>
+                <div className="font-bold mb-1">ความสัมพันธ์</div>
                 {Object.entries(RELATIONSHIP_COLORS).map(([type, color]) => (
                     <div key={type} className="flex items-center gap-2">
                         <span className="w-3 h-0.5" style={{ backgroundColor: color }}></span>

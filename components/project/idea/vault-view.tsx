@@ -343,14 +343,14 @@ function NoteRow({ note: n, open, onOpen }: { note: VaultNoteView; open: boolean
             aria-haspopup="dialog"
             aria-expanded={open}
             className={cn(
-                "block w-full border-b border-l-[3px] px-3 py-3 text-left transition-colors duration-150 last:border-b-0 motion-reduce:transition-none",
-                f.status ? STATUS_TONE[f.status].bar : "border-l-transparent",
+                "block w-full border-b px-3 py-3 text-left transition-colors duration-150 last:border-b-0 motion-reduce:transition-none",
                 open ? "bg-forge-amber/[0.07]" : "hover:bg-muted/40",
             )}
         >
             <div className="flex items-start gap-2">
                 {n.body ? <FileText className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> : <Lightbulb className="mt-1 h-4 w-4 shrink-0 text-forge-amber" aria-hidden />}
                 <p className="flex-1 font-reading text-[15px] leading-snug">{n.text}</p>
+                {f.status && <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px]", STATUS_TONE[f.status].chip)}>{NOTE_STATUS_LABEL[f.status]}</span>}
                 <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs text-muted-foreground">{ago(n.createdAt)}</span>
             </div>
             {n.summary && <p className="ml-6 mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{n.summary}</p>}

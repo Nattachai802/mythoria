@@ -18,7 +18,7 @@ export function CreateCharacterButton({ novelId }: CreateCharacterButtonProps) {
         <>
             <Button onClick={() => setOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
-                Create Character
+                สร้างตัวละคร
             </Button>
             <CharacterSheet
                 open={open}

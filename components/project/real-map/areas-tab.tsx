@@ -146,7 +146,7 @@ function LayerView({ layer, adminLabel, paintArg, onPaint, commit, onAreaView }:
                     onClick={() => {
                         commit(d => ({ ...d, areaLayers: d.areaLayers.filter(l => l.id !== layer.id) }))
                         onAreaView("factions")
-                        toast(`ลบชั้น "${layer.name}" แล้ว`, { description: "กด ⌘Z เพื่อย้อนกลับ" })
+                        toast(`ลบชั้น "${layer.name}" แล้ว`, { description: "กด Ctrl+Z (Mac: ⌘Z) เพื่อย้อนกลับ" })
                     }}><Trash2 className="size-3.5" /></Button>
             </div>
             {layer.categories.length === 0 && <p className="text-sm text-muted-foreground">ยังไม่มีหมวด เพิ่มหมวดแรกด้านล่าง เช่น ล้านนา อีสาน</p>}

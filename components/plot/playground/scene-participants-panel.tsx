@@ -79,7 +79,7 @@ export function SceneParticipantsPanel({
     const SOURCES: Record<string, any[]> = {
         character: characters, faction: factions, entity: entities,
         power: powers, item: items,
-        // ระบบโลกผูก "ระดับ" ไม่ใช่ตัวระบบ (ดู lib/participant-types.ts)
+        // กลไกโลกผูก "ระดับ" ไม่ใช่ตัวระบบ (ดู lib/participant-types.ts)
         system: flattenSystemEntries(worldSystems),
     }
     const entityList = (t: string) => SOURCES[t] ?? []
@@ -366,7 +366,7 @@ export function SceneParticipantsPanel({
                                     {isDummyType ? (inSceneDummyMode ? "ชื่อชั่วคราวที่ใช้ในฉากนี้" : "ชื่อชั่วคราวที่ใช้บ่อย") : inSceneMode ? "กลุ่มฝ่ายที่ใช้ในฉากนี้" : (cfg?.quickPickLabel ?? "ใช้บ่อย")}
                                 </p>
                                 {!inSceneMode && !inSceneDummyMode && (
-                                    <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                                    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                                         <span className="h-2 w-2 rounded-sm bg-amber-500/40 border border-[var(--forge-amber)]/60" />อยู่ในฉากก่อนหน้า
                                     </span>
                                 )}
@@ -584,11 +584,11 @@ function ReuseDummyPicker({ scenes, partType, currentSceneId, existingTitles, on
                                         <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate">{d.title}</span>
-                                            <span className="block truncate text-[10px] text-muted-foreground">
+                                            <span className="block truncate text-[11px] text-muted-foreground">
                                                 {d.sceneTitles.length > 1 ? d.sceneTitles.length + " ฉาก · " : ""}{d.sceneTitles[0]}
                                             </span>
                                         </span>
-                                        {already && <span className="shrink-0 text-[10px] text-muted-foreground">เพิ่มแล้ว</span>}
+                                        {already && <span className="shrink-0 text-[11px] text-muted-foreground">เพิ่มแล้ว</span>}
                                     </label>
                                 )
                             })}

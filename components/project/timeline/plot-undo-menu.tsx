@@ -54,13 +54,13 @@ export function PlotUndoMenu({ novelId }: Props) {
                 <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
                     <Undo2 className="h-3.5 w-3.5" />
                     กู้คืนล่าสุด
-                    <span className="ml-0.5 inline-flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-muted text-[10px] font-bold tabular-nums">
+                    <span className="ml-0.5 inline-flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-muted text-[11px] font-bold tabular-nums">
                         {stack.length}
                     </span>
                 </Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-72 p-2 space-y-1">
-                <span className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground px-1">
+                <span className="text-label text-muted-foreground px-1">
                     ลบล่าสุด (เก็บสูงสุด 3 รายการ)
                 </span>
                 {stack.map(entry => (
@@ -68,7 +68,7 @@ export function PlotUndoMenu({ novelId }: Props) {
                         <Trash2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         <div className="min-w-0 flex-1">
                             <p className="text-xs truncate">{entry.label}</p>
-                            <span className="text-[9px] text-muted-foreground">{KIND_LABEL[entry.kind] ?? entry.kind}</span>
+                            <span className="text-[11px] text-muted-foreground">{KIND_LABEL[entry.kind] ?? entry.kind}</span>
                         </div>
                         <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" disabled={isPending} onClick={() => handleRestore(entry.id)}>
                             กู้คืน

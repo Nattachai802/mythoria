@@ -208,7 +208,7 @@ export function EditLocationDialog({
         } as any);
 
         if (result.success) {
-            toast.success("Location updated successfully");
+            toast.success("บันทึกสถานที่แล้ว");
             onOpenChange(false);
         } else {
             toast.error(result.error || "Failed to update location");
@@ -220,7 +220,7 @@ export function EditLocationDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader className="flex-row items-center gap-3 pr-8">
-                    <DialogTitle>Edit Location</DialogTitle>
+                    <DialogTitle>แก้ไขสถานที่</DialogTitle>
                     <Link href={`/dashboard/project/${location.novelId}/map?focus=location:${location.id}`}
                         className="ml-auto flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
                         <MapPin className="size-3.5" /> ดูบนแผนที่
@@ -245,7 +245,7 @@ export function EditLocationDialog({
                                         <FormItem>
                                             <FormLabel>Name *</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="Location name" {...field} />
+                                                <Input placeholder="ชื่อสถานที่" {...field} />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
@@ -264,11 +264,11 @@ export function EditLocationDialog({
                                             >
                                                 <FormControl>
                                                     <SelectTrigger>
-                                                        <SelectValue placeholder="None (Root location)" />
+                                                        <SelectValue placeholder="ไม่มี (สถานที่ระดับบนสุด)" />
                                                     </SelectTrigger>
                                                 </FormControl>
                                                 <SelectContent>
-                                                    <SelectItem value="none">None (Root location)</SelectItem>
+                                                    <SelectItem value="none">ไม่มี (สถานที่ระดับบนสุด)</SelectItem>
                                                     {validParents.map((loc) => (
                                                         <SelectItem key={loc.id} value={loc.id}>
                                                             {loc.name}
@@ -290,11 +290,11 @@ export function EditLocationDialog({
                                     name="type"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Type</FormLabel>
+                                            <FormLabel>ชนิด</FormLabel>
                                             <Select onValueChange={field.onChange} value={field.value}>
                                                 <FormControl>
                                                     <SelectTrigger>
-                                                        <SelectValue placeholder="Select type" />
+                                                        <SelectValue placeholder="เลือกชนิด" />
                                                     </SelectTrigger>
                                                 </FormControl>
                                                 <SelectContent>
@@ -321,10 +321,10 @@ export function EditLocationDialog({
                                     name="description"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Description</FormLabel>
+                                            <FormLabel>คำอธิบาย</FormLabel>
                                             <FormControl>
                                                 <Textarea
-                                                    placeholder="Describe this location..."
+                                                    placeholder="บรรยายสถานที่นี้"
                                                     className="min-h-[100px]"
                                                     {...field}
                                                 />
@@ -339,7 +339,7 @@ export function EditLocationDialog({
                                     name="image"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Location Image</FormLabel>
+                                            <FormLabel>รูปสถานที่</FormLabel>
                                             <FormControl>
                                                 <ImageUpload
                                                     value={field.value || ""}
@@ -402,7 +402,7 @@ export function EditLocationDialog({
                                             placeholder="เช่น ต้นไม้ยักษ์พันปี"
                                             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addToList(highlights, setHighlights, newHighlight, setNewHighlight))}
                                         />
-                                        <Button type="button" size="icon" onClick={() => addToList(highlights, setHighlights, newHighlight, setNewHighlight)}>
+                                        <Button aria-label="เพิ่ม" type="button" size="icon" onClick={() => addToList(highlights, setHighlights, newHighlight, setNewHighlight)}>
                                             <Plus className="h-4 w-4" />
                                         </Button>
                                     </div>
@@ -429,7 +429,7 @@ export function EditLocationDialog({
                                             placeholder="เช่น หอคอยโบราณ"
                                             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addToList(landmarks, setLandmarks, newLandmark, setNewLandmark))}
                                         />
-                                        <Button type="button" size="icon" onClick={() => addToList(landmarks, setLandmarks, newLandmark, setNewLandmark)}>
+                                        <Button aria-label="เพิ่ม" type="button" size="icon" onClick={() => addToList(landmarks, setLandmarks, newLandmark, setNewLandmark)}>
                                             <Plus className="h-4 w-4" />
                                         </Button>
                                     </div>
@@ -459,7 +459,7 @@ export function EditLocationDialog({
                                             placeholder="เช่น มอนสเตอร์เร่ร่อน"
                                             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addToList(dangers, setDangers, newDanger, setNewDanger))}
                                         />
-                                        <Button type="button" size="icon" variant="destructive" onClick={() => addToList(dangers, setDangers, newDanger, setNewDanger)}>
+                                        <Button aria-label="เพิ่ม" type="button" size="icon" variant="destructive" onClick={() => addToList(dangers, setDangers, newDanger, setNewDanger)}>
                                             <Plus className="h-4 w-4" />
                                         </Button>
                                     </div>
@@ -502,7 +502,7 @@ export function EditLocationDialog({
                                             placeholder="เช่น แร่หายาก"
                                             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addToList(resources, setResources, newResource, setNewResource))}
                                         />
-                                        <Button type="button" size="icon" onClick={() => addToList(resources, setResources, newResource, setNewResource)}>
+                                        <Button aria-label="เพิ่ม" type="button" size="icon" onClick={() => addToList(resources, setResources, newResource, setNewResource)}>
                                             <Plus className="h-4 w-4" />
                                         </Button>
                                     </div>
@@ -545,10 +545,10 @@ export function EditLocationDialog({
                                 variant="outline"
                                 onClick={() => onOpenChange(false)}
                             >
-                                Cancel
+                                ยกเลิก
                             </Button>
                             <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting ? "Saving..." : "Save Changes"}
+                                {isSubmitting ? "Saving..." : "บันทึก"}
                             </Button>
                         </div>
                     </form>

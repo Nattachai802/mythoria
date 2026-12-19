@@ -119,7 +119,7 @@ export function CharacterDesignBoard({ characterId, novelId }: CharacterDesignBo
             const res = await fetch(`/api/novels/${novelId}/characters/${characterId}/design?elementId=${id}`, {
                 method: "DELETE",
             });
-            if (!res.ok) throw new Error("Failed to delete");
+            if (!res.ok) throw new Error("ลบไม่สำเร็จ");
             setElements(elements.filter((el) => el.id !== id));
             toast.success("ลบข้อมูลสำเร็จ");
         } catch (error) {
@@ -218,7 +218,7 @@ export function CharacterDesignBoard({ characterId, novelId }: CharacterDesignBo
                 <div className="space-y-1">
                     <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2">
                         <FolderHeart className="w-6 h-6 text-primary" />
-                        Visual Moodboard
+                        มู้ดบอร์ด
                     </h2>
                     <p className="text-muted-foreground text-sm leading-relaxed">
                         รวบรวมเรฟเฟอเรนซ์ภาพถ่าย อารมณ์ อาวุธ โทนสี หรือเครื่องแต่งกายของตัวละครอย่างไร้ขีดจำกัด
@@ -411,7 +411,7 @@ export function CharacterDesignBoard({ characterId, novelId }: CharacterDesignBo
                             )}
                         >
                             {tab.label}
-                            <Badge className="ml-1.5 bg-black/10 text-current hover:bg-black/15 dark:bg-white/10 dark:hover:bg-white/15 px-1.5 py-0 h-4 border-none text-[10px]">
+                            <Badge className="ml-1.5 bg-black/10 text-current hover:bg-black/15 dark:bg-white/10 dark:hover:bg-white/15 px-1.5 py-0 h-4 border-none text-[11px]">
                                 {tab.value === "all"
                                     ? elements.length
                                     : elements.filter(e => e.type === tab.value).length
@@ -439,7 +439,7 @@ export function CharacterDesignBoard({ characterId, novelId }: CharacterDesignBo
                     {/* Color Swatches - Display inside a beautiful flex box if there are colors */}
                     {displayColors.length > 0 && (
                         <div className="space-y-4">
-                            <h3 className="flex items-center gap-1.5 font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+                            <h3 className="flex items-center gap-1.5 text-label text-muted-foreground">
                                 <Palette className="w-3 h-3" />
                                 พาเลทโทนสี ({displayColors.length})
                             </h3>
@@ -461,16 +461,16 @@ export function CharacterDesignBoard({ characterId, novelId }: CharacterDesignBo
                                                 {color.value}
                                             </p>
                                             {color.notes && (
-                                                <p className="text-[10px] text-muted-foreground/80 truncate mt-0.5" title={color.notes}>
+                                                <p className="text-[11px] text-muted-foreground/80 truncate mt-0.5" title={color.notes}>
                                                     {color.notes}
                                                 </p>
                                             )}
                                         </div>
-                                        <Button
+                                        <Button aria-label="ลบ"
                                             variant="ghost"
                                             size="icon"
                                             onClick={() => handleDeleteElement(color.id)}
-                                            className="opacity-0 group-hover:opacity-100 transition-opacity absolute top-2 right-2 h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive shrink-0"
+                                            className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity absolute top-2 right-2 h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive shrink-0"
                                         >
                                             <Trash2 className="w-3.5 h-3.5" />
                                         </Button>
@@ -483,7 +483,7 @@ export function CharacterDesignBoard({ characterId, novelId }: CharacterDesignBo
                     {/* Image references - Display inside a premium Pinterest-style moodboard grid */}
                     {displayImages.length > 0 && (
                         <div className="space-y-4">
-                            <h3 className="flex items-center gap-1.5 font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+                            <h3 className="flex items-center gap-1.5 text-label text-muted-foreground">
                                 <Layers className="w-3 h-3" />
                                 รูปภาพและดีไซน์เรฟเฟอเรนซ์ ({displayImages.length})
                             </h3>
@@ -507,16 +507,16 @@ export function CharacterDesignBoard({ characterId, novelId }: CharacterDesignBo
                                             <p className="text-sm font-semibold truncate leading-none">
                                                 {img.name || "ไม่ได้ตั้งชื่อ"}
                                             </p>
-                                            <span className="text-[10px] text-white/70 mt-1.5 inline-block">
+                                            <span className="text-[11px] text-white/70 mt-1.5 inline-block">
                                                 {getCategoryLabel(img.type)}
                                             </span>
                                         </div>
 
                                         {/* Hover Details Overlay with premium backdrop-blur */}
-                                        <div className="absolute inset-0 bg-black/70 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-all duration-300 p-5 flex flex-col justify-between text-white">
+                                        <div className="absolute inset-0 bg-black/70 backdrop-blur-md opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-all duration-300 p-5 flex flex-col justify-between text-white">
                                             {/* Top Metadata */}
                                             <div className="space-y-3">
-                                                <Badge className={cn("border-none text-[10px] uppercase font-bold tracking-wider px-2 py-0.5", getCategoryBadgeClass(img.type))}>
+                                                <Badge className={cn("border-none text-[11px] uppercase font-bold px-2 py-0.5", getCategoryBadgeClass(img.type))}>
                                                     {getCategoryLabel(img.type)}
                                                 </Badge>
 

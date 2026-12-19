@@ -70,7 +70,7 @@ export function ThaiSpacingButton({ editorRef }: ThaiSpacingButtonProps) {
                 <Button
                     variant="outline"
                     size="sm"
-                    className="h-7 text-[10px] font-mono tracking-wide border-steel-700 hover:border-primary/50 hover:text-primary gap-1.5"
+                    className="h-7 text-[11px] font-mono tracking-wide border-steel-700 hover:border-primary/50 hover:text-primary gap-1.5"
                 >
                     <Pilcrow className="h-3 w-3" />
                     เว้นวรรค
@@ -79,7 +79,7 @@ export function ThaiSpacingButton({ editorRef }: ThaiSpacingButtonProps) {
             <PopoverContent align="end" className="w-80 p-0">
                 <div className="flex items-center justify-between px-3 py-2 border-b">
                     <span className="text-xs font-medium">จุดเว้นวรรคที่ควรปรับ</span>
-                    <span className="text-[10px] text-muted-foreground tabular-nums">{errors.length} จุด</span>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">{errors.length} จุด</span>
                 </div>
                 <ScrollArea className="max-h-72">
                     <div className="p-2 space-y-1.5">
@@ -87,7 +87,7 @@ export function ThaiSpacingButton({ editorRef }: ThaiSpacingButtonProps) {
                             <div key={i} className="rounded-md border bg-muted/30 p-2 text-xs space-y-1.5">
                                 <p className="leading-relaxed break-words">{e.message}</p>
                                 <div className="flex items-center gap-1.5">
-                                    <span className="text-[10px] text-muted-foreground/70 font-mono mr-auto">
+                                    <span className="text-[11px] text-muted-foreground/70 font-mono mr-auto">
                                         กฎ {e.ruleId}
                                     </span>
                                     <button
@@ -107,7 +107,7 @@ export function ThaiSpacingButton({ editorRef }: ThaiSpacingButtonProps) {
                         ))}
                     </div>
                 </ScrollArea>
-                <p className="text-[10px] text-muted-foreground px-3 py-2 border-t">
+                <p className="text-[11px] text-muted-foreground px-3 py-2 border-t">
                     ตามหลักราชบัณฑิตฯ — นิยายเว้นวรรคเชิงศิลป์ได้ ข้ามจุดที่ตั้งใจไว้ได้เลย
                 </p>
             </PopoverContent>

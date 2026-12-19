@@ -44,7 +44,7 @@ function ConflictCard({ conflict, novelId }: { conflict: TimelineConflict; novel
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                             <span className="font-medium text-sm">{conflict.characterName}</span>
-                            <Badge variant="outline" className="text-[10px] h-4">
+                            <Badge variant="outline" className="text-[11px] h-4">
                                 {METHOD_ICONS[conflict.travelMethod || "walk"]} {conflict.requiredTime} {conflict.requiredTimeUnit === "hours" ? "ชม." : conflict.requiredTimeUnit === "days" ? "วัน" : conflict.requiredTimeUnit}
                             </Badge>
                         </div>

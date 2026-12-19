@@ -1,4 +1,5 @@
 "use client";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -58,7 +59,11 @@ export function PowerWorkspace({ novelId, characters, worldSystems, initialPick 
     }, [reload]);
 
     if (error) return <p className="p-6 text-sm text-destructive">{error}</p>;
-    if (!tree) return <p className="p-6 text-sm text-muted-foreground">กำลังโหลดระบบพลัง…</p>;
+    if (!tree) return (
+        <div className="grid gap-4 p-6 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]" aria-busy="true" aria-label="กำลังโหลดระบบพลัง">
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-40 rounded-lg" />)}
+        </div>
+    );
 
     const chapters: ChapterOpt[] = tree.chapters;
     return (
@@ -140,7 +145,7 @@ function Overview({ tree, novelId, chapters, run, reload, onSel }: {
                         const noWeak = ps.length > 0 && !rules.some((r) => r.kind === "weakness") && !ownRules(tree.rules, {}).some((r) => r.kind === "weakness");
                         return (
                             <button key={s.id} type="button" onClick={() => onSel({ kind: "system", id: s.id })}
-                                className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-left outline-none transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring">
+                                className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 text-left outline-none transition-[border-color] duration-200 hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring">
                                 <div>
                                     <h3 className="font-display text-lg font-medium leading-snug">{s.name}</h3>
                                     <p className="text-xs text-muted-foreground">{[...(s.sources ?? []), s.access ? ACCESS_OPTS.find((o) => o.value === s.access)?.label : null].filter(Boolean).join(" · ") || "ยังไม่ระบุแหล่งพลัง"}</p>
@@ -380,7 +385,7 @@ function SystemEditor({ id, tree, novelId, chapters, worldSystems, run, reload, 
                 {s.description && <p className="mt-1 max-w-[68ch] text-sm text-muted-foreground">{s.description}</p>}
             </div>
             <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] gap-5">
-                <section className="rounded-2xl border border-border bg-card p-5">
+                <section className="rounded-lg border border-border bg-card p-5">
                     <SpectrumEditor key={s.hardness} value={s.hardness} onCommit={(v) => save({ hardness: v })} />
                     <div className="mt-5 flex items-baseline justify-between">
                         <span className="text-sm font-medium text-muted-foreground">ผู้อ่านรู้ระบบนี้ตามบท</span>
@@ -388,7 +393,7 @@ function SystemEditor({ id, tree, novelId, chapters, worldSystems, run, reload, 
                     </div>
                     <ReadTrack chapters={chapters.length} knownIndex={known} flag="รู้ว่าระบบมีอยู่" scenes={scenes} />
                 </section>
-                <section className="rounded-2xl border border-border bg-card p-5">
+                <section className="rounded-lg border border-border bg-card p-5">
                     <div className="mb-3 flex items-baseline justify-between">
                         <span className="text-sm font-medium text-muted-foreground">วงล้อสาย</span>
                         {schools.length >= 2 && <span className="text-xs text-muted-foreground">กดเส้นเพื่อเปลี่ยน</span>}

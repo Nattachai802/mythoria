@@ -258,11 +258,11 @@ export function CharacterLifeEvents({ characterId, novelId }: CharacterLifeEvent
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap mb-0.5">
                                             {event.chapter && (
-                                                <span className="font-technical text-[9px] uppercase tracking-[0.12em] text-[var(--forge-amber)]">
+                                                <span className="text-label text-[var(--forge-amber)]">
                                                     บทที่ {event.chapter.orderIndex}
                                                 </span>
                                             )}
-                                            <span className="font-technical text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+                                            <span className="text-label text-muted-foreground">
                                                 {eventConfig.label}
                                             </span>
                                         </div>
@@ -276,17 +276,17 @@ export function CharacterLifeEvents({ characterId, novelId }: CharacterLifeEvent
                                             <span className={`inline-flex items-center gap-1 text-[11px] ${impactConfig.cls}`}>
                                                 <ImpactIcon className="h-3 w-3" />{impactConfig.label}
                                             </span>
-                                            <span className="font-technical text-[10px] tabular-nums text-muted-foreground">
+                                            <span className="font-technical text-[11px] tabular-nums text-muted-foreground">
                                                 ความสำคัญ {event.importance}/10
                                             </span>
                                         </div>
                                     </div>
 
                                     <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
-                                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEditDialog(event)}>
+                                        <Button aria-label="แก้ไข" variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEditDialog(event)}>
                                             <Pencil className="h-3.5 w-3.5" />
                                         </Button>
-                                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-red-500" onClick={() => setDeleteId(event.id)}>
+                                        <Button aria-label="ลบ" variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-red-500" onClick={() => setDeleteId(event.id)}>
                                             <Trash2 className="h-3.5 w-3.5" />
                                         </Button>
                                     </div>

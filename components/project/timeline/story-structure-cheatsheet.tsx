@@ -54,7 +54,7 @@ export function StoryStructureCheatSheet() {
                                     >
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="font-medium text-sm">{s.nameTh}</span>
-                                            <Badge variant="outline" className={cn("text-[10px] shrink-0", COMPLEXITY_CLS[s.complexity])}>
+                                            <Badge variant="outline" className={cn("text-[11px] shrink-0", COMPLEXITY_CLS[s.complexity])}>
                                                 {COMPLEXITY_LABEL[s.complexity]}
                                             </Badge>
                                         </div>
@@ -62,7 +62,7 @@ export function StoryStructureCheatSheet() {
                                         <div className="text-xs text-muted-foreground mt-1.5 line-clamp-2">{s.description}</div>
                                         <div className="flex flex-wrap gap-1 mt-2">
                                             {s.genres.slice(0, 3).map(g => (
-                                                <span key={g} className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 chamfered-sm">{g}</span>
+                                                <span key={g} className="text-[11px] text-muted-foreground bg-muted px-1.5 py-0.5 chamfered-sm">{g}</span>
                                             ))}
                                         </div>
                                     </button>
@@ -92,12 +92,12 @@ function StructureDetail({ structure, onBack }: { structure: StoryStructure; onB
 
                     <div className="flex flex-wrap gap-1">
                         {structure.genres.map(g => (
-                            <span key={g} className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 chamfered-sm">{g}</span>
+                            <span key={g} className="text-[11px] text-muted-foreground bg-muted px-1.5 py-0.5 chamfered-sm">{g}</span>
                         ))}
                     </div>
 
                     <div className="space-y-2">
-                        <div className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                        <div className="text-label text-muted-foreground">
                             {structure.positional ? "จังหวะตามตำแหน่ง" : "ขั้นตอน"}
                         </div>
                         {structure.stages.map((st, i) => (
@@ -112,7 +112,7 @@ function StructureDetail({ structure, onBack }: { structure: StoryStructure; onB
                                 <div className="flex-1 pb-2 border-b border-border/40">
                                     <div className="text-sm font-medium">
                                         {st.nameTh ?? st.name}
-                                        {st.nameTh && <span className="text-[10px] text-muted-foreground ml-1.5">{st.name}</span>}
+                                        {st.nameTh && <span className="text-[11px] text-muted-foreground ml-1.5">{st.name}</span>}
                                     </div>
                                     <div className="text-xs text-muted-foreground mt-0.5">{st.desc}</div>
                                 </div>

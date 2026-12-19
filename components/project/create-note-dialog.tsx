@@ -23,7 +23,7 @@ export function CreateNoteDialog({ novelId, chapterId, trigger }: CreateNoteDial
 
         try {
             const result = await createNote({
-                title: "Untitled Note",
+                title: "ตอนไม่มีชื่อ",
                 content: { text: "" }, // Default empty content
                 novelId,
                 linkedToChapterId: chapterId,
@@ -43,7 +43,7 @@ export function CreateNoteDialog({ novelId, chapterId, trigger }: CreateNoteDial
 
             toast.error(result.message)
         } catch (error) {
-            toast.error("Something went wrong")
+            toast.error("เกิดข้อผิดพลาด ลองใหม่อีกครั้ง")
         }
 
         setLoading(false)
@@ -65,7 +65,7 @@ export function CreateNoteDialog({ novelId, chapterId, trigger }: CreateNoteDial
         <Button
             variant="ghost"
             size="sm"
-            className="h-5 text-[10px] ml-auto px-2"
+            className="h-5 text-[11px] ml-auto px-2"
             onClick={handleCreate}
             disabled={loading}
         >

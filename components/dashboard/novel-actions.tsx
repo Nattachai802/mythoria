@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { MoreVertical, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { deleteNovel } from "@/server/novel"
+import { restoreFromTrash } from "@/server/trash"
 
 import {
     DropdownMenu,
@@ -37,13 +38,24 @@ export function NovelActions({ novelId, novelTitle }: NovelActionsProps) {
         try {
             const result = await deleteNovel(novelId)
             if (result.success) {
-                toast.success("Novel deleted successfully")
+                // ลบ = ย้ายลงถังขยะ (deletedAt) จึงเลิกทำได้ทันที และกู้จากถังขยะได้ภายหลัง
+                toast.success(`ย้าย "${novelTitle}" ไปถังขยะแล้ว`, {
+                    description: "กู้คืนได้ภายใน 7 วันที่หน้าถังขยะ",
+                    action: {
+                        label: "เลิกทำ",
+                        onClick: async () => {
+                            const r = await restoreFromTrash("novel", novelId)
+                            if (r.success) { toast.success("กู้คืนแล้ว"); router.refresh() }
+                            else toast.error("กู้คืนไม่สำเร็จ ลองที่หน้าถังขยะ")
+                        },
+                    },
+                })
                 router.refresh()
             } else {
-                toast.error(result.message)
+                toast.error(result.message || "ย้ายไปถังขยะไม่สำเร็จ")
             }
-        } catch (error) {
-            toast.error("Something went wrong")
+        } catch {
+            toast.error("ย้ายไปถังขยะไม่สำเร็จ ลองใหม่อีกครั้ง")
         } finally {
             setIsDeleting(false)
             setIsDeleteDialogOpen(false)
@@ -54,22 +66,21 @@ export function NovelActions({ novelId, novelTitle }: NovelActionsProps) {
         <>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="-mr-2 h-8 w-8">
+                    <Button variant="ghost" size="icon" className="-mr-2 h-8 w-8" aria-label={`ตัวเลือกของ ${novelTitle}`}>
                         <MoreVertical className="h-4 w-4" />
-                        <span className="sr-only">Menu</span>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => router.push(`/dashboard/project/${novelId}`)}>
                         <Pencil className="mr-2 h-4 w-4" />
-                        Edit
+                        เปิดเรื่อง
                     </DropdownMenuItem>
                     <DropdownMenuItem
                         className="text-destructive focus:text-destructive"
                         onClick={() => setIsDeleteDialogOpen(true)}
                     >
                         <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
+                        ย้ายไปถังขยะ
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
@@ -77,10 +88,9 @@ export function NovelActions({ novelId, novelTitle }: NovelActionsProps) {
             <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Are you sure?</DialogTitle>
+                        <DialogTitle>ย้าย &ldquo;{novelTitle}&rdquo; ไปถังขยะ?</DialogTitle>
                         <DialogDescription>
-                            This will permanently delete "{novelTitle}" and all its chapters.
-                            This action cannot be undone.
+                            นิยายและทุกบทจะหายจากชั้นหนังสือ กู้คืนได้ภายใน 7 วันที่หน้าถังขยะ หลังจากนั้นจะถูกลบถาวร
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
@@ -89,14 +99,14 @@ export function NovelActions({ novelId, novelTitle }: NovelActionsProps) {
                             onClick={() => setIsDeleteDialogOpen(false)}
                             disabled={isDeleting}
                         >
-                            Cancel
+                            ยกเลิก
                         </Button>
                         <Button
                             variant="destructive"
                             onClick={handleDelete}
                             disabled={isDeleting}
                         >
-                            {isDeleting ? "Deleting..." : "Delete"}
+                            {isDeleting ? "กำลังย้าย…" : "ย้ายไปถังขยะ"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

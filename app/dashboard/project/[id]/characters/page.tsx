@@ -56,7 +56,7 @@ export default async function CharactersPage({ params, searchParams }: Character
 
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="text-3xl font-bold">ตัวละครและฝ่าย</h1>
+          <h1 className="font-display text-[32px] font-medium leading-tight [text-wrap:balance]">ตัวละครและฝ่าย</h1>
           <p className="text-muted-foreground mt-1">
             ตัวละคร กลุ่ม และตระกูลใน &ldquo;{novelTitle}&rdquo;
           </p>
@@ -72,7 +72,7 @@ export default async function CharactersPage({ params, searchParams }: Character
           <Link href={`/dashboard/project/${novelId}/relationships`}>
             <Button variant="outline">
               <Network className="w-4 h-4 mr-2" />
-              Relationship Board
+              กระดานความสัมพันธ์
             </Button>
           </Link>
           <CreateCharacterButton novelId={novelId} />
@@ -94,7 +94,7 @@ export default async function CharactersPage({ params, searchParams }: Character
       ) : characters.length === 0 ? (
         <div className="text-center py-12">
           <p className="text-muted-foreground mb-4">
-            No characters yet. Create your first character!
+            ยังไม่มีตัวละคร เริ่มสร้างตัวแรกได้เลย
           </p>
           <CreateCharacterButton novelId={novelId} />
         </div>

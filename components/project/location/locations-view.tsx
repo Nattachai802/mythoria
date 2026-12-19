@@ -22,11 +22,11 @@ export function LocationsView({ locations, connections, novelId }: LocationsView
             <TabsList className="mb-4">
                 <TabsTrigger value="map" className="flex items-center gap-2">
                     <Map className="w-4 h-4" />
-                    Map View
+                    มุมมองแผนที่
                 </TabsTrigger>
                 <TabsTrigger value="hierarchy" className="flex items-center gap-2">
                     <List className="w-4 h-4" />
-                    Hierarchy View
+                    มุมมองลำดับชั้น
                 </TabsTrigger>
             </TabsList>
 

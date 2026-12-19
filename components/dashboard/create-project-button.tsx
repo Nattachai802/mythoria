@@ -41,7 +41,7 @@ export function CreateProjectButton({
         const genre = formData.get("genre") as string
 
         if (!title) {
-            toast.error("Please enter a title")
+            toast.error("ใส่ชื่อเรื่องก่อน")
             setLoading(false)
             return
         }
@@ -56,7 +56,7 @@ export function CreateProjectButton({
         })
 
         if (result.success) {
-            toast.success("Project created successfully")
+            toast.success("สร้างนิยายแล้ว")
             setOpen(false)
             // เตรียมข้อมูลจาก Story Bible → พาไปหน้า import ต่อ (reuse flow เดิม)
             if (importBible && result.novel) {
@@ -82,16 +82,16 @@ export function CreateProjectButton({
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px] gap-6">
                 <DialogHeader>
-                    <DialogTitle className="text-xl font-semibold tracking-tight">Create Project</DialogTitle>
+                    <DialogTitle className="text-xl font-semibold tracking-tight">สร้างนิยาย</DialogTitle>
                     <DialogDescription>
-                        Begin your storytelling journey. Fill in the details below.
+                        ตั้งชื่อเรื่องก่อน รายละเอียดอื่นแก้ทีหลังได้
                     </DialogDescription>
                 </DialogHeader>
                 <form action={onSubmit} className="grid gap-4">
                     <div className="grid gap-2">
                         <Label htmlFor="title" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2">
                             <BookType className="w-3.5 h-3.5 text-muted-foreground" />
-                            Title
+                            ชื่อ
                         </Label>
                         <Input
                             id="title"
@@ -105,7 +105,7 @@ export function CreateProjectButton({
                     <div className="grid gap-2">
                         <Label htmlFor="genre" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2">
                             <Sparkles className="w-3.5 h-3.5 text-muted-foreground" />
-                            Genre
+                            แนว
                         </Label>
                         <Input
                             id="genre"
@@ -118,13 +118,13 @@ export function CreateProjectButton({
                     <div className="grid gap-2">
                         <Label htmlFor="description" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2">
                             <AlignLeft className="w-3.5 h-3.5 text-muted-foreground" />
-                            Description
+                            คำอธิบาย
                         </Label>
                         <textarea
                             id="description"
                             name="description"
                             className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-none"
-                            placeholder="Briefly describe your story..."
+                            placeholder="เรื่องนี้เกี่ยวกับอะไร"
                         />
                     </div>
 
@@ -149,10 +149,10 @@ export function CreateProjectButton({
 
                     <DialogFooter className="pt-4">
                         <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={loading}>
-                            Cancel
+                            ยกเลิก
                         </Button>
                         <Button type="submit" disabled={loading}>
-                            {loading ? "Creating..." : "Create Project"}
+                            {loading ? "Creating..." : "สร้างนิยาย"}
                         </Button>
                     </DialogFooter>
                 </form>

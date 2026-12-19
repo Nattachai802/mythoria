@@ -87,7 +87,7 @@ export function StoryCodex({ novelId }: { novelId: string }) {
                     <div className="p-2">
                         {grouped.map(([type, nodes]) => (
                             <div key={type} className="mb-3">
-                                <div className="flex items-center gap-1.5 px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                                <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] uppercase text-muted-foreground">
                                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: meta(type).color }} />
                                     {meta(type).label} <span className="opacity-60">({nodes.length})</span>
                                 </div>
@@ -121,7 +121,7 @@ export function StoryCodex({ novelId }: { novelId: string }) {
                     <>
                         <div className="flex items-start justify-between gap-3 mb-4">
                             <div className="min-w-0">
-                                <Badge variant="secondary" className="text-[10px] mb-1.5" style={{ color: meta(selected.type).color }}>
+                                <Badge variant="secondary" className="text-[11px] mb-1.5" style={{ color: meta(selected.type).color }}>
                                     {meta(selected.type).label}
                                 </Badge>
                                 <h2 className="text-xl font-display font-bold tracking-tight break-words">{selected.label}</h2>
@@ -158,7 +158,7 @@ function ConnGroup({
     if (items.length === 0) return null;
     return (
         <div className="mb-5">
-            <span className="font-technical text-[9px] uppercase tracking-[0.2em] text-muted-foreground">{title}</span>
+            <span className="text-label text-muted-foreground">{title}</span>
             <div className="mt-2 flex flex-col gap-1">
                 {items.map((x, i) => (
                     <button

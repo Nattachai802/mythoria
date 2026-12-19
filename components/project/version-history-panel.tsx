@@ -152,7 +152,7 @@ export function VersionHistoryPanel({ noteId, novelId, children }: VersionHistor
                     {children ? (
                         children
                     ) : (
-                        <Button variant="ghost" size="icon" title="Version History">
+                        <Button aria-label="ประวัติเวอร์ชัน" variant="ghost" size="icon" title="ประวัติเวอร์ชัน">
                             <History className="h-4 w-4" />
                         </Button>
                     )}
@@ -161,7 +161,7 @@ export function VersionHistoryPanel({ noteId, novelId, children }: VersionHistor
                     <SheetHeader>
                         <SheetTitle className="flex items-center gap-2">
                             <History className="h-5 w-5" />
-                            Version History
+                            ประวัติเวอร์ชัน
                         </SheetTitle>
                         <SheetDescription>
                             เก็บ 3 versions ล่าสุด เลือก 2 versions เพื่อเปรียบเทียบ

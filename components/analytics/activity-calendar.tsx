@@ -116,7 +116,7 @@ export function ActivityCalendar({ activity, large = false }: ActivityCalendarPr
                     {/* Month labels row */}
                     <div className={cn("flex", gap)}>
                         {weeks.map((_, wi) => (
-                            <div key={wi} className={cn("flex-shrink-0 text-[9px] text-muted-foreground/60", large ? "w-7" : "w-6")}>
+                            <div key={wi} className={cn("flex-shrink-0 text-[11px] text-muted-foreground/60", large ? "w-7" : "w-6")}>
                                 {monthLabels[wi] ?? ''}
                             </div>
                         ))}

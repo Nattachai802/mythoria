@@ -224,7 +224,7 @@ export function WorldGraph({ novelId, height = 640, highlight }: WorldGraphProps
                 <div className="flex items-center gap-1.5 pointer-events-auto">
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 bg-card/80 backdrop-blur-sm border border-border/70 chamfered-sm" onClick={fetchData}>
+                            <Button aria-label="รีเฟรช" variant="ghost" size="icon" className="h-8 w-8 bg-card/80 backdrop-blur-sm border border-border/70 chamfered-sm" onClick={fetchData}>
                                 <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
                             </Button>
                         </TooltipTrigger>
@@ -232,7 +232,7 @@ export function WorldGraph({ novelId, height = 640, highlight }: WorldGraphProps
                     </Tooltip>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 bg-card/80 backdrop-blur-sm border border-border/70 chamfered-sm" onClick={() => fgRef.current?.zoomToFit(400, 60)}>
+                            <Button aria-label="ขยายเต็ม" variant="ghost" size="icon" className="h-8 w-8 bg-card/80 backdrop-blur-sm border border-border/70 chamfered-sm" onClick={() => fgRef.current?.zoomToFit(400, 60)}>
                                 <Maximize2 className="h-3.5 w-3.5" />
                             </Button>
                         </TooltipTrigger>
@@ -245,13 +245,13 @@ export function WorldGraph({ novelId, height = 640, highlight }: WorldGraphProps
             {typeCounts.length > 0 && (
                 <div className="absolute bottom-4 left-4 z-20 bg-card/85 backdrop-blur-sm border border-border/70 chamfered-sm p-3 max-w-[260px]">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-[family-name:var(--font-technical)]">
+                        <span className="text-[11px] uppercase text-muted-foreground font-[family-name:var(--font-technical)]">
                             ชนิดของโหนด · คลิกเพื่อกรอง
                         </span>
                         {hiddenTypes.size > 0 && (
                             <button
                                 onClick={() => setHiddenTypes(new Set())}
-                                className="text-[10px] text-[var(--forge-gold)] hover:underline"
+                                className="text-[11px] text-[var(--forge-gold)] hover:underline"
                             >
                                 แสดงทั้งหมด
                             </button>

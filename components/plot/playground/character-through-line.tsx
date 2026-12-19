@@ -83,10 +83,10 @@ export function CharacterThroughLine({
                                             {d.scene?.title || "(ฉากไม่มีชื่อ)"}
                                         </span>
                                         {isCurrent && (
-                                            <span className="text-[9px] uppercase tracking-wide text-[var(--forge-amber)] shrink-0">ฉากนี้</span>
+                                            <span className="text-[11px] uppercase tracking-wide text-[var(--forge-amber)] shrink-0">ฉากนี้</span>
                                         )}
                                         {role && (
-                                            <span className={cn("px-1.5 py-0.5 rounded-[3px] text-[8px] uppercase border tracking-wider shrink-0", role.cls)}>
+                                            <span className={cn("px-1.5 py-0.5 rounded-[3px] text-[11px] uppercase border shrink-0", role.cls)}>
                                                 {role.label}
                                             </span>
                                         )}

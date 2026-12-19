@@ -395,7 +395,7 @@ export function LoreDialog({
                         <Tabs defaultValue="basic" className="w-full">
                             <TabsList className="grid w-full grid-cols-3">
                                 <TabsTrigger value="basic">ข้อมูลพื้นฐาน</TabsTrigger>
-                                <TabsTrigger value="timeline">Timeline</TabsTrigger>
+                                <TabsTrigger value="timeline">ไทม์ไลน์</TabsTrigger>
                                 <TabsTrigger value="hierarchy">ลำดับชั้น</TabsTrigger>
                             </TabsList>
 
@@ -403,7 +403,7 @@ export function LoreDialog({
                             <TabsContent value="basic" className="space-y-4 mt-4">
                                 <div className="grid grid-cols-4 gap-4">
                                     <div className="col-span-1">
-                                        <Label htmlFor="icon">Icon</Label>
+                                        <Label htmlFor="icon">ไอคอน</Label>
                                         <Input
                                             id="icon"
                                             value={icon}
@@ -489,7 +489,7 @@ export function LoreDialog({
                                     {(foundCharacters.length > 0 || foundLocations.length > 0 || foundItems.length > 0 || detectedIdeas.length > 0) && (
                                         <div className="mt-4 p-4 rounded-xl border bg-muted/20 space-y-4">
                                             <div className="flex items-center gap-2 border-b pb-2">
-                                                <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
+                                                <Sparkles className="w-4 h-4 text-amber-500" />
                                                 <span className="font-semibold text-sm">เอนทิตีที่ตรวจพบในเนื้อหา (คลิกเพื่อเปิด/ปิดการใช้งานใน Lore นี้)</span>
                                             </div>
 

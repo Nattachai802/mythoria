@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { useState, useEffect } from "react";
 import {
@@ -118,7 +119,7 @@ export function LoreGroupDialog({
 
     const handleDelete = async () => {
         if (!editGroup) return;
-        if (!confirm("ต้องการลบกลุ่มนี้? Lore ในกลุ่มจะไม่ถูกลบ แต่จะถูกยกออกจากกลุ่ม")) return;
+        if (!(await confirmAction("ลบกลุ่มนี้?", "Lore ในกลุ่มไม่ถูกลบ แค่ถูกยกออกจากกลุ่ม", "ลบ"))) return;
 
         setIsDeleting(true);
         try {
@@ -147,7 +148,7 @@ export function LoreGroupDialog({
                 <form onSubmit={handleSubmit} className="space-y-4 px-4 pb-4">
                     <div className="grid grid-cols-4 gap-4">
                         <div className="col-span-1">
-                            <Label htmlFor="icon">Icon</Label>
+                            <Label htmlFor="icon">ไอคอน</Label>
                             <Input
                                 id="icon"
                                 value={icon}

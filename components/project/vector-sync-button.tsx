@@ -123,7 +123,7 @@ export function VectorSyncButton({ novelId, lastSyncedAt }: VectorSyncButtonProp
             <NodeNetwork />
             <div className="flex-1 min-w-0">
                 <div className="text-xs font-medium truncate">ซิงค์ฐานข้อมูล AI</div>
-                <div className="text-[10px] text-muted-foreground truncate">
+                <div className="text-[11px] text-muted-foreground truncate">
                     {lastSync
                         ? `ซิงค์ล่าสุด ${formatDistanceToNow(new Date(lastSync), { addSuffix: true, locale: th })}`
                         : "ยังไม่เคยซิงค์"}

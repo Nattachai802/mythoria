@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { useEffect, useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
     return (
         <div>
             <div className="flex items-center gap-2.5 mb-1">
-                <span className="font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground whitespace-nowrap">{title}</span>
+                <span className="text-label text-muted-foreground whitespace-nowrap">{title}</span>
                 <span className="flex-1 h-px bg-border/50" />
             </div>
             <div className="divide-y divide-border/50">{children}</div>
@@ -44,7 +45,7 @@ export function SaveBadge({ state }: { state: SaveState }) {
     const text = { idle: "", saving: "กำลังบันทึก…", saved: "บันทึกแล้ว", error: "บันทึกไม่สำเร็จ" }[state];
     return (
         <span aria-live="polite" className={cn(
-            "text-[10px] transition-opacity duration-300",
+            "text-[11px] transition-opacity duration-300",
             state === "error" ? "text-red-500" : "text-muted-foreground",
             hidden || !text ? "opacity-0" : "opacity-100",
         )}>
@@ -71,7 +72,7 @@ function HeightChart({ cm }: { cm?: number }) {
                         className={b.me ? "w-full bg-[var(--forge-gold)] transition-[height] duration-500 ease-out" : "w-full bg-muted"}
                         style={{ height: `${(b.h / max) * 100}%` }}
                     />
-                    <span className="mt-1 text-[9px] tabular-nums text-muted-foreground">{b.me ? `${cm}` : b.label}</span>
+                    <span className="mt-1 text-[11px] tabular-nums text-muted-foreground">{b.me ? `${cm}` : b.label}</span>
                 </div>
             ))}
         </div>
@@ -117,8 +118,8 @@ function FieldManager({ novelId, fieldDefs }: { novelId: string; fieldDefs: Char
         if (!res.success) { toast.error("เพิ่มช่องไม่สำเร็จ", { description: res.error }); return; }
         setLabel(""); setOptions(""); router.refresh();
     });
-    const remove = (f: CharacterFieldDef) => {
-        if (!confirm(`ลบช่อง "${f.label}" ออกจากทุกตัวละคร?\nค่าที่กรอกไว้ยังเก็บอยู่ แต่จะไม่แสดง`)) return;
+    const remove = async (f: CharacterFieldDef) => {
+        if (!(await confirmAction(`ลบช่อง "${f.label}" ออกจากทุกตัวละคร?`, "ค่าที่กรอกไว้ยังเก็บอยู่ แต่จะไม่แสดง", "ลบช่อง"))) return;
         start(async () => {
             const res = await deleteCharacterFieldDef(f.id);
             if (!res.success) toast.error("ลบไม่สำเร็จ", { description: res.error });
@@ -139,7 +140,7 @@ function FieldManager({ novelId, fieldDefs }: { novelId: string; fieldDefs: Char
             </div>
             {fieldDefs.map((f) => (
                 <div key={f.id} className="flex items-center justify-between gap-2">
-                    <span>{f.label} <span className="text-[10px] text-muted-foreground">· {TYPE_LABEL[f.type as FieldType] ?? f.type}{f.options?.length ? ` (${f.options.join(", ")})` : ""}</span></span>
+                    <span>{f.label} <span className="text-[11px] text-muted-foreground">· {TYPE_LABEL[f.type as FieldType] ?? f.type}{f.options?.length ? ` (${f.options.join(", ")})` : ""}</span></span>
                     <button type="button" disabled={pending} aria-label={`ลบช่อง ${f.label}`} onClick={() => remove(f)} className="p-1 text-muted-foreground hover:text-red-500 cursor-pointer"><X className="w-3.5 h-3.5" /></button>
                 </div>
             ))}
@@ -280,7 +281,7 @@ export function ProfileSection({
                         if (f.type === "select") {
                             return (
                                 <label key={f.id} className="flex items-baseline justify-between gap-3 py-1.5">
-                                    <span className="font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground">{f.label}</span>
+                                    <span className="text-label text-muted-foreground">{f.label}</span>
                                     <select
                                         value={typeof v === "string" ? v : ""}
                                         onChange={(e) => custom.set(f.id, e.target.value || null)}

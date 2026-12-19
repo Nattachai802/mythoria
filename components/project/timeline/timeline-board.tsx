@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useSyncExternalStore } from "react"
+import { useState, useEffect, useRef, useSyncExternalStore, useCallback } from "react"
 import { createPortal } from "react-dom"
 import {
     DndContext,
@@ -148,17 +148,25 @@ export function TimelineBoard({
     const [showRibbon, setShowRibbon] = useState(threads.length > 0) // เลนปมด้านล่าง: เปิดเองเมื่อมีปม
     const [structureId, setStructureId] = useState<string>("none")
     const [conflicts, setConflicts] = useState<TimelineConflict[] | null>(null)
+    // ตรวจไม่สำเร็จ ≠ ไม่มีขัดแย้ง (เดิม catch แล้วโชว์ว่าเรียบร้อย)
+    const [conflictsFailed, setConflictsFailed] = useState(false)
     const [chapterIssues, setChapterIssues] = useState<Record<string, ChapterIssues>>({})
 
     // Load timeline conflicts once for the toolbar chip (B1). Manual planning board — one eager query is fine.
-    useEffect(() => {
+    const loadConflicts = useCallback(() => {
+        setConflictsFailed(false)
+        setConflicts(null)
         getChapterIssueMap(novelId)
             .then(res => {
                 if (res.success) setConflicts(res.conflicts)
+                else { setConflicts([]); setConflictsFailed(true) }
                 setChapterIssues(res.byChapter)
             })
-            .catch(() => setConflicts([]))
+            .catch(() => { setConflicts([]); setConflictsFailed(true) })
     }, [novelId])
+    useEffect(() => {
+        loadConflicts()
+    }, [loadConflicts])
 
     // ── event → threads map ──
     const eventThreadsMap = useMemo(() => {
@@ -230,7 +238,7 @@ export function TimelineBoard({
         setEvents(prev => prev.map(e => (e.id === id ? { ...e, isCompleted: next } : e)))
         updateTimelineEvent(id, { isCompleted: next }).then((res) => {
             if (res.success) {
-                toast.success(next ? "ฉากนี้เสร็จแล้ว ✓" : "ทำเครื่องหมายเป็นฉบับร่าง")
+                toast.success(next ? "ฉากนี้เสร็จแล้ว ✓" : "ทำเครื่องหมายว่ายังไม่เสร็จ")
             } else {
                 // revert on failure
                 setEvents(prev => prev.map(e => (e.id === id ? { ...e, isCompleted: !next } : e)))
@@ -385,17 +393,24 @@ export function TimelineBoard({
                                     ข้อขัดแย้ง
                                     {conflicts === null ? (
                                         <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" aria-label="กำลังตรวจสอบ" />
+                                    ) : conflictsFailed ? (
+                                        <span className="text-label text-destructive">ตรวจไม่สำเร็จ</span>
                                     ) : conflicts.length > 0 ? (
-                                        <span className={cn("ml-0.5 inline-flex h-4 min-w-4 px-1 items-center justify-center rounded-full text-[10px] font-bold tabular-nums", draftMode ? "bg-muted text-muted-foreground" : "bg-amber-500 text-black")}>
+                                        <span className={cn("ml-0.5 inline-flex h-4 min-w-4 px-1 items-center justify-center rounded-full text-[11px] font-bold tabular-nums", draftMode ? "bg-muted text-muted-foreground" : "bg-amber-500 text-black")}>
                                             {conflicts.length}
                                         </span>
                                     ) : null}
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent align="end" className="w-80 p-3">
-                                <span className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground">ข้อขัดแย้งบนเส้นเวลา</span>
+                                <span className="text-label text-muted-foreground">ข้อขัดแย้งบนเส้นเวลา</span>
                                 <div className="mt-2">
-                                    <TimelineConflictsPanel novelId={novelId} conflicts={conflicts ?? []} />
+                                    {conflictsFailed ? (
+                                        <div className="space-y-2 text-sm">
+                                            <p className="text-destructive">ตรวจข้อขัดแย้งไม่สำเร็จ ผลนี้ยังเชื่อไม่ได้</p>
+                                            <Button size="sm" variant="outline" onClick={loadConflicts}>ลองตรวจใหม่</Button>
+                                        </div>
+                                    ) : <TimelineConflictsPanel novelId={novelId} conflicts={conflicts ?? []} />}
                                 </div>
                             </PopoverContent>
                         </Popover>
@@ -416,7 +431,7 @@ export function TimelineBoard({
                                     <SlidersHorizontal className="h-3.5 w-3.5" />
                                     ตัวกรอง
                                     {activeFilterCount > 0 && (
-                                        <span className="ml-0.5 inline-flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[var(--forge-amber)] text-[10px] font-bold tabular-nums text-black">
+                                        <span className="ml-0.5 inline-flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[var(--forge-amber)] text-[11px] font-bold tabular-nums text-black">
                                             {activeFilterCount}
                                         </span>
                                     )}
@@ -424,7 +439,7 @@ export function TimelineBoard({
                             </PopoverTrigger>
                             <PopoverContent align="end" className="w-64 p-3 space-y-2.5">
                                 <div className="flex items-center justify-between">
-                                    <span className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground">ตัวกรองฉาก</span>
+                                    <span className="text-label text-muted-foreground">ตัวกรองฉาก</span>
                                     {isFiltering && (
                                         <button onClick={clearFilters} className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground hover:text-foreground">
                                             <X className="h-3 w-3" />ล้าง
@@ -442,7 +457,7 @@ export function TimelineBoard({
                                         <SelectContent>
                                             <SelectItem value="all">ทุกสถานะ</SelectItem>
                                             <SelectItem value="completed">เสร็จแล้ว</SelectItem>
-                                            <SelectItem value="draft">ฉบับร่าง</SelectItem>
+                                            <SelectItem value="draft">ยังไม่เสร็จ</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </FilterRow>
@@ -510,10 +525,10 @@ export function TimelineBoard({
                             type="button"
                             onClick={toggleDraft}
                             aria-pressed={draftMode}
-                            title={draftMode ? "โหมดร่าง: ซ่อนคำเตือนบนกระดาน — กดเพื่อแสดง" : "แสดงคำเตือนอยู่ — กดเพื่อกลับโหมดร่าง"}
+                            title={draftMode ? "ซ่อนคำเตือนอยู่ — กดเพื่อแสดง" : "แสดงคำเตือนอยู่ — กดเพื่อซ่อน"}
                             className="inline-flex items-center gap-1.5"
                         >
-                            <PencilLine className="h-3.5 w-3.5" />{draftMode ? "โหมดร่าง" : "โหมดตรวจ"}
+                            <PencilLine className="h-3.5 w-3.5" />{draftMode ? "ซ่อนคำเตือน" : "แสดงคำเตือน"}
                         </button>
 
                         {/* มุมมอง — เลเยอร์ที่ทาบบนกระดาน */}
@@ -530,14 +545,14 @@ export function TimelineBoard({
                                     <Eye className="h-3.5 w-3.5" />
                                     มุมมอง
                                     {lensCount > 0 && (
-                                        <span className="ml-0.5 inline-flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[var(--forge-amber)] text-[10px] font-bold tabular-nums text-black">
+                                        <span className="ml-0.5 inline-flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[var(--forge-amber)] text-[11px] font-bold tabular-nums text-black">
                                             {lensCount}
                                         </span>
                                     )}
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent align="end" className="w-60 p-3 space-y-3">
-                                <span className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground">เลเยอร์ทาบกระดาน</span>
+                                <span className="text-label text-muted-foreground">เลเยอร์ทาบกระดาน</span>
                                 <FilterRow label="ทาบโครงเรื่อง">
                                     <Select value={structureId} onValueChange={setStructureId}>
                                         <SelectTrigger className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>
@@ -564,7 +579,7 @@ export function TimelineBoard({
                                     <span className="inline-flex items-center gap-1.5">
                                         <Milestone className="h-3.5 w-3.5" />แถบ story arc
                                     </span>
-                                    <span className="font-technical text-[9px] uppercase tracking-[0.08em]">
+                                    <span className="text-label">
                                         {showArcs ? "เปิด" : "ปิด"}
                                     </span>
                                 </button>
@@ -583,7 +598,7 @@ export function TimelineBoard({
                                     <span className="inline-flex items-center gap-1.5">
                                         <Activity className="h-3.5 w-3.5" />เส้น tension
                                     </span>
-                                    <span className="font-technical text-[9px] uppercase tracking-[0.08em]">
+                                    <span className="text-label">
                                         {showTension ? "เปิด" : "ปิด"}
                                     </span>
                                 </button>
@@ -602,7 +617,7 @@ export function TimelineBoard({
                                     <span className="inline-flex items-center gap-1.5">
                                         <Route className="h-3.5 w-3.5" />เลนปม
                                     </span>
-                                    <span className="font-technical text-[9px] uppercase tracking-[0.08em]">
+                                    <span className="text-label">
                                         {showRibbon ? "เปิด" : "ปิด"}
                                     </span>
                                 </button>
@@ -733,15 +748,13 @@ function PlotHeaderSlot({ children }: { children: React.ReactNode }) {
 const noopSubscribe = () => () => {}
 
 /**
- * เครื่องมือให้หน้าตาเหมือนแท็บ (plot-page-tabs.tsx): ตัวอักษร technical 13px ไม่มีกรอบ/พื้น
- * เส้นใต้ทองเมื่อเปิดอยู่ (data-state=open ของ Radix popover/sheet)
+ * แถบเครื่องมือ (ไม่ใช่แท็บ): ปุ่มเล็กแบบ ghost มีเส้นคั่นจากแท็บด้านซ้าย — เดิมแต่งให้เหมือนแท็บจนแยกไม่ออกว่าอันไหนเปลี่ยนหน้า อันไหนเปิดเครื่องมือ
  * ponytail: ทับสไตล์ปุ่มของแต่ละ component ด้วย selector ลูก — ไม่ต้องไล่แก้ trigger ทีละไฟล์
  */
 const TAB_LIKE_TOOLS = cn(
-    "flex flex-wrap items-center",
-    "[&_button]:h-auto [&_button]:rounded-none [&_button]:border-0 [&_button]:border-b-2 [&_button]:border-transparent",
-    "[&_button]:bg-transparent [&_button]:shadow-none [&_button]:px-3 [&_button]:py-2 [&_button]:-mb-px",
-    "[&_button]:font-technical [&_button]:text-[13px] [&_button]:normal-case [&_button]:tracking-normal [&_button]:text-muted-foreground",
-    "[&_button:hover]:text-foreground [&_button:hover]:bg-transparent",
-    "[&_button[data-state=open]]:border-[var(--forge-gold)] [&_button[data-state=open]]:text-foreground",
+    "ml-auto flex flex-wrap items-center gap-0.5 border-l border-border pl-2",
+    "[&_button]:h-8 [&_button]:rounded-md [&_button]:border-0 [&_button]:bg-transparent [&_button]:shadow-none [&_button]:px-2.5",
+    "[&_button]:text-sm [&_button]:normal-case [&_button]:tracking-normal [&_button]:text-muted-foreground",
+    "[&_button:hover]:bg-accent [&_button:hover]:text-foreground",
+    "[&_button[data-state=open]]:bg-accent [&_button[data-state=open]]:text-foreground",
 )

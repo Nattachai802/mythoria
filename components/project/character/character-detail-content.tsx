@@ -42,6 +42,7 @@ interface CharacterPowerLite {
 interface CharacterDetailContentProps {
     character: Character;
     novelId: string;
+    novelTitle?: string;
     ideas?: Idea[];
     powers?: CharacterPowerLite[]; // character powers with joined `power` (name, color, maxLevel) + currentLevel
     fieldDefs?: CharacterFieldDef[];
@@ -88,12 +89,12 @@ function Section({
     return (
         <section className={cn("space-y-3", className)}>
             <div className="flex items-center gap-3">
-                <span className="flex items-center gap-2 font-technical text-[10px] uppercase tracking-[0.2em] text-muted-foreground whitespace-nowrap">
+                <span className="flex items-center gap-2 text-label text-muted-foreground whitespace-nowrap">
                     {icon}
                     {title}
                 </span>
                 {meta && (
-                    <span className="font-technical text-[9px] tabular-nums text-muted-foreground/60 whitespace-nowrap">
+                    <span className="font-technical text-[11px] tabular-nums text-muted-foreground/60 whitespace-nowrap">
                         {meta}
                     </span>
                 )}
@@ -108,7 +109,7 @@ function Section({
 function VitalRow({ label, value }: { label: string; value: React.ReactNode }) {
     return (
         <div className="flex items-baseline justify-between gap-3 py-1.5">
-            <span className="font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground">{label}</span>
+            <span className="text-label text-muted-foreground">{label}</span>
             <span className="text-sm font-medium text-right">{value}</span>
         </div>
     );
@@ -117,6 +118,7 @@ function VitalRow({ label, value }: { label: string; value: React.ReactNode }) {
 export function CharacterDetailContent({
     character,
     novelId,
+    novelTitle = "",
     ideas = [],
     powers = [],
     fieldDefs = [],
@@ -150,14 +152,13 @@ export function CharacterDetailContent({
                         <div className="min-w-0">
                             <div className="flex items-center gap-2 mb-2">
                                 <span className="relative flex h-1.5 w-1.5">
-                                    <span className="absolute inline-flex h-full w-full rounded-full bg-[var(--forge-gold)] opacity-75 animate-forge-pulse" />
                                     <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--forge-gold)]" />
                                 </span>
-                                <span className="font-technical text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                                <span className="text-label text-muted-foreground">
                                     แฟ้มประวัติตัวละคร
                                 </span>
                             </div>
-                            <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight">
+                            <h1 className="font-display text-4xl font-medium leading-tight [text-wrap:balance]">
                                 <EditableText character={character} field="name" label="ชื่อตัวละคร" required multiline={false}
                                     placeholder="ชื่อตัวละคร" className="font-display font-bold tracking-tight" />
                             </h1>
@@ -198,7 +199,7 @@ export function CharacterDetailContent({
                     <div className="flex items-center gap-3 shrink-0 pb-1.5">
                         <ExportCharacterDialog
                             characters={[character]}
-                            novelTitle={novelId}
+                            novelTitle={novelTitle}
                             singleCharacter={character}
                             trigger={
                                 <Button variant="ghost" size="icon" className="h-8 w-8 chamfered-sm" aria-label="ส่งออกตัวละคร" title="ส่งออกตัวละคร">
@@ -232,7 +233,7 @@ export function CharacterDetailContent({
                         {/* Vital stats */}
                         <div>
                             <div className="flex items-center gap-2.5 mb-1">
-                                <span className="font-technical text-[10px] uppercase tracking-[0.2em] text-muted-foreground">ข้อมูลพื้นฐาน</span>
+                                <span className="text-label text-muted-foreground">ข้อมูลพื้นฐาน</span>
                                 <span className="flex-1 h-px bg-border/70" />
                             </div>
                             <div className="divide-y divide-border/50">
@@ -246,14 +247,14 @@ export function CharacterDetailContent({
                             </div>
                             <button type="button" onClick={() => select("basic")} title="ไปที่แท็บข้อมูลพื้นฐาน"
                                 className="mt-3 w-full space-y-1.5 text-left -mx-1 px-1 py-1 rounded-sm hover:bg-muted/40 transition-colors duration-200 cursor-pointer">
-                                <span className="block font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground">ข้อมูลพื้นฐานกรอกแล้ว →</span>
+                                <span className="block text-label text-muted-foreground">ข้อมูลพื้นฐานกรอกแล้ว →</span>
                                 {["ตัวตน", "ร่างกาย", "สังคม", "การพูด"].map((label, i) => (
                                     <div key={label} className="flex items-center gap-2">
-                                        <span className="w-14 font-technical text-[9px] text-muted-foreground">{label}</span>
+                                        <span className="w-14 font-technical text-[11px] text-muted-foreground">{label}</span>
                                         <div className="h-1 flex-1 bg-muted overflow-hidden">
                                             <div className="h-full bg-[var(--forge-gold)] transition-[width] duration-500 ease-out" style={{ width: `${completeness[i]}%` }} />
                                         </div>
-                                        <span className="w-8 text-right font-technical text-[9px] tabular-nums text-muted-foreground">{completeness[i]}%</span>
+                                        <span className="w-8 text-right font-technical text-[11px] tabular-nums text-muted-foreground">{completeness[i]}%</span>
                                     </div>
                                 ))}
                             </button>
@@ -262,7 +263,7 @@ export function CharacterDetailContent({
                         {/* Powers — skill bars */}
                         <div>
                             <div className="flex items-center gap-2.5 mb-3">
-                                <span className="flex items-center gap-2 font-technical text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                                <span className="flex items-center gap-2 text-label text-muted-foreground">
                                     <Zap className="w-3 h-3" />
                                     พลัง
                                 </span>
@@ -280,7 +281,7 @@ export function CharacterDetailContent({
                                             <div key={cp.id}>
                                                 <div className="flex items-baseline justify-between gap-2 mb-1">
                                                     <span className="text-sm font-medium truncate">{cp.power?.name || "—"}</span>
-                                                    <span className="font-technical text-[10px] tabular-nums text-muted-foreground shrink-0">
+                                                    <span className="font-technical text-[11px] tabular-nums text-muted-foreground shrink-0">
                                                         {lvl}/{max}
                                                     </span>
                                                 </div>

@@ -129,7 +129,7 @@ export function EditPowerDialog({ power, open, onOpenChange, onSuccess }: EditPo
         });
 
         if (result.success) {
-            toast.success("Power updated successfully");
+            toast.success("บันทึกพลังแล้ว");
             onOpenChange(false);
             onSuccess?.();
         } else {
@@ -144,7 +144,7 @@ export function EditPowerDialog({ power, open, onOpenChange, onSuccess }: EditPo
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Zap className="w-5 h-5" />
-                        Edit Power
+                        แก้ไขพลัง
                     </DialogTitle>
                 </DialogHeader>
 
@@ -170,11 +170,11 @@ export function EditPowerDialog({ power, open, onOpenChange, onSuccess }: EditPo
                                 name="type"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Type</FormLabel>
+                                        <FormLabel>ชนิด</FormLabel>
                                         <Select onValueChange={field.onChange} value={field.value}>
                                             <FormControl>
                                                 <SelectTrigger>
-                                                    <SelectValue placeholder="Select type" />
+                                                    <SelectValue placeholder="เลือกชนิด" />
                                                 </SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
@@ -195,11 +195,11 @@ export function EditPowerDialog({ power, open, onOpenChange, onSuccess }: EditPo
                                 name="rarity"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Rarity</FormLabel>
+                                        <FormLabel>ความหายาก</FormLabel>
                                         <Select onValueChange={field.onChange} value={field.value}>
                                             <FormControl>
                                                 <SelectTrigger>
-                                                    <SelectValue placeholder="Select rarity" />
+                                                    <SelectValue placeholder="เลือกความหายาก" />
                                                 </SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
@@ -222,7 +222,7 @@ export function EditPowerDialog({ power, open, onOpenChange, onSuccess }: EditPo
                                 name="maxLevel"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Max Level</FormLabel>
+                                        <FormLabel>ขั้นสูงสุด</FormLabel>
                                         <FormControl>
                                             <Input type="number" min={1} max={100} {...field} />
                                         </FormControl>
@@ -236,7 +236,7 @@ export function EditPowerDialog({ power, open, onOpenChange, onSuccess }: EditPo
                                 name="color"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Theme Color</FormLabel>
+                                        <FormLabel>สีประจำ</FormLabel>
                                         <FormControl>
                                             <div className="flex gap-2">
                                                 <Input
@@ -277,10 +277,10 @@ export function EditPowerDialog({ power, open, onOpenChange, onSuccess }: EditPo
                             name="description"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Description</FormLabel>
+                                    <FormLabel>คำอธิบาย</FormLabel>
                                     <FormControl>
                                         <Textarea
-                                            placeholder="Describe this power..."
+                                            placeholder="พลังนี้ทำอะไรได้"
                                             className="min-h-[80px]"
                                             {...field}
                                         />
@@ -326,7 +326,7 @@ export function EditPowerDialog({ power, open, onOpenChange, onSuccess }: EditPo
                                                     }
                                                 }}
                                             />
-                                            <Button
+                                            <Button aria-label="เพิ่ม"
                                                 type="button"
                                                 variant="outline"
                                                 size="icon"
@@ -375,10 +375,10 @@ export function EditPowerDialog({ power, open, onOpenChange, onSuccess }: EditPo
                                 variant="outline"
                                 onClick={() => onOpenChange(false)}
                             >
-                                Cancel
+                                ยกเลิก
                             </Button>
                             <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting ? "Saving..." : "Save Changes"}
+                                {isSubmitting ? "Saving..." : "บันทึก"}
                             </Button>
                         </div>
                     </form>

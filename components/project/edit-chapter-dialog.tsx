@@ -37,11 +37,11 @@ export function EditChapterDialog({ chapter, open, onOpenChange }: EditChapterDi
         startTransition(async () => {
             const result = await updateChapter(chapter.id, { title })
             if (result.success) {
-                toast.success("Chapter updated")
+                toast.success("บันทึกบทแล้ว")
                 onOpenChange(false)
                 router.refresh()
             } else {
-                toast.error("Failed to update")
+                toast.error("บันทึกไม่สำเร็จ")
             }
         })
     }
@@ -51,11 +51,11 @@ export function EditChapterDialog({ chapter, open, onOpenChange }: EditChapterDi
             <DialogContent>
                 <form onSubmit={onSubmit}>
                     <DialogHeader>
-                        <DialogTitle>Edit Chapter</DialogTitle>
+                        <DialogTitle>แก้ไขบท</DialogTitle>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
                         <div className="grid gap-2">
-                            <Label htmlFor="title">Title</Label>
+                            <Label htmlFor="title">ชื่อ</Label>
                             <Input
                                 id="title"
                                 value={title}
@@ -65,8 +65,8 @@ export function EditChapterDialog({ chapter, open, onOpenChange }: EditChapterDi
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                        <Button type="submit" disabled={isPending}>Save Changes</Button>
+                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>ยกเลิก</Button>
+                        <Button type="submit" disabled={isPending}>บันทึก</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>

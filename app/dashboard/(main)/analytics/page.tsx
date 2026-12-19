@@ -6,7 +6,7 @@ import { AnalyticsView } from "@/components/analytics/analytics-view";
 
 export default async function AccountAnalyticsPage() {
     const session = await auth.api.getSession({ headers: await headers() });
-    if (!session) return <div className="p-8">Not authenticated</div>;
+    if (!session) return <div className="p-8">เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่</div>;
 
     const result = await getAccountAnalytics(session.user.id);
 

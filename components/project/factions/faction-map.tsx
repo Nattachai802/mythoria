@@ -261,13 +261,13 @@ export function FactionMap({ factions, rels, defections = [], charName, statusOf
                                 </p>
                             </div>
                             <div>
-                                <p className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground mb-1">กลุ่มย่อย</p>
+                                <p className="text-label text-muted-foreground mb-1">กลุ่มย่อย</p>
                                 {kids(sel.id).length ? kids(sel.id).map((k) => (
                                     <button key={k.id} type="button" onClick={() => onSelect(k.id)} className="block text-left hover:text-[var(--forge-amber)] cursor-pointer">· {k.name}</button>
                                 )) : <p className="text-muted-foreground">—</p>}
                             </div>
                             <div>
-                                <p className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground mb-1">ความสัมพันธ์</p>
+                                <p className="text-label text-muted-foreground mb-1">ความสัมพันธ์</p>
                                 {selRels.length ? selRels.map((r) => {
                                     const other = byId.get(r.sourceFactionId === sel.id ? r.targetFactionId : r.sourceFactionId);
                                     const s = REL_STYLE[r.type] ?? REL_STYLE.neutral;

@@ -93,18 +93,18 @@ export function LoreInspectorPanel({
                             <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-1 mb-1">
                                     {typeLabel && (
-                                        <Badge variant="outline" className="text-[9px] uppercase font-bold border-0 px-1.5"
+                                        <Badge variant="outline" className="text-[11px] uppercase font-bold border-0 px-1.5"
                                             style={{ color, background: `${color}15` }}>
                                             {typeLabel}
                                         </Badge>
                                     )}
                                     {entry.era && (
-                                        <Badge variant="outline" className="text-[9px] gap-0.5">
+                                        <Badge variant="outline" className="text-[11px] gap-0.5">
                                             <Clock className="w-2 h-2" />{entry.era.name}
                                         </Badge>
                                     )}
                                     {entry.group && (
-                                        <Badge variant="outline" className="text-[9px] gap-0.5">
+                                        <Badge variant="outline" className="text-[11px] gap-0.5">
                                             <Layers className="w-2 h-2" />{entry.group.name}
                                         </Badge>
                                     )}
@@ -132,7 +132,7 @@ export function LoreInspectorPanel({
                     <div className="flex-1 overflow-y-auto p-4 space-y-4">
                         {/* Content */}
                         <div className="space-y-1.5">
-                            <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">เนื้อหา</h4>
+                            <h4 className="text-[11px] font-bold uppercase text-muted-foreground">เนื้อหา</h4>
                             {text ? (
                                 <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{text}</p>
                             ) : (
@@ -152,7 +152,7 @@ export function LoreInspectorPanel({
                         {/* Children navigation */}
                         {children.length > 0 && (
                             <div className="space-y-1.5">
-                                <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                                <h4 className="text-[11px] font-bold uppercase text-muted-foreground">
                                     node ย่อย ({children.length})
                                 </h4>
                                 <div className="space-y-1">

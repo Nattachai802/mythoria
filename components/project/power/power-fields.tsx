@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { SaveState, type SaveStatus } from "@/components/ui/save-state";
 
 export type ChapterOpt = { id: string; title: string; orderIndex: number | null };
 
@@ -24,17 +25,28 @@ export function ChapterSelect({ label, chapters, value, onChange, emptyLabel = "
     );
 }
 
-/** ช่องข้อความที่บันทึกตอนออกจากช่อง (แบบเดียวกับหน้าสร้างโลก) */
+/** ช่องข้อความที่บันทึกตอนออกจากช่อง · บอกสถานะ กำลังบันทึก/บันทึกแล้ว/ไม่สำเร็จ ข้างชื่อช่อง (เดิมบันทึกเงียบ) */
 export function SaveText({ label, value, onSave, multiline, placeholder, rows = 3 }: {
-    label: string; value: string | null | undefined; onSave: (v: string) => void; multiline?: boolean; placeholder?: string; rows?: number;
+    label: string; value: string | null | undefined; onSave: (v: string) => unknown; multiline?: boolean; placeholder?: string; rows?: number;
 }) {
     const id = useId();
     const [v, setV] = useState(value ?? "");
+    const [status, setStatus] = useState<SaveStatus>("idle");
     useEffect(() => setV(value ?? ""), [value]); // ข้อมูลโหลดใหม่จาก server → ตามค่าล่าสุด
-    const blur = () => { if (v !== (value ?? "")) onSave(v); };
+    const save = async () => {
+        setStatus("saving");
+        const r = await onSave(v);
+        const failed = !!r && typeof r === "object" && "success" in r && !(r as { success: boolean }).success;
+        setStatus(failed ? "error" : "saved");
+        if (!failed) setTimeout(() => setStatus((s) => (s === "saved" ? "idle" : s)), 2000);
+    };
+    const blur = () => { if (v !== (value ?? "")) void save(); };
     return (
         <div className="space-y-1">
-            <label htmlFor={id} className="text-xs text-muted-foreground">{label}</label>
+            <div className="flex items-baseline justify-between gap-2">
+                <label htmlFor={id} className="text-xs text-muted-foreground">{label}</label>
+                <SaveState status={status} onRetry={() => void save()} />
+            </div>
             {multiline
                 ? <Textarea id={id} value={v} rows={rows} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={blur} className="text-sm" />
                 : <Input id={id} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={blur} className="h-8 text-sm" />}

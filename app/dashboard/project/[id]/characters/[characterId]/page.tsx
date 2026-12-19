@@ -33,7 +33,7 @@ export default async function CharacterDetailPage({
     }
 
     const character = result.data;
-    const novelTitle = novelResult.novel?.title || "Project";
+    const novelTitle = novelResult.novel?.title || "นิยาย";
     const ideas = ideasResult.success ? ideasResult.data : [];
     const powers = powersResult.success ? powersResult.data : [];
 
@@ -44,12 +44,13 @@ export default async function CharacterDetailPage({
                     novelId={novelId}
                     novelTitle={novelTitle}
                     items={[
-                        { label: "Characters", href: `/dashboard/project/${novelId}/characters` },
+                        { label: "ตัวละคร", href: `/dashboard/project/${novelId}/characters` },
                         { label: character.name }
                     ]}
                 />
             </div>
             <CharacterDetailContent
+                novelTitle={novelTitle}
                 character={character}
                 novelId={novelId}
                 ideas={ideas}

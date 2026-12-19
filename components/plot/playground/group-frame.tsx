@@ -234,7 +234,7 @@ export function GroupFrame({ group, onUpdate, onRemove }: GroupFrameProps) {
                         className="flex-1 text-2xl font-black text-white truncate cursor-text tracking-wide"
                         style={{ textShadow: '0 1px 6px rgba(0,0,0,0.30)' }}
                         onDoubleClick={(e) => { e.stopPropagation(); setIsEditingLabel(true); }}
-                        title="Double-click to rename"
+                        title="ดับเบิลคลิกเพื่อเปลี่ยนชื่อ"
                     >
                         {group.label}
                     </span>
@@ -247,7 +247,7 @@ export function GroupFrame({ group, onUpdate, onRemove }: GroupFrameProps) {
                         onClick={(e) => { e.stopPropagation(); setShowColorPicker((v) => !v); }}
                         className="w-5 h-5 rounded-full border-2 border-white/60 hover:border-white transition-colors shadow-sm"
                         style={{ backgroundColor: group.color }}
-                        title="Change color"
+                        title="เปลี่ยนสี"
                     />
                     {showColorPicker && (
                         <div
@@ -255,7 +255,7 @@ export function GroupFrame({ group, onUpdate, onRemove }: GroupFrameProps) {
                             style={{ width: 120 }}
                             onMouseDown={(e) => e.stopPropagation()}
                         >
-                            <p className="text-[10px] font-semibold text-muted-foreground uppercase mb-1.5">Color</p>
+                            <p className="text-[11px] font-semibold text-muted-foreground uppercase mb-1.5">สี</p>
                             <div className="grid grid-cols-4 gap-1">
                                 {GROUP_COLORS.map((c) => (
                                     <button
@@ -282,7 +282,7 @@ export function GroupFrame({ group, onUpdate, onRemove }: GroupFrameProps) {
                     onMouseDown={(e) => e.stopPropagation()}
                     onClick={(e) => { e.stopPropagation(); onRemove(group.id); }}
                     className="w-5 h-5 flex items-center justify-center rounded-full bg-white/20 hover:bg-white/40 text-white transition-colors opacity-0 group-hover/frame:opacity-100"
-                    title="Remove Group"
+                    title="ลบกลุ่ม"
                 >
                     <X className="w-3 h-3" />
                 </button>
@@ -310,7 +310,7 @@ export function GroupFrame({ group, onUpdate, onRemove }: GroupFrameProps) {
 
             {/* ── Size indicator (hover) ── */}
             <div
-                className="absolute bottom-2 right-3 text-[10px] font-mono opacity-0 group-hover/frame:opacity-60 transition-opacity pointer-events-none select-none"
+                className="absolute bottom-2 right-3 text-[11px] font-mono opacity-0 group-hover/frame:opacity-60 transition-opacity pointer-events-none select-none"
                 style={{ color: colorConfig.border }}
             >
                 {group.width}×{group.height}

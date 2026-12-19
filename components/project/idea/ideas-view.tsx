@@ -643,7 +643,7 @@ export function IdeasView({ ideas, novelId, chapters = [] }: IdeasViewProps) {
                                                 <Input
                                                     value={editTags}
                                                     onChange={e => setEditTags(e.target.value)}
-                                                    placeholder="Tags (คั่นด้วยจุลภาค เช่น action, twist)"
+                                                    placeholder="แท็ก (คั่นด้วยจุลภาค เช่น action, twist)"
                                                     className="h-7 text-xs"
                                                 />
                                             )}

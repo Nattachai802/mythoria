@@ -98,14 +98,17 @@ export default async function AiControlPage() {
                     </div>
                 </div>
 
-                <LiveFeatureGrids
-                    groups={[
-                        { heading: "แอป", features: nextjsFeatures },
-                        { heading: "Python", features: pythonFeatures },
-                    ]}
-                />
+                <LiveFeatureGrids groups={[{ heading: "ฟีเจอร์ AI ในแอป", features: nextjsFeatures }]} />
 
                 <RecentRunsSection runs={data.recentRuns} />
+
+                {/* ponytail: <details> ของเบราว์เซอร์พอ — ส่วนนักพัฒนาไม่ต้องโผล่ให้นักเขียนเห็นตั้งแต่แรก */}
+                <details className="group rounded-lg border border-border">
+                    <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground">
+                        สำหรับนักพัฒนา
+                    </summary>
+                    <div className="space-y-6 border-t border-border p-4">
+                <LiveFeatureGrids groups={[{ heading: "งานเบื้องหลัง (Python)", features: pythonFeatures }]} />
 
                 <ModelMapSection features={data.features} />
 
@@ -116,6 +119,8 @@ export default async function AiControlPage() {
                     </kbd>{" "}
                     · โควตารีเซ็ตที่เที่ยงคืน
                 </p>
+                    </div>
+                </details>
             </div>
         </PageWrapper>
     );

@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
@@ -114,7 +115,7 @@ export function LibrarianPanel({ novelId, onSources, className }: LibrarianPanel
 
     const handleClear = useCallback(async () => {
         if (messages.length === 0) return;
-        if (!confirm("ล้างประวัติการสนทนากับบรรณารักษ์ทั้งหมด?")) return;
+        if (!(await confirmAction("ล้างประวัติการสนทนากับบรรณารักษ์ทั้งหมด?", "ย้อนกลับไม่ได้", "ล้างประวัติ"))) return;
         const res = await clearLibrarianThread(novelId);
         if (res.success) {
             setMessages([]);
@@ -134,7 +135,7 @@ export function LibrarianPanel({ novelId, onSources, className }: LibrarianPanel
                     <span className="font-semibold text-sm">บรรณารักษ์</span>
                 </div>
                 {messages.length > 0 && (
-                    <Button
+                    <Button aria-label="ล้างประวัติ"
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 text-muted-foreground hover:text-destructive"
@@ -212,7 +213,7 @@ export function LibrarianPanel({ novelId, onSources, className }: LibrarianPanel
                         )}
                     </Button>
                 </div>
-                <p className="text-[10px] text-muted-foreground mt-1.5 px-1">
+                <p className="text-[11px] text-muted-foreground mt-1.5 px-1">
                     ตอบจากเนื้อหาที่ Vector Sync แล้วเท่านั้น · กด Enter เพื่อส่ง
                 </p>
             </div>
@@ -354,7 +355,7 @@ function AssistantMessage({
                                             <Network className="w-3 h-3 text-muted-foreground shrink-0" />
                                         )}
                                         <span className="truncate min-w-0">{s.title}</span>
-                                        <Badge variant="outline" className="text-[10px] font-normal shrink-0">
+                                        <Badge variant="outline" className="text-[11px] font-normal shrink-0">
                                             {s.type}
                                         </Badge>
                                     </div>
@@ -422,7 +423,7 @@ function SourceGroup({
 
     return (
         <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground/80">
+            <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-muted-foreground/80">
                 <Icon className={cn("w-3 h-3", tone === "search" && "text-amber-500")} />
                 <span>{label}</span>
                 <span className="tabular-nums">{sources.length}</span>

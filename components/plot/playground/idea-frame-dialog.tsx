@@ -293,7 +293,7 @@ export function IdeaFilmCard(props: IdeaFilmCardProps) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 [@media(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 transition-opacity text-muted-foreground hover:text-foreground shrink-0"
+                    className="h-7 w-7 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 [@media(pointer:fine)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 transition-opacity text-muted-foreground hover:text-foreground shrink-0"
                     onClick={(e) => { e.stopPropagation(); e.preventDefault(); }}
                     onPointerDown={(e) => e.stopPropagation()}
                     title="การกระทำของการ์ด"
@@ -425,15 +425,15 @@ export function IdeaFilmCard(props: IdeaFilmCardProps) {
                 ))}
               </span>
             )}
-            <span className="ml-auto shrink-0 font-technical text-[9px] tracking-wider text-muted-foreground/50">{frameNumber(item, frameNo)}</span>
+            <span className="ml-auto shrink-0 font-technical text-[11px] text-muted-foreground/50">{frameNumber(item, frameNo)}</span>
           </div>
         </div>
       </Card>
       </PopoverTrigger>
 
       {isOver && children.length === 0 && (
-        <div className="mt-1.5 h-8 border-2 border-dashed border-primary/30 rounded bg-primary/5 flex items-center justify-center text-[10px] text-primary">
-          Drop items here
+        <div className="mt-1.5 h-8 border-2 border-dashed border-primary/30 rounded bg-primary/5 flex items-center justify-center text-[11px] text-primary">
+          วางที่นี่
         </div>
       )}
 
@@ -446,19 +446,19 @@ export function IdeaFilmCard(props: IdeaFilmCardProps) {
                 <div className="flex items-center justify-between mb-2 pb-1 border-b border-purple-200">
                   <div className="flex items-center gap-1 text-purple-600">
                     <StickyNoteIcon className="w-3 h-3" />
-                    <span className="text-[10px] font-semibold uppercase">Note</span>
+                    <span className="text-[11px] font-semibold uppercase">โน้ต</span>
                   </div>
                   {onRemoveChild && (
                     <button
                       onClick={(e) => { e.stopPropagation(); onRemoveChild(note.id); }}
-                      className="text-purple-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="text-purple-400 hover:text-red-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity"
                     >
                       <X className="w-3 h-3" />
                     </button>
                   )}
                 </div>
                 <p className="text-xs text-purple-900 whitespace-pre-wrap leading-relaxed">
-                  {note.content || <span className="text-purple-400 italic">Empty note...</span>}
+                  {note.content || <span className="text-purple-400 italic">โน้ตว่าง</span>}
                 </p>
               </div>
               <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-purple-500 rounded-full border-2 border-white shadow-sm" />
@@ -781,7 +781,7 @@ function IdeaFrameDialog({
           type="button"
           onClick={() => setQuickNoteKind(null)}
           className={cn(
-            "text-[10px] px-2 py-0.5 rounded border transition-colors",
+            "text-[11px] px-2 py-0.5 rounded border transition-colors",
             !quickNoteKind ? "border-yellow-500/50 bg-yellow-500/15 text-yellow-700 dark:text-yellow-400" : "border-border/60 text-muted-foreground hover:border-border"
           )}
         >
@@ -973,7 +973,7 @@ function IdeaFrameDialog({
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-52 p-1" onClick={(e) => e.stopPropagation()}>
-          <p className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground/70 font-technical">
+          <p className="px-2 py-1 text-[11px] uppercase tracking-wide text-muted-foreground/70 font-technical">
             ผูก “{child.title}” ไว้ใต้
           </p>
           <button
@@ -1050,16 +1050,16 @@ function IdeaFrameDialog({
             )}
             <span className={cn("truncate font-medium text-foreground", isDummy && "italic text-muted-foreground")} title={isDummy ? `${child.title} (Dummy — ยังไม่อยู่ในคลัง)` : child.title}>
               {child.title}
-              {isDummy && !compact && <span className="text-[10px] text-muted-foreground font-normal ml-1">(Dummy)</span>}
+              {isDummy && !compact && <span className="text-[11px] text-muted-foreground font-normal ml-1">(Dummy)</span>}
             </span>
-            {isCharacter && !compact && <span className={cn("text-[10px] shrink-0", rm.text)}>{rm.label}</span>}
+            {isCharacter && !compact && <span className={cn("text-[11px] shrink-0", rm.text)}>{rm.label}</span>}
             {nestLabel && !compact && (
-              <span className="shrink-0 text-[9px] uppercase tracking-wide text-muted-foreground/60 font-technical" title="อนุมานจากข้อมูลในคลัง — กดปุ่มลูกศรเพื่อผูกเอง">
+              <span className="shrink-0 text-[11px] uppercase tracking-wide text-muted-foreground/60 font-technical" title="อนุมานจากข้อมูลในคลัง — กดปุ่มลูกศรเพื่อผูกเอง">
                 {nestLabel}
               </span>
             )}
             {realFaction?.type && !compact && (
-              <span className="text-[9px] uppercase tracking-wide text-muted-foreground/70 shrink-0">{realFaction.type}</span>
+              <span className="text-[11px] uppercase tracking-wide text-muted-foreground/70 shrink-0">{realFaction.type}</span>
             )}
             <span className="flex-1" />
             {/* คอลัมน์แคบ: ปุ่มไม่กินที่จนกว่าจะชี้ — ชื่อได้ความกว้างเต็ม (w-0 ยังโฟกัสด้วยคีย์บอร์ดได้) */}
@@ -1108,7 +1108,7 @@ function IdeaFrameDialog({
             <div className="mt-1 ml-[18px] flex flex-wrap items-center gap-1">
               {linkedIdeas.map((idea: any) => (
                 <span key={idea.id}
-                  className="group/idea inline-flex items-center gap-1 pl-1.5 pr-1 py-0.5 rounded border border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-600 dark:text-amber-400"
+                  className="group/idea inline-flex items-center gap-1 pl-1.5 pr-1 py-0.5 rounded border border-amber-500/30 bg-amber-500/10 text-[11px] text-amber-600 dark:text-amber-400"
                   title={idea.summary || idea.content || idea.title}>
                   <Lightbulb className="w-2.5 h-2.5 shrink-0" />
                   <span className="truncate max-w-[140px]">{idea.title}</span>
@@ -1120,7 +1120,7 @@ function IdeaFrameDialog({
                 </span>
               ))}
               {allLinkedIdeas.length > linkedIdeas.length && onUpdateChild && (
-                <button onClick={() => onUpdateChild(item.id, child.id, { pinnedIdeaIds: undefined })} className="text-[10px] text-muted-foreground hover:text-foreground underline underline-offset-2">
+                <button onClick={() => onUpdateChild(item.id, child.id, { pinnedIdeaIds: undefined })} className="text-[11px] text-muted-foreground hover:text-foreground underline underline-offset-2">
                   +{allLinkedIdeas.length - linkedIdeas.length} ซ่อนอยู่ · แสดงทั้งหมด
                 </button>
               )}
@@ -1558,7 +1558,7 @@ function IdeaFrameDialog({
                         {col(us, "ฝ่ายเรา", "text-amber-700 dark:text-amber-400")}
                         <div aria-hidden="true" className="flex flex-col items-center">
                           <span className="w-px flex-1 bg-border" />
-                          <span className="py-1 text-[10px] text-muted-foreground">ปะทะ</span>
+                          <span className="py-1 text-[11px] text-muted-foreground">ปะทะ</span>
                           <span className="w-px flex-1 bg-border" />
                         </div>
                         {col(them, "ฝ่ายตรงข้าม", "text-red-600 dark:text-red-400")}

@@ -108,11 +108,11 @@ export function PowerRulesPanel({ novelId, rules, powers, hasLegacyLimitations }
                             <li key={rule.id} className="chamfered border border-border bg-card/60 px-4 py-3 flex items-start gap-3">
                                 <div className="min-w-0 flex-1 space-y-1.5">
                                     <div className="flex items-center gap-2 flex-wrap">
-                                        <span className={cn("text-[10px] px-1.5 py-0.5 rounded border", kindStyle[kind])}>
+                                        <span className={cn("text-[11px] px-1.5 py-0.5 rounded border", kindStyle[kind])}>
                                             {KINDS[kind].label}
                                         </span>
                                         <span
-                                            className="text-[10px] px-1.5 py-0.5 rounded border border-border text-muted-foreground"
+                                            className="text-[11px] px-1.5 py-0.5 rounded border border-border text-muted-foreground"
                                             title={SEVERITIES[severity].hint}
                                         >
                                             {SEVERITIES[severity].label}

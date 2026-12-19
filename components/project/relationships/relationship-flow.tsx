@@ -225,7 +225,7 @@ export function RelationshipFlow({
 
         if (exists) {
             console.log("❌ Relationship already exists");
-            toast.error("Relationship already exists between these characters");
+            toast.error("ตัวละครคู่นี้มีความสัมพันธ์อยู่แล้ว");
             return;
         }
 
@@ -252,7 +252,7 @@ export function RelationshipFlow({
         });
 
         if (result.success) {
-            toast.success("Relationship created!");
+            toast.success("สร้างความสัมพันธ์แล้ว");
 
             // Add edge visually immediately
             const newEdge = {
@@ -340,7 +340,7 @@ export function RelationshipFlow({
             <Dialog open={isConnectDialogOpen} onOpenChange={setIsConnectDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Create Relationship</DialogTitle>
+                        <DialogTitle>สร้างความสัมพันธ์</DialogTitle>
                         <DialogDescription>
                             Define the relationship between <strong>{getCharName(pendingConnection?.source || null)}</strong> and <strong>{getCharName(pendingConnection?.target || null)}</strong>
                         </DialogDescription>
@@ -348,7 +348,7 @@ export function RelationshipFlow({
 
                     <div className="space-y-4 py-4">
                         <div className="space-y-2">
-                            <Label>Relationship Type</Label>
+                            <Label>ชนิดความสัมพันธ์</Label>
                             <Select value={relType} onValueChange={setRelType}>
                                 <SelectTrigger>
                                     <SelectValue />
@@ -368,7 +368,7 @@ export function RelationshipFlow({
                             <Textarea
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Describe the relationship..."
+                                placeholder="ทั้งคู่เกี่ยวข้องกันอย่างไร"
                                 rows={2}
                             />
                         </div>
@@ -376,10 +376,10 @@ export function RelationshipFlow({
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsConnectDialogOpen(false)}>
-                            Cancel
+                            ยกเลิก
                         </Button>
                         <Button onClick={handleCreateConnection} disabled={isCreating}>
-                            {isCreating ? "Creating..." : "Create Relationship"}
+                            {isCreating ? "Creating..." : "สร้างความสัมพันธ์"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

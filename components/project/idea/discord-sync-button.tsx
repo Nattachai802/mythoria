@@ -31,14 +31,14 @@ export function DiscordSyncButton({ novelId, onSyncComplete }: DiscordSyncButton
                     // Refresh the page to show new ideas
                     window.location.reload();
                 } else {
-                    toast.info("No new ideas to sync");
+                    toast.info("ไม่มีไอเดียใหม่");
                 }
             } else {
                 toast.error(result.error || "Sync failed");
             }
         } catch (error) {
             console.error("Sync error:", error);
-            toast.error("Failed to sync ideas");
+            toast.error("ดึงไอเดียไม่สำเร็จ");
         } finally {
             setIsSyncing(false);
         }
@@ -55,7 +55,7 @@ export function DiscordSyncButton({ novelId, onSyncComplete }: DiscordSyncButton
             {isSyncing ? (
                 <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    Syncing...
+                    กำลังดึง…
                 </>
             ) : lastSynced > 0 ? (
                 <>
@@ -65,7 +65,7 @@ export function DiscordSyncButton({ novelId, onSyncComplete }: DiscordSyncButton
             ) : (
                 <>
                     <Cloud className="w-4 h-4" />
-                    Sync Discord
+                    ดึงจาก Discord
                 </>
             )}
         </Button>

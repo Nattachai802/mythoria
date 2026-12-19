@@ -30,11 +30,11 @@ export function DeleteChapterDialog({ chapter, open, onOpenChange }: DeleteChapt
         startTransition(async () => {
             const result = await deleteChapter(chapter.id)
             if (result.success) {
-                toast.success("Chapter deleted")
+                toast.success("ลบบทแล้ว")
                 onOpenChange(false)
                 router.refresh()
             } else {
-                toast.error("Failed to delete")
+                toast.error("ลบไม่สำเร็จ")
             }
         })
     }
@@ -43,19 +43,19 @@ export function DeleteChapterDialog({ chapter, open, onOpenChange }: DeleteChapt
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogTitle>แน่ใจไหม?</AlertDialogTitle>
                     <AlertDialogDescription>
                         This will permanently delete "{chapter.title}".
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
                     <AlertDialogAction
                         onClick={(e) => { e.preventDefault(); onDelete(); }}
                         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         disabled={isPending}
                     >
-                        Delete
+                        ลบ
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

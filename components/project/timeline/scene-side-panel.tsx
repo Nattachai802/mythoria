@@ -104,7 +104,7 @@ export function SceneSidePanel({ event, chapterTitle, sceneIndex, threads, onClo
                             event.plotStatus === "confirmed" && "translate-x-full",
                         )}
                     />
-                    {([[null, "ร่าง"], ["confirmed", "แน่นอนแล้ว"]] as const).map(([v, text]) => {
+                    {([[null, "ยังไม่ยืนยัน"], ["confirmed", "ยืนยันแล้ว"]] as const).map(([v, text]) => {
                         const on = (event.plotStatus ?? null) === v
                         return (
                             <button key={text} type="button" role="radio" aria-checked={on} onClick={() => setPlotStatus(v)}
@@ -150,7 +150,7 @@ export function SceneSidePanel({ event, chapterTitle, sceneIndex, threads, onClo
                         <div className="flex flex-wrap gap-1">
                             {(allPeople ? peopleList : peopleList.slice(0, PEOPLE_MAX)).map(n => (
                                 <span key={n} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted py-0.5 pl-0.5 pr-2 text-xs animate-in fade-in duration-150">
-                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--steel-800)] text-[10px] font-medium text-[var(--forge-gold)]">{n.trim().replace(/^[เแโใไ]/, "").charAt(0)}</span>
+                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--steel-800)] text-[11px] font-medium text-[var(--forge-gold)]">{n.trim().replace(/^[เแโใไ]/, "").charAt(0)}</span>
                                     <span className="truncate">{n}</span>
                                 </span>
                             ))}
@@ -182,7 +182,7 @@ export function SceneSidePanel({ event, chapterTitle, sceneIndex, threads, onClo
                         <ol className="space-y-0.5 text-xs">
                             {(allIdeas ? items : items.slice(0, IDEAS_MAX)).map((it: any, i: number) => (
                                 <li key={it.id} className="flex items-center gap-2 rounded px-1 py-0.5">
-                                    <span className="w-4 shrink-0 text-right font-mono text-[10px] tabular-nums text-muted-foreground">{i + 1}</span>
+                                    <span className="w-4 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted-foreground">{i + 1}</span>
                                     <span className="min-w-0 flex-1 truncate">{it.title || "ไม่มีชื่อ"}</span>
                                     {it.keyMomentLabel && <Star className="h-3 w-3 shrink-0 fill-[var(--forge-amber)] text-[var(--forge-amber)]" aria-label="เหตุการณ์สำคัญ" />}
                                 </li>

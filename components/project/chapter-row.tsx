@@ -185,7 +185,7 @@ export function ChapterRow({
                 )}
 
                 {/* Actions */}
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity shrink-0">
                     <ChapterSummaryButton
                         chapterId={chapter.id}
                         novelId={novelId}
@@ -200,7 +200,7 @@ export function ChapterRow({
                         novelId={novelId}
                         chapterId={chapter.id}
                         trigger={
-                            <Button size="icon" variant="ghost" className="h-7 w-7" title="Add Note">
+                            <Button aria-label="เพิ่มโน้ต" size="icon" variant="ghost" className="h-7 w-7" title="เพิ่มโน้ต">
                                 <Plus className="h-3 w-3" />
                             </Button>
                         }

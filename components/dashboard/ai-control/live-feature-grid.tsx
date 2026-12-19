@@ -135,7 +135,7 @@ export function LiveFeatureGrids({
                                                         style={{
                                                             width: `${pct}%`,
                                                             background: isHot
-                                                                ? "var(--forge-gold)"
+                                                                ? "var(--warning)"
                                                                 : "oklch(0.60 0.02 250)",
                                                         }}
                                                     />

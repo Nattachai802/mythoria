@@ -90,7 +90,7 @@ export function CharacterJourney({ characterId, novelId }: CharacterJourneyProps
 
     return (
         <div className="space-y-2">
-            <div className="flex items-center gap-2 mb-1 font-technical text-[9px] uppercase tracking-[0.15em] text-muted-foreground tabular-nums">
+            <div className="flex items-center gap-2 mb-1 text-label text-muted-foreground tabular-nums">
                 <MapPin className="h-3 w-3" />
                 {journey.length} จุดที่ AI บันทึกตำแหน่ง
             </div>
@@ -116,7 +116,7 @@ export function CharacterJourney({ characterId, novelId }: CharacterJourneyProps
                                 {showChapterHeader && (
                                     <div className="relative flex items-center gap-2 pl-10 pt-3 pb-1.5 first:pt-0">
                                         <span className="absolute left-[9px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-sm border border-border bg-background" />
-                                        <span className="font-technical text-[10px] uppercase tracking-[0.12em] text-foreground/70">
+                                        <span className="text-label text-foreground/70">
                                             {point.chapterTitle || "ไม่ได้จัดเข้าบท"}
                                         </span>
                                     </div>
@@ -155,13 +155,13 @@ export function CharacterJourney({ characterId, novelId }: CharacterJourneyProps
                                                 {/* Status info */}
                                                 <div className="flex items-center gap-2 mt-1.5">
                                                     {point.health !== null && (
-                                                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                                                        <Badge variant="secondary" className="text-[11px] px-1.5 py-0">
                                                             <Heart className="h-2.5 w-2.5 mr-0.5 text-red-500" />
                                                             {point.health}%
                                                         </Badge>
                                                     )}
                                                     {point.mood && (
-                                                        <span className="text-[10px] text-muted-foreground">
+                                                        <span className="text-[11px] text-muted-foreground">
                                                             {point.mood}
                                                         </span>
                                                     )}
@@ -169,7 +169,7 @@ export function CharacterJourney({ characterId, novelId }: CharacterJourneyProps
                                             </div>
 
                                             {/* Arrow indicator */}
-                                            <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                                            <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity" />
                                         </div>
                                     </Link>
                                 </div>

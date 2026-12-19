@@ -84,10 +84,10 @@ export function RelationshipView({
                     <span className="text-sm font-medium text-muted-foreground">Filter by:</span>
                     <Select value={selectedChapter} onValueChange={setSelectedChapter}>
                         <SelectTrigger className="w-[250px]">
-                            <SelectValue placeholder="Select chapter" />
+                            <SelectValue placeholder="เลือกบท" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">All Chapters</SelectItem>
+                            <SelectItem value="all">ทุกบท</SelectItem>
                             {chapters.map((chapter) => (
                                 <SelectItem key={chapter.id} value={chapter.id}>
                                     Chapter {chapter.orderIndex}: {chapter.title}
@@ -105,7 +105,7 @@ export function RelationshipView({
 
             {isLoading ? (
                 <div className="text-center py-12">
-                    <p className="text-muted-foreground">Loading...</p>
+                    <p className="text-muted-foreground">กำลังโหลด…</p>
                 </div>
             ) : filteredCharacters.length < 2 ? (
                 <div className="text-center py-12 border rounded-lg bg-muted/20">
@@ -121,11 +121,11 @@ export function RelationshipView({
                         <TabsList>
                             <TabsTrigger value="graph" className="flex items-center gap-2">
                                 <Share2 className="w-4 h-4" />
-                                Graph View
+                                มุมมองกราฟ
                             </TabsTrigger>
                             <TabsTrigger value="matrix" className="flex items-center gap-2">
                                 <Grid3X3 className="w-4 h-4" />
-                                Matrix View
+                                มุมมองตาราง
                             </TabsTrigger>
                         </TabsList>
                     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -193,7 +194,7 @@ function TreeNode({
     }, [searchQuery, locations]);
 
     const handleDelete = async () => {
-        if (!confirm(`ต้องการลบสถานที่ "${location.name}" หรือไม่? (สถานที่ย่อยภายใต้ตัวนี้จะกลายเป็นสถานที่อิสระ)`)) {
+        if (!(await confirmAction(`ลบสถานที่ "${location.name}"?`, "สถานที่ย่อยภายใต้ตัวนี้จะกลายเป็นสถานที่อิสระ", "ลบ"))) {
             return;
         }
 
@@ -268,7 +269,7 @@ function TreeNode({
             >
                 {/* ปุ่มพับ/กางของกิ่งไม้ */}
                 {filteredChildren.length > 0 ? (
-                    <Button
+                    <Button aria-label="ถัดไป"
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground flex-shrink-0 z-20"
@@ -309,7 +310,7 @@ function TreeNode({
                                     {location.type && (
                                         <Badge
                                             variant="secondary"
-                                            className={`${badgeStyle} text-[10px] font-medium py-0 px-2 rounded-full`}
+                                            className={`${badgeStyle} text-[11px] font-medium py-0 px-2 rounded-full`}
                                         >
                                             {location.type}
                                         </Badge>
@@ -317,7 +318,7 @@ function TreeNode({
                                     {isDraft && (
                                         <Badge 
                                             variant="outline" 
-                                            className="bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 text-[9px] py-0 px-1.5 rounded-full border-zinc-300/30 flex items-center gap-0.5"
+                                            className="bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 text-[11px] py-0 px-1.5 rounded-full border-zinc-300/30 flex items-center gap-0.5"
                                         >
                                             🌫️ ยังไม่สำรวจ
                                         </Badge>
@@ -338,7 +339,7 @@ function TreeNode({
                                     novelId={novelId}
                                     defaultParentId={location.id}
                                     trigger={
-                                        <Button
+                                        <Button aria-label="เพิ่มพื้นที่รอง"
                                             variant="ghost"
                                             size="icon"
                                             className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/5 rounded-full"
@@ -354,7 +355,7 @@ function TreeNode({
                             <MapButton novelId={novelId} locationId={location.id} />
 
                             <Link href={`/dashboard/project/${novelId}/locations/${location.id}`}>
-                                <Button
+                                <Button aria-label="ดูรายละเอียด"
                                     variant="ghost"
                                     size="icon"
                                     className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full"
@@ -367,7 +368,7 @@ function TreeNode({
 
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button 
+                                    <Button aria-label="ตัวเลือกเพิ่มเติม" 
                                         variant="ghost" 
                                         size="icon" 
                                         className="h-7 w-7 rounded-full"

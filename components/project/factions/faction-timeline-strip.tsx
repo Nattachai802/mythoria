@@ -23,7 +23,7 @@ export function FactionTimelineStrip({ factions, chapters, presets, selectedChap
 
     return (
         <div className="px-4 pb-4">
-            <div className="font-technical text-[10px] uppercase tracking-[0.12em] text-muted-foreground mb-2">ไทม์ไลน์ฝ่าย</div>
+            <div className="text-label text-muted-foreground mb-2">ไทม์ไลน์ฝ่าย</div>
             <div className="grid grid-cols-[minmax(6rem,9rem)_1fr] gap-x-3 gap-y-1.5 items-center text-xs">
                 {rows.map((f) => (
                     <div key={f.id} className="contents">
@@ -45,10 +45,10 @@ export function FactionTimelineStrip({ factions, chapters, presets, selectedChap
                     </div>
                 ))}
             </div>
-            <div className="flex justify-between text-[10px] text-muted-foreground mt-1 ml-[calc(min(9rem,_100%)+0.75rem)]">
+            <div className="flex justify-between text-[11px] text-muted-foreground mt-1 ml-[calc(min(9rem,_100%)+0.75rem)]">
                 <span>บท {chapters[0].orderIndex}</span><span>บท {chapters[chapters.length - 1].orderIndex}</span>
             </div>
-            <div className="flex flex-wrap gap-3 mt-1.5 text-[10px] text-muted-foreground">
+            <div className="flex flex-wrap gap-3 mt-1.5 text-[11px] text-muted-foreground">
                 {used.map((m) => <span key={m!.key} className="inline-flex items-center gap-1"><span className="w-2 h-2" style={{ background: m!.color }} />{m!.label}</span>)}
                 <span className="ml-auto">ตั้งสถานะตามบทได้ที่ &ldquo;ไทม์ไลน์สถานะ&rdquo; ในรายละเอียดฝ่าย</span>
             </div>

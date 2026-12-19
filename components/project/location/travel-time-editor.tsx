@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/project/choice-dialog";
 
 import { useState } from "react";
 import { Clock, Save, Loader2, MapPin, Trash2, Link2 } from "lucide-react";
@@ -119,7 +120,7 @@ export function TravelTimeEditor({
     };
 
     const handleDelete = async () => {
-        if (!confirm("ต้องการลบการเชื่อมต่อนี้?")) return;
+        if (!(await confirmAction("ลบเส้นทางเชื่อมนี้?", "", "ลบ"))) return;
 
         setIsDeleting(true);
         try {

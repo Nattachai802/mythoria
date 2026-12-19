@@ -108,7 +108,7 @@ export function ManageFactionDialog({
         });
 
         if (result.success) {
-            toast.success("Joined faction successfully");
+            toast.success("เข้าร่วมฝ่ายแล้ว");
             onOpenChange(false);
             onSuccess?.();
             console.log("Joined faction");
@@ -137,11 +137,11 @@ export function ManageFactionDialog({
             });
 
             if (joinResult.success) {
-                toast.success("Faction created and joined");
+                toast.success("สร้างฝ่ายและเข้าร่วมแล้ว");
                 onOpenChange(false);
                 onSuccess?.();
             } else {
-                toast.error("Faction created but failed to join");
+                toast.error("สร้างฝ่ายแล้ว แต่ใส่ตัวละครเข้าไม่สำเร็จ");
                 // Refresh list at least
                 onSuccess?.();
             }
@@ -155,16 +155,16 @@ export function ManageFactionDialog({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent className="w-full sm:max-w-[425px] overflow-y-auto">
                 <SheetHeader>
-                    <SheetTitle>Manage Faction</SheetTitle>
+                    <SheetTitle>จัดการฝ่าย</SheetTitle>
                     <SheetDescription>
-                        Assign this character to a faction or create a new one.
+                        ใส่ตัวละครเข้าฝ่ายที่มีอยู่ หรือสร้างฝ่ายใหม่
                     </SheetDescription>
                 </SheetHeader>
 
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                     <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="join">Join Existing</TabsTrigger>
-                        <TabsTrigger value="create">Create New</TabsTrigger>
+                        <TabsTrigger value="join">เข้าฝ่ายที่มีอยู่</TabsTrigger>
+                        <TabsTrigger value="create">สร้างใหม่</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="join">
@@ -175,7 +175,7 @@ export function ManageFactionDialog({
                                     name="factionId"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Faction</FormLabel>
+                                            <FormLabel>ฝ่าย</FormLabel>
                                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                                                 <FormControl>
                                                     <SelectTrigger disabled={isLoading}>
@@ -185,7 +185,7 @@ export function ManageFactionDialog({
                                                 <SelectContent>
                                                     {factions.length === 0 ? (
                                                         <div className="p-2 text-sm text-center text-muted-foreground">
-                                                            No factions found. Create one first!
+                                                            ยังไม่มีฝ่าย สร้างก่อนนะ
                                                         </div>
                                                     ) : (
                                                         factions.map((f) => (
@@ -205,7 +205,7 @@ export function ManageFactionDialog({
                                     name="role"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Role in Faction</FormLabel>
+                                            <FormLabel>บทบาทในฝ่าย</FormLabel>
                                             <FormControl>
                                                 <Input {...field} placeholder="e.g. Member, Commander" />
                                             </FormControl>
@@ -216,7 +216,7 @@ export function ManageFactionDialog({
                                 <SheetFooter>
                                     <Button type="submit" disabled={isSubmitting || factions.length === 0}>
                                         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                        Join Faction
+                                        เข้าร่วมฝ่าย
                                     </Button>
                                 </SheetFooter>
                             </form>
@@ -231,7 +231,7 @@ export function ManageFactionDialog({
                                     name="name"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Faction Name</FormLabel>
+                                            <FormLabel>ชื่อฝ่าย</FormLabel>
                                             <FormControl>
                                                 <Input {...field} placeholder="e.g. The Night Watch" />
                                             </FormControl>
@@ -244,7 +244,7 @@ export function ManageFactionDialog({
                                     name="type"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Type</FormLabel>
+                                            <FormLabel>ชนิด</FormLabel>
                                             <FormControl>
                                                 <Input {...field} placeholder="e.g. Guild, Kingdom, Family" />
                                             </FormControl>
@@ -257,7 +257,7 @@ export function ManageFactionDialog({
                                     name="role"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Initial Role</FormLabel>
+                                            <FormLabel>บทบาทเริ่มต้น</FormLabel>
                                             <FormControl>
                                                 <Input {...field} placeholder="e.g. Founder, Leader" />
                                             </FormControl>
@@ -268,7 +268,7 @@ export function ManageFactionDialog({
                                 <SheetFooter>
                                     <Button type="submit" disabled={isSubmitting}>
                                         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                        Create & Join
+                                        สร้างและเข้าร่วม
                                     </Button>
                                 </SheetFooter>
                             </form>

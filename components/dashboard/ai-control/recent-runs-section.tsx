@@ -27,8 +27,8 @@ const STATUS_META: Record<string, { label: string; dot: string; text: string }> 
     },
     blocked: {
         label: "ถูกบล็อก",
-        dot: "bg-[var(--forge-gold)]",
-        text: "text-[var(--forge-gold)]",
+        dot: "bg-warning",
+        text: "text-warning",
     },
     parse_error: {
         label: "อ่านผลไม่ได้",
@@ -50,7 +50,7 @@ export function RecentRunsSection({ runs }: { runs: AiOverviewData["recentRuns"]
             <div className="mb-3 flex items-center gap-2">
                 <h2 className="text-sm font-medium">AI runs ล่าสุด</h2>
                 {errorCount > 0 && (
-                    <Badge variant="destructive" className="text-[10px]">
+                    <Badge variant="destructive" className="text-[11px]">
                         {errorCount} ข้อผิดพลาด
                     </Badge>
                 )}
